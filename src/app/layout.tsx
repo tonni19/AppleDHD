@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Fredoka, Nunito, Patrick_Hand } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 
 // Three roles, each chosen to sit with the thick ink borders:
@@ -25,6 +26,18 @@ const body = Nunito({
   subsets: ["latin"],
   weight: ["600", "700", "800"],
   variable: "--font-body",
+});
+
+// Money signs the three families do not have. Without this each one came from a
+// different system font, so a taka and a rupee never matched in size or weight.
+const signs = localFont({
+  src: [
+    { path: "./fonts/signs-400.woff2", weight: "400" },
+    { path: "./fonts/signs-700.woff2", weight: "700" },
+  ],
+  adjustFontFallback: false,
+  declarations: [{ prop: "unicode-range", value: "U+09F3, U+20A6, U+20A8-20A9, U+20B1, U+20B9-20BA, U+20BD" }],
+  variable: "--font-signs",
 });
 
 export const metadata: Metadata = {
@@ -56,7 +69,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${display.variable} ${hand.variable} ${body.variable} antialiased`}>
+    <html lang="en" className={`${display.variable} ${hand.variable} ${body.variable} ${signs.variable} antialiased`}>
       <body>{children}</body>
     </html>
   );

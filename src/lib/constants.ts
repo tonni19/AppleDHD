@@ -75,9 +75,9 @@ export const STICKY_INK = ['#7a5312', '#98305a', '#3a5a29', '#463668', '#8a4032'
 
 /** Font roles. Named for what they do, so swapping a typeface never lies. */
 export const FONT = {
-  display: "var(--font-display), system-ui, sans-serif",
-  hand: "var(--font-hand), system-ui, sans-serif",
-  body: "var(--font-body), system-ui, sans-serif",
+  display: "var(--font-signs), var(--font-display), system-ui, sans-serif",
+  hand: "var(--font-signs), var(--font-hand), system-ui, sans-serif",
+  body: "var(--font-signs), var(--font-body), system-ui, sans-serif",
 };
 
 /** Reminder offsets offered when adding a task, in minutes before it starts. */

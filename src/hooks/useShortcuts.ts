@@ -10,13 +10,14 @@ export const SHORTCUTS: [keys: string[], does: string][] = [
   [['←', '→'], 'day before, day after'],
   [['↑', '↓'], 'week before, week after'],
   [['M', 'W'], 'month view, week view'],
-  [['1', '–', '5'], 'jump to a page'],
+  [['1', '–', '5'], 'jump to a page (on the budget page, numbers go into the sum)'],
+  [[','], 'settings'],
   [['Ctrl', 'Z'], 'undo the last removal'],
   [['Esc'], 'close, or go back'],
   [['?'], 'show this list'],
 ];
 
-export type Shortcut = 'add' | 'search' | 'today' | 'left' | 'right' | 'up' | 'down' | 'month' | 'week' | 'undo' | 'back' | 'help' | { tab: number };
+export type Shortcut = 'add' | 'search' | 'today' | 'left' | 'right' | 'up' | 'down' | 'month' | 'week' | 'undo' | 'back' | 'help' | 'settings' | { tab: number };
 
 function read(e: KeyboardEvent): Shortcut | null {
   const cmd = e.ctrlKey || e.metaKey;
@@ -33,6 +34,7 @@ function read(e: KeyboardEvent): Shortcut | null {
     case 'm': case 'M': return 'month';
     case 'w': case 'W': return 'week';
     case '?': return 'help';
+    case ',': return 'settings';
     case 'Escape': return 'back';
     case 'ArrowLeft': return 'left';
     case 'ArrowRight': return 'right';

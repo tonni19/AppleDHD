@@ -3,11 +3,11 @@ import { Sticker, type StickerName } from '../icons/Stickers';
 export type FlameState = 'lit' | 'risk' | 'out';
 
 /**
- * The streak flame: the apple's rind and flesh in the shape of a fire, awake or
+ * The streak flame: the apple's rind, flesh and seeds as a fire, awake or
  * asleep. Three states that read without words: lit (today counted), risk (a
  * streak is running and today has nothing yet), out (no streak).
  */
-const FACE: Record<FlameState, StickerName> = { lit: 'flame', risk: 'flameLow', out: 'flameOut' };
+const FACE: Record<FlameState, StickerName> = { lit: 'flame', risk: 'flame-low', out: 'flame-out' };
 
 interface Props {
   size: number;

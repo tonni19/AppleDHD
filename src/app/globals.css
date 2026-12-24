@@ -8,6 +8,8 @@
      marks, so a full day still looks calm. Each look gives the same names
      other values; nothing else in the app knows a colour. */
   --wall: #fae5d8;
+  --room: #f7c9b0;
+  --floor: #dfa287;
   --card: #fffaf6;
   --paper: #ffffff;
   --sunk: #f8ece3;
@@ -59,6 +61,8 @@
 
 [data-look='matcha'] {
   --wall: #e6ecd9;
+  --room: #cddab6;
+  --floor: #a9b989;
   --card: #fcfdf6;
   --paper: #ffffff;
   --sunk: #eff3e4;
@@ -82,6 +86,8 @@
 
 [data-look='blueberry'] {
   --wall: #e1e6f4;
+  --room: #c5cfec;
+  --floor: #9ba8d3;
   --card: #fafbff;
   --paper: #ffffff;
   --sunk: #edf0fa;
@@ -285,8 +291,26 @@ button:disabled {
 
 /* The café gives way before a menu item does. */
 @media (max-height: 760px) {
-  .ap-side-scene {
+  .ap-side-scene,
+  .ap-room {
     display: none;
+  }
+}
+
+/* How a page stands, until the row is pointed at; then the key that opens it. */
+.ap-side-says + .ap-key {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ap-side-item:hover .ap-side-says,
+  .ap-side-item:focus-visible .ap-side-says {
+    display: none;
+  }
+
+  .ap-side-item:hover .ap-key,
+  .ap-side-item:focus-visible .ap-key {
+    display: inline-flex;
   }
 }
 

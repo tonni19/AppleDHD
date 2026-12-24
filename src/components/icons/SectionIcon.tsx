@@ -1,5 +1,5 @@
 import { Icon, type IconName } from './Icon';
-import { Sticker, type StickerName } from './Stickers';
+import { Drawing, Sticker, type StickerName } from './Stickers';
 
 /**
  * ───────────────────────────────────────────────────────────────────────────
@@ -63,15 +63,7 @@ export function SectionIcon({ slot, size = 20, color, strokeWidth, style }: Prop
 
   if (art.kind === 'asset') {
     return (
-      // eslint-disable-next-line @next/next/no-img-element -- static export has no image optimizer; these are small local images
-      <img
-        src={art.src}
-        alt=""
-        aria-hidden="true"
-        width={size}
-        height={size}
-        style={{ display: 'block', flex: 'none', width: size, height: size, objectFit: 'contain', ...style }}
-      />
+      <Drawing src={art.src} size={size} style={style} />
     );
   }
 

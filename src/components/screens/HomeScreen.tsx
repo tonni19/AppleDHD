@@ -6,7 +6,7 @@ import { CARD, FONT } from '@/lib/constants';
 import { DOW_LONG, MONTHS, parseISO } from '@/lib/date';
 import { isOpen, tasksForDate } from '@/lib/logic';
 import { cardShell } from '@/lib/style';
-import { Scene } from '../Scene';
+import { LIFT, Scene } from '../Scene';
 import { CalendarBoard } from '../cards/CalendarBoard';
 import { CalendarCard } from '../cards/CalendarCard';
 import { BudgetCard, CycleCard, GoalsCard, NotesCard, PinnedCard, SlippedCard, UpcomingCard, type HomeProps } from '../home/cards';
@@ -179,7 +179,7 @@ function PhoneHome(props: HomeProps) {
       <UpcomingCard {...props} />
       <SomedayCard {...props} />
       {/* Whole, after the last card: behind the cards only bits of it showed between them. */}
-      {props.data.settings.artworkEnabled && <Scene style={{ flex: 'none', width: 'calc(100% + 16px)', margin: 'auto -8px -6px' }} />}
+      {props.data.settings.artworkEnabled && <Scene room style={{ marginTop: 'auto' }} />}
       </div>
     </Screen>
   );
@@ -230,7 +230,7 @@ function TabletHome(props: HomeProps) {
           <NotesCard {...props} fixed />
         </div>
       </div>
-      {props.data.settings.artworkEnabled && <Scene style={{ maxWidth: 560, margin: '10px auto calc(-1 * var(--content-bottom))' }} />}
+      {props.data.settings.artworkEnabled && <Scene width={560} style={{ maxWidth: 560, margin: `22px auto calc(${LIFT}px - var(--content-bottom))` }} />}
     </main>
   );
 }
@@ -258,7 +258,7 @@ function DeskHome(props: HomeProps) {
         <MissedCard {...props} />
         {props.dayPage}
         {/* No sidebar wide enough for the café here, so it sits under the day, at the foot of the window or of a long list. */}
-        {mode === 'tabletWide' && props.data.settings.artworkEnabled && <Scene style={{ flex: 'none', margin: 'auto -9px calc(-1 * var(--content-bottom)) -5px' }} />}
+        {mode === 'tabletWide' && props.data.settings.artworkEnabled && <Scene width={364} style={{ flex: 'none', margin: `auto -9px calc(${LIFT}px - var(--content-bottom)) -5px` }} />}
       </Column>
       {aside && (
         <Column width={360} label="ahead">

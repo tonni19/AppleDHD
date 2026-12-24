@@ -5,7 +5,7 @@ import { useLayout } from '@/hooks/useLayout';
 import { FONT, INK, RED } from '@/lib/constants';
 import type { StreakInfo } from '@/lib/logic';
 import { TAB_LABEL, type TabName } from '@/lib/routes';
-import { Scene } from './Scene';
+import { LIFT, Scene } from './Scene';
 import { Icon } from './icons/Icon';
 import { SectionIcon, type ArtSlot } from './icons/SectionIcon';
 import { StreakBadge } from './streak/StreakBadge';
@@ -14,6 +14,8 @@ import { TAB_ART } from './TabBar';
 interface Props {
   tabs: TabName[];
   active: TabName | 'settings' | 'search';
+  /** How each page stands right now, in a word or two. */
+  says: Partial<Record<TabName, string>>;
   streak: StreakInfo | null;
   artwork: boolean;
   /** The running goal timer, when there is one. */
@@ -31,11 +33,11 @@ interface Props {
  * desktops. On a desktop the café from the phone's backdrop sits at the foot of
  * it, whole, where no card ever covers it.
  */
-export function SideNav({ tabs, active, streak, artwork, timer, onSelect, onAdd, onSearch, onSettings }: Props) {
+export function SideNav({ tabs, active, says, streak, artwork, timer, onSelect, onAdd, onSearch, onSettings }: Props) {
   const { labels, mode } = useLayout();
   const slim = mode === 'landscape';
 
-  const item = (key: string, slot: ArtSlot, label: string, onClick: () => void, hint?: string, tour?: string) => {
+  const item = (key: string, slot: ArtSlot, label: string, onClick: () => void, hint?: string, tour?: string, state?: string) => {
     const on = active === key;
     return (
       <button
@@ -44,6 +46,7 @@ export function SideNav({ tabs, active, streak, artwork, timer, onSelect, onAdd,
         onClick={onClick}
         aria-current={on ? 'page' : undefined}
         aria-label={label}
+        aria-keyshortcuts={hint}
         title={labels ? undefined : label}
         data-tour={tour}
         className="ap-side-item"
@@ -59,6 +62,7 @@ export function SideNav({ tabs, active, streak, artwork, timer, onSelect, onAdd,
       >
         <SectionIcon slot={slot} size={slim ? 28 : 32} strokeWidth={2.6} />
         {!slim && <span style={labels ? { flex: 1 } : undefined}>{label}</span>}
+        {labels && state && <span className="ap-side-says" style={{ flex: 'none', maxWidth: 96, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, color: 'var(--muted)' }}>{state}</span>}
         {labels && hint && <Key>{hint}</Key>}
       </button>
     );
@@ -95,19 +99,19 @@ export function SideNav({ tabs, active, streak, artwork, timer, onSelect, onAdd,
       <AddButton onClick={onAdd} labels={labels} slim={slim} />
 
       <div data-tour="tabs" style={{ display: 'flex', flexDirection: 'column', gap: 'inherit', alignItems: 'inherit' }}>
-        {tabs.map((t, i) => item(t, TAB_ART[t], TAB_LABEL[t], () => onSelect(t), String(i + 1)))}
+        {tabs.map((t, i) => item(t, TAB_ART[t], TAB_LABEL[t], () => onSelect(t), String(i + 1), undefined, says[t]))}
       </div>
 
       <div aria-hidden="true" style={{ flex: 'none', alignSelf: 'stretch', margin: labels ? '8px 6px' : '4px 10px', borderTop: '3px dotted color-mix(in srgb, var(--ink) 45%, transparent)' }} />
 
       {item('search', 'search', 'search', onSearch, '/')}
-      {item('settings', 'settings', 'settings', onSettings, undefined, 'settings')}
+      {item('settings', 'settings', 'settings', onSettings, ',', 'settings')}
 
       {timer && <div style={{ flex: 'none', marginTop: 8 }}>{timer}</div>}
 
       {labels && artwork && (
-        // Edge to edge: the drawing's wall is the app's wall, so it needs no frame.
-        <Scene className="ap-side-scene" style={{ flex: 'none', margin: 'auto -18px 0 -22px' }} />
+        // It stands in the room drawn along the foot of the whole window.
+        <Scene className="ap-side-scene" style={{ flex: 'none', margin: `auto -14px ${LIFT}px -18px` }} />
       )}
     </nav>
   );

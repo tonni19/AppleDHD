@@ -6,7 +6,7 @@ import { EDGE, FONT, RED, STICKY_TINT, TONE, WALL, type ToneKey } from '@/lib/co
 import { addDays, endOfMonth, hhmm, howLong, prettyFull, relativeDay, startOfMonth } from '@/lib/date';
 import { haptic } from '@/lib/feedback';
 import { toggleChecked } from '@/lib/checklist';
-import { calcTotal, cycleDayMap, cycleInfo, goalStats, money, perDayBudget, rowId, scopeRange, spentIn, streakInfo, tasksForDate, upcomingReminders, type ReminderTime } from '@/lib/logic';
+import { calcTotal, cycleDayMap, cycleInfo, goalStats, isOpen, money, perDayBudget, rowId, scopeRange, spentIn, streakInfo, tasksForDate, upcomingReminders, type ReminderTime } from '@/lib/logic';
 import { minuteOf, missedWork, nextFree, nowState, POINT, timerLength } from '@/lib/plan';
 import { dayWord } from '@/lib/say';
 import { lengthOf, toClock, toMin } from '@/lib/shape';
@@ -27,6 +27,7 @@ import { PickerContext } from './ui/pickers';
 import { useNav } from '@/hooks/useNav';
 import { useNow } from '@/hooks/useNow';
 import { useOffline } from '@/hooks/useOffline';
+import { Room } from '@/components/Scene';
 import { useShortcuts, type Shortcut } from '@/hooks/useShortcuts';
 import { useStore, type Store } from '@/hooks/useStore';
 import type { CalendarMode } from './cards/CalendarBoard';
@@ -465,6 +466,7 @@ export function AppShell() {
       case 'add': openTaskSheet(null, onHome || dayParam ? shownDay : today); return true;
       case 'search': push(screen('search')); return true;
       case 'help': push(sheet('shortcuts')); return true;
+      case 'settings': if (nav.screen.name !== 'settings') push(screen('settings')); return true;
       case 'today': goToday(); return true;
       case 'undo': if (!store.undo) return false; store.runUndo(); return true;
       case 'back': if (!canPop) return false; pop(); return true;
@@ -729,6 +731,23 @@ export function AppShell() {
     onGo: t => push(screen(t)),
   };
 
+  /** A word or two on how each page stands, beside its name in the sidebar. Silent where there is nothing to say. */
+  const pageSays = (): Partial<Record<TabName, string>> => {
+    const list = tasksForDate(data.tasks, today);
+    const toGo = list.filter(isOpen).length;
+    const goals = data.goals.filter(g => !g.archived);
+    const range = scopeRange(data.budget.scope, today, data.settings.weekStart);
+    const left = Math.round(perDayBudget(data.budget, today) * range.days - spentIn(data.spends, range));
+    const until = cycle.daysUntilNext;
+    return {
+      home: toGo ? `${toGo} to go` : list.length ? 'all done' : undefined,
+      goals: goals.length ? `${goals.filter(g => goalStats(g, today).todayHours > 0).length} of ${goals.length}` : undefined,
+      cycle: cycle.ongoing ? `day ${cycle.dayOfCycle}` : until !== null && until > 0 ? `in ${until} ${until === 1 ? 'day' : 'days'}` : undefined,
+      budget: data.budget.amount > 0 ? `${money(Math.abs(left), data.settings.currency)} ${left < 0 ? 'over' : 'left'}` : undefined,
+      notes: data.lists.length ? String(data.lists.length) : undefined,
+    };
+  };
+
   /** What a phone's bar has no room for, each with how it stands. */
   const moreItems = (): MoreItem[] => {
     const { sections, currency } = data.settings;
@@ -950,9 +969,12 @@ export function AppShell() {
     <PickerContext.Provider value={picking}>
       <div data-side={side || undefined} data-layout={layout.mode} style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden', background: WALL, display: 'flex' }}>
 
+        {data.settings.artworkEnabled && (layout.labels || layout.mode === 'tablet' || layout.mode === 'tabletWide') && <Room width={layout.labels ? 256 : layout.mode === 'tablet' ? 560 : 364} />}
+
         {side && (
           <SideNav
             tabs={tabs}
+            says={layout.labels ? pageSays() : {}}
             active={searchOpen ? 'search' : nav.screen.name === 'settings' ? 'settings' : activeTab}
             streak={data.settings.streak ? streak : null}
             artwork={data.settings.artworkEnabled}

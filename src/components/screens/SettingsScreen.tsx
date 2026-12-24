@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useLayout } from '@/hooks/useLayout';
-import { EDGE, FONT, RED } from '@/lib/constants';
+import { EDGE, FONT, INK, RED } from '@/lib/constants';
 import { DOW_LONG, DOW_SHORT, howLong } from '@/lib/date';
 import type { StreakInfo } from '@/lib/logic';
 import { allowExactReminders, exactRemindersAllowed, onAppResume } from '@/lib/native';
@@ -11,6 +11,7 @@ import { storageIsEphemeral } from '@/lib/storage';
 import { chipStyle, fieldInputCompact, panel } from '@/lib/style';
 import { type Look, PICKED_TABS, SECTION_KEYS, SECTION_LABEL, type BestTime, type PersistedData, type PickedTab, type SectionKey, type Settings, type WeekStart } from '@/lib/types';
 import { Icon, type IconName } from '../icons/Icon';
+import { Sticker, type StickerName } from '../icons/Stickers';
 import { Key } from '../SideNav';
 import { Flame, flameStateOf } from '../streak/Flame';
 import { Dropdown, RowBadge, SectionLabel, SettingGroup, SettingRow, Switch } from '../ui/primitives';
@@ -54,7 +55,10 @@ interface Props {
   streak: StreakInfo;
 }
 
-const CURRENCIES = ['৳', '₹', '$', '€', '£', '¥', '₦', '₨'];
+const CURRENCIES: { sign: string; name: string; coin: StickerName }[] = [
+  { sign: '৳', name: 'taka', coin: 'taka' }, { sign: '₹', name: 'indian rupee', coin: 'rupee' }, { sign: '$', name: 'dollar', coin: 'dollar' }, { sign: '€', name: 'euro', coin: 'euro' },
+  { sign: '£', name: 'pound', coin: 'pound' }, { sign: '¥', name: 'yen or yuan', coin: 'yen' }, { sign: '₦', name: 'naira', coin: 'naira' }, { sign: '₨', name: 'rupee', coin: 'rs' },
+];
 
 export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImport, onLoadSample, onResetAll, onStartTour, onShowShortcuts, streak }: Props) {
   const { side } = useLayout();
@@ -229,31 +233,34 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
       <SectionLabel>money</SectionLabel>
       <div style={{ ...panel('var(--paper)'), marginBottom: 20 }}>
         <div style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 15, color: 'var(--text)', marginBottom: 9 }}>currency</div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7, marginBottom: 10 }}>
+        <div role="group" aria-label="currency" style={{ display: 'grid', gridTemplateColumns: `repeat(${side ? 8 : 4},minmax(0,1fr))`, justifyItems: 'center', gap: side ? 0 : 6, margin: side ? '0 -6px 12px' : '0 0 12px' }}>
           {CURRENCIES.map(c => (
             <button
-              key={c}
+              key={c.sign}
               type="button"
-              onClick={() => onSet({ currency: c })}
-              aria-pressed={s.currency === c}
+              onClick={() => onSet({ currency: c.sign })}
+              aria-pressed={s.currency === c.sign}
+              aria-label={c.name}
+              title={c.name}
               style={{
-                width: 46, height: 44, borderRadius: 14, border: `2px solid ${EDGE}`,
-                background: s.currency === c ? 'var(--budget)' : 'var(--paper)',
-                color: s.currency === c ? 'var(--budget-on)' : 'var(--budget-ink)',
-                fontFamily: FONT.display, fontWeight: 700, fontSize: 17,
+                width: 56, height: 56, padding: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: 17,
+                border: s.currency === c.sign ? `2.5px solid ${INK}` : '2.5px solid transparent',
+                background: s.currency === c.sign ? 'var(--accent-soft)' : 'transparent',
               }}
             >
-              {c}
+              <Sticker name={c.coin} size={46} />
             </button>
           ))}
         </div>
+        <label style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <span style={{ flex: 1, fontFamily: FONT.hand, fontSize: 15.5, color: 'var(--muted)' }}>not here? type your own</span>
         <input
           value={s.currency}
           onChange={e => onSet({ currency: e.target.value.slice(0, 3) })}
           aria-label="custom currency symbol"
-          placeholder="or type your own"
-          style={fieldInputCompact}
+          style={{ ...fieldInputCompact, width: 92, textAlign: 'center', fontSize: 17 }}
         />
+        </label>
       </div>
 
       {(canScheduleReminders() || canVibrate()) && (
@@ -347,8 +354,8 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
   if (!side) return <>{about}{rest}{safety}</>;
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 28, alignItems: 'start', maxWidth: 1040, margin: '0 auto' }}>
-      <div>{about}</div>
-      <div>{rest}{safety}</div>
+      <div>{about}{safety}</div>
+      <div>{rest}</div>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useLayout } from '@/hooks/useLayout';
 import { EDGE, FONT, INK } from '@/lib/constants';
 import { relativeDay } from '@/lib/date';
@@ -54,6 +54,33 @@ export function BudgetScreen(props: Props) {
   const over = left < 0;
   const spentPct = scopeBudget > 0 ? Math.min(100, Math.round((scopeSpent / scopeBudget) * 100)) : 0;
   const calcVal = calcTotal(calc);
+
+  // With a keyboard, an amount can simply be typed: here digits belong to the sum,
+  // not to the keys that change page. Fields, buttons and open sheets keep theirs.
+  const typed = useRef<(key: string) => boolean>(() => false);
+  useEffect(() => {
+    typed.current = key => {
+      if (/^[0-9.+-]$/.test(key)) props.onPressCalc(key);
+      else if (key === 'Backspace' && calc) props.onBackspaceCalc();
+      else if (key === 'Delete' && calc) props.onClearCalc();
+      else if (key === 'Enter' && calcVal > 0) props.onLogSpend();
+      else return false;
+      return true;
+    };
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+      const el = e.target instanceof Element ? e.target : null;
+      if (el?.closest('input, textarea, select, [role=listbox]') || document.querySelector('[role=dialog]')) return;
+      if (e.key === 'Enter' && el?.closest('button, a')) return;
+      if (!typed.current(e.key)) return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
+  }, []);
 
   // Pace is measured against the scope on screen, not always the month.
   const elapsed = elapsedInRange(range, today);
@@ -119,20 +146,7 @@ export function BudgetScreen(props: Props) {
   );
 
   const keypad = (
-    // With a keyboard, digits typed anywhere in here go to the sum.
-    <div
-      role="group"
-      aria-label="log spending"
-      onKeyDown={e => {
-        if (e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey) return;
-        if (/^[0-9.+-]$/.test(e.key)) props.onPressCalc(e.key);
-        else if (e.key === 'Backspace') props.onBackspaceCalc();
-        else if (e.key === 'Delete') props.onClearCalc();
-        else return;
-        e.preventDefault();
-        e.stopPropagation();
-      }}
-    >
+    <div role="group" aria-label="log spending">
       <SectionLabel color="var(--budget-ink)">what did you spend?</SectionLabel>
       <div style={{ padding: '12px 13px', borderRadius: 20, background: 'var(--paper)', border: `2px solid ${EDGE}`, marginBottom: 10 }}>
         <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, lineHeight: 1.3, color: 'var(--budget-ink)', minHeight: 20, wordBreak: 'break-all' }}>

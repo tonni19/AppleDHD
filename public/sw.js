@@ -8,6 +8,8 @@
  */
 const CACHE = 'appledhd-1';
 const ART = ['logo', 'calendar', 'today', 'upcoming', 'goals', 'cycle', 'budget', 'notes', 'settings', 'search'].map(n => `/${n}.png`);
+const STICKERS = ['flame', 'flame-low', 'flame-out', 'moon', 'apples', 'bell', 'taka', 'rupee', 'dollar', 'euro', 'pound', 'yen', 'naira', 'rs'];
+const SMALL = [...ART.map(p => p.slice(1, -4)), ...STICKERS].flatMap(n => [`/small/${n}-64.webp`, `/small/${n}-128.webp`]);
 
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -18,7 +20,7 @@ self.addEventListener('install', event => {
     await cache.put('/', page);
     const built = new Set(html.match(/\/_next\/static\/[^"'\\)\s]+/g) ?? []);
     // One missing picture must not stop the rest from being kept.
-    await Promise.allSettled([...built, ...ART, '/artwork/cafe.png', '/manifest.webmanifest'].map(url => cache.add(url)));
+    await Promise.allSettled([...built, ...ART, ...STICKERS.map(n => `/stickers/${n}.png`), ...SMALL, '/artwork/cafe.png', '/small/cafe-280.webp', '/small/cafe-540.webp', '/manifest.webmanifest'].map(url => cache.add(url)));
     await self.skipWaiting();
   })());
 });
