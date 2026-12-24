@@ -65,6 +65,12 @@ hs_err_pid*.log
 replay_pid*.log
 
 # native apps
-windows/**/bin/
-windows/**/obj/
-windows/out/
+apps/windows/**/bin/
+apps/windows/**/obj/
+apps/windows/out/
+apps/android/.gradle/
+apps/android/.kotlin/
+apps/android/local.properties
+apps/android/**/build/
+apps/ios/**/build/
+apps/ios/**/xcuserdata/
