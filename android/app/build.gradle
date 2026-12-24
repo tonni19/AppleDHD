@@ -37,6 +37,11 @@ android {
         }
     }
     buildTypes {
+        // A build to try things on. It installs beside the real app and keeps its own planner.
+        debug {
+            applicationIdSuffix ".test"
+            versionNameSuffix "-test"
+        }
         release {
             if (keystorePropertiesFile.exists()) {
                 signingConfig signingConfigs.release
