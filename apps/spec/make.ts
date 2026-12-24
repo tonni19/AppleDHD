@@ -17,6 +17,7 @@ import * as D from '@/lib/date';
 import { emptyData } from '@/lib/defaults';
 import * as L from '@/lib/logic';
 import { migrate } from '@/lib/persist';
+import { revert } from '@/lib/undo';
 import { readQuickAdd } from '@/lib/quickAdd';
 import type { Goal, PeriodEntry, PersistedData, Task } from '@/lib/types';
 
@@ -139,6 +140,23 @@ run(base(), [['addGoal', 'n', ' sing ', 0.1, 2.6, TODAY], ['updateGoal', 'n', { 
 for (const [periods] of histories) run({ ...emptyData(), periods }, [['startPeriod', 'n', TODAY, TODAY], ['endPeriod', '2026-12-27'], ['startPeriod', 'm', '2026-12-20', TODAY], ['logPeriod', 'o', '2026-11-20', null, TODAY], ['logPeriod', 'q', '2026-11-18', '2026-12-30', TODAY], ['deletePeriod', 'a']]);
 run(emptyData(), [['setBudget', 'month', -5, 200], ['setBudget', 'month', 3000, 200], ['logSpend', 's1', TODAY, 40.5, ' tea '], ['logSpend', 's2', '2026-12-20', 0, 'x'], ['logSpend', 's3', '2026-12-01', 9], ['clearSpends', '2026-12-01', '2026-12-10'], ['addBudgetNote', 'b1', ' ink ', TODAY], ['addBudgetNote', 'b2', 'pen', TODAY], ['toggleBudgetNote', 'b1'], ['clearDoneBudgetNotes']]);
 run(emptyData(), [['addList', 'l1', '  ', 'page', 2], ['addList', 'l2', 'ideas', 'board', 1], ['setListContent', 'l1', '- a\n- b', [1]], ['renameList', 'l1', ' things '], ['setListColor', 'l1', 4], ['togglePinnedNote', 'l1'], ['addSticky', 'l2', 'k1', 'one', 0], ['addSticky', 'l2', 'k2', 'two', 1], ['addSticky', 'l2', 'k3', '', 2], ['moveSticky', 'l2', 'k3', 0], ['updateSticky', 'l2', 'k1', { text: 'uno' }], ['deleteSticky', 'l2', 'k2'], ['deleteList', 'l1'], ['markActive', TODAY], ['markActive', TODAY], ['toggleCollapsed', 'goals'], ['toggleSection', 'cycle'], ['setSettings', { currency: '$', weekStart: 1 }]]);
+
+// ---------------------------------------------------------------- undo: one change, then others, then only the first is taken back
+const undo = (from: PersistedData, change: Op[], since: Op[]) => {
+  const before = migrate({ v: 3, data: from });
+  const go = (d: PersistedData, ops: Op[]) => ops.reduce((x, [name, ...args]) => actions[name](x, ...args), d);
+  const after = go(before, change);
+  add('undo', [before, change, since], plain(revert(go(after, since), before, after)));
+};
+const noted = (): PersistedData => A.togglePinnedNote(A.addSticky(A.addList(A.addList(base(), 'l1', 'one', 'page', 0), 'l2', 'two', 'board', 1), 'l2', 'k', 'x', 0), 'l1');
+undo(base(), [['deleteTask', 't3']], [['toggleTask', 't0', TODAY], ['deleteTask', 't4'], ['deleteGoal', 'g0']]);
+undo(base(), [['bringTasksTo', ['t0', 't2', 't4'], TODAY]], [['toggleTask', 't0', TODAY], ['addGoalHours', 'g1', TODAY, 1]]);
+undo(base(), [['skipOccurrence', 't1', TODAY]], [['deleteTask', 't0']]);
+undo(noted(), [['deleteList', 'l1']], [['renameList', 'l2', 'changed'], ['logSpend', 's', TODAY, 5]]);
+undo(noted(), [['deleteSticky', 'l2', 'k']], [['setListColor', 'l1', 3]]);
+undo({ ...base(), spends: [{ id: 'a', date: TODAY, amount: 3 }, { id: 'b', date: '2026-12-01', amount: 4 }] }, [['clearSpends', TODAY, TODAY]], [['logSpend', 'c', TODAY, 9]]);
+undo(base(), [['startPeriod', 'n', TODAY, TODAY]], [['setBudget', 'day', 10, 0]]);
+undo(base(), [['addTask', 'new', draft({}), TODAY]], [['toggleTask', 'new', TODAY]]);
 
 // ---------------------------------------------------------------- reading what was saved, whatever version wrote it
 const read = (raw: unknown) => add('migrate', [raw], plain(migrate(raw)));

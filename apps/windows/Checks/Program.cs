@@ -12,6 +12,9 @@ foreach (var c in all)
     if (JsonNode.DeepEquals(got, want)) continue;
     if (++bad <= 12) Console.WriteLine($"{f} {Cut(a.ToJsonString())}\n{string.Join('\n', Apart(want, got, "").Take(6))}");
 }
+// And what only this app does: what it writes, it reads back the same.
+var sample = Sample.Make(new(), "2026-12-25"); if (Saved.Write(Saved.Read(Saved.Write(sample, true))!) != Saved.Write(sample)) { bad++; Console.WriteLine("a backup does not come back the same"); }
+foreach (var not in new[] { "", "{", "[]", "{\"v\":3,\"data\":{}}", "{\"tasks\":1}" }) if (Saved.Read(not) is not null) { bad++; Console.WriteLine($"taken for a planner: {not}"); }
 Console.WriteLine(bad == 0 ? $"all {all.Count} cases agree" : $"{bad} of {all.Count} cases differ");
 return bad == 0 ? 0 : 1;
 
@@ -81,6 +84,11 @@ static JsonNode? Ask(string f, JsonArray a)
         case "readQuickAdd": { var h = Words.Read(T(a[0]), T(a[1])); return new JsonObject { ["title"] = h.Title, ["date"] = h.Date, ["time"] = h.Time, ["cat"] = h.Cat, ["repeat"] = h.Repeat is { } r ? new JsonObject { ["every"] = r.Every, ["until"] = r.Until } : null, ["found"] = h.Found }; }
         case "migrate": return Plain(Saved.Migrate(a[0]));
         case "run": { var d = Saved.Migrate(new JsonObject { ["v"] = 3, ["data"] = a[0]!.DeepClone() }); foreach (var op in a[1]!.AsArray()) d = Do(d, op!.AsArray()); return Plain(d); }
+        case "undo":
+        {
+            Planner Go(Planner d, JsonNode? ops) { foreach (var op in ops!.AsArray()) d = Do(d, op!.AsArray()); return d; }
+            var before = Saved.Migrate(new JsonObject { ["v"] = 3, ["data"] = a[0]!.DeepClone() }); var after = Go(before, a[1]); return Plain(Undo.Revert(Go(after, a[2]), before, after));
+        }
         default: throw new NotSupportedException(f);
     }
 }
