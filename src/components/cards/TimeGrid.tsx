@@ -292,7 +292,7 @@ function BlockView({ block, top, height, narrow, past, carried, away, focused, o
         display: 'flex', alignItems: 'stretch', overflow: 'hidden', borderRadius: h < 34 ? 9 : 14, cursor: tail ? 'pointer' : carried ? 'grabbing' : 'grab',
         // What happens by itself is drawn as paper, what needs doing as a sticker.
         background: t.done ? DONE.bg : t.fixed ? '#f6efe8' : c.soft, border: `${narrow ? 2 : 2.5}px ${t.session ? 'dashed' : 'solid'} ${INK}`,
-        boxShadow: focused ? '0 0 0 4px #ffd166' : carried ? '5px 7px 0 rgba(80,26,18,.35)' : 'none', opacity: away ? 0 : past && !t.done && t.fixed ? 0.7 : 1,
+        boxShadow: focused ? '0 0 0 4px #ffd166' : carried ? '5px 7px 0 rgba(80,26,18,.35)' : 'none', opacity: away ? 0 : past && !t.done && t.fixed ? 0.86 : 1,
         touchAction: carried ? 'none' : 'pan-y',
       }}
     >
@@ -329,7 +329,7 @@ function LooseRow({ task: t, date, narrow, onOpen, onToggle }: { task: Task; dat
     <div
       draggable={!t.fixed}
       onDragStart={e => { e.dataTransfer.setData(DRAG_TYPE, `${t.id}|${t.date}|${date}`); e.dataTransfer.effectAllowed = 'move'; }}
-      style={{ display: 'flex', alignItems: 'center', gap: narrow ? 4 : 8, minWidth: 0, minHeight: narrow ? 25 : 38, padding: narrow ? '1px 4px' : '3px 9px', borderRadius: narrow ? 9 : 13, background: t.done ? DONE.bg : t.fixed ? '#f6efe8' : c.soft, border: `${narrow ? 2 : 2.5}px solid ${INK}` }}
+      style={{ display: 'flex', alignItems: 'center', gap: narrow ? 4 : 8, minWidth: 0, minHeight: narrow ? 28 : 44, padding: narrow ? '1px 4px' : '0 9px', borderRadius: narrow ? 9 : 13, background: t.done ? DONE.bg : t.fixed ? '#f6efe8' : c.soft, border: `${narrow ? 2 : 2.5}px solid ${INK}` }}
     >
       {!t.fixed && !narrow && (
         <button
@@ -340,7 +340,7 @@ function LooseRow({ task: t, date, narrow, onOpen, onToggle }: { task: Task; dat
         </button>
       )}
       {t.due && narrow && <Icon name="flag" size={11} strokeWidth={3} color={c.ink} />}
-      <button type="button" data-still onClick={() => onOpen(t.id, t.date)} title={`${t.title} · ${whenOf(t, date)}`} style={{ flex: 1, minWidth: 0, minHeight: narrow ? 19 : 30, display: 'flex', alignItems: 'center', gap: 8, textAlign: 'left' }}>
+      <button type="button" data-still onClick={() => onOpen(t.id, t.date)} title={`${t.title} · ${whenOf(t, date)}`} style={{ flex: 1, minWidth: 0, minHeight: narrow ? 24 : 42, display: 'flex', alignItems: 'center', gap: 8, textAlign: 'left' }}>
         <span style={{ flex: '0 1 auto', minWidth: 0, fontFamily: FONT.body, fontWeight: 800, fontSize: narrow ? 12 : 14, lineHeight: 1.2, color: t.done ? DONE.ink : '#4a251f', textDecoration: t.done ? 'line-through' : 'none', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>{t.title}</span>
         {!narrow && says && <span style={{ flex: 'none', maxWidth: '55%', marginLeft: 'auto', fontFamily: FONT.body, fontWeight: 700, fontSize: 12.5, color: '#6b3a2e', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>{says}</span>}
       </button>

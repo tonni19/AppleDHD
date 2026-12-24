@@ -280,10 +280,10 @@ button:disabled {
 
 /* The bubble drifts in, rests, and drifts out. Opacity and a few pixels only. */
 @keyframes apNote {
-  0% { opacity: 0; transform: translate(-50%, -5px); }
-  14% { opacity: 1; transform: translate(-50%, 0); }
-  80% { opacity: 1; transform: translate(-50%, 0); }
-  100% { opacity: 0; transform: translate(-50%, -3px); }
+  0% { opacity: 0; transform: translateY(-5px); }
+  14% { opacity: 1; transform: translateY(0); }
+  80% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-3px); }
 }
 
 /*

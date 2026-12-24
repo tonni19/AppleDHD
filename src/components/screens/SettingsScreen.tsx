@@ -125,7 +125,7 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
         // A day has to last a while: a start after its end would leave nothing to plan in.
         if (v && (key === 'dayStart' ? v < s.dayEnd : v > s.dayStart)) onSet({ [key]: v });
       }}
-      style={{ ...fieldInputCompact, width: 128, height: 42 }}
+      style={{ ...fieldInputCompact, width: 146, height: 42 }}
     />
   );
   const rest = (

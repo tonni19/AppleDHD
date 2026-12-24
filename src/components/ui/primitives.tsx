@@ -305,7 +305,7 @@ export function Segments<T extends string>({ label, value, options, onChange }: 
   return (
     <div role="group" aria-label={label} style={{ flex: 'none', display: 'flex', borderRadius: 15, border: `3px solid ${INK}`, overflow: 'hidden', background: '#fffdfa' }}>
       {options.map(([k, name]) => (
-        <button key={k} type="button" data-still onClick={() => onChange(k)} aria-pressed={value === k} style={{ height: 38, padding: '0 13px', background: value === k ? '#ffc9bf' : 'transparent', fontFamily: FONT.display, fontWeight: 600, fontSize: 14, color: value === k ? '#8f2c20' : '#7d4a41' }}>{name}</button>
+        <button key={k} type="button" data-still onClick={() => onChange(k)} aria-pressed={value === k} style={{ height: 42, padding: '0 13px', background: value === k ? '#ffc9bf' : 'transparent', fontFamily: FONT.display, fontWeight: 600, fontSize: 14, color: value === k ? '#8f2c20' : '#7d4a41' }}>{name}</button>
       ))}
     </div>
   );

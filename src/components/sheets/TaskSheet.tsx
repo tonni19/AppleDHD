@@ -178,7 +178,7 @@ export function TaskSheet({ today, nowMs, initial, tasks, settings, task, turn, 
       {read?.found && (
         <div aria-live="polite" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6, minHeight: 34, marginBottom: 13 }}>
           {using ? <ReadChips read={using} today={today} /> : <span style={hint}>kept as the name</span>}
-          <button type="button" className="ap-quiet" onClick={() => setWords(w => !w)} style={{ marginLeft: 'auto', height: 34, padding: '0 9px', borderRadius: 11, fontFamily: FONT.hand, fontSize: 16, color: '#7a3a2e', textDecoration: 'underline' }}>
+          <button type="button" className="ap-quiet" onClick={() => setWords(w => !w)} style={{ marginLeft: 'auto', height: 42, padding: '0 9px', borderRadius: 11, fontFamily: FONT.hand, fontSize: 16, color: '#7a3a2e', textDecoration: 'underline' }}>
             {using ? 'keep my words' : 'use the time in it'}
           </button>
         </div>

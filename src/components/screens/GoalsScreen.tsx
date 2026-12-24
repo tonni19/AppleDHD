@@ -106,18 +106,19 @@ function GoalCard({ goal, today, timer, onEdit, onDelete, onNudge, onSetHours, o
             {hrs(goal.perDay)} a day for {goal.targetD} {goal.targetD === 1 ? 'day' : 'days'}
           </div>
         </button>
-        <span style={{ ...chipStyle(behind && !s.complete ? '#ffe6b3' : '#dcecc9', behind && !s.complete ? '#6b4710' : '#3a5a29'), marginTop: 2 }}>
-          {s.complete && <Icon name="check" size={12} strokeWidth={3.2} />}{status}
-        </span>
       </div>
 
       <div role="img" aria-label={`${s.pct} percent done`} style={{ height: 16, borderRadius: 9, background: '#fff6f0', border: `3px solid ${INK}`, overflow: 'hidden' }}>
         <div style={{ width: s.pct + '%', height: '100%', background: s.complete ? '#6ea45f' : behind ? '#e8b13a' : '#8fae74', borderRight: s.pct > 0 && s.pct < 100 ? `3px solid ${INK}` : 'none', transition: 'width .35s ease' }} />
       </div>
-      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginTop: 6, marginBottom: 13 }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginTop: 6, marginBottom: 10 }}>
         <div style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 13.5, color: '#3a5a29' }}>{s.hoursDone} of {hrs(s.targetHours)}</div>
         <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, color: '#7d5347' }}>finish by {pretty(s.finishBy)}</div>
       </div>
+      {/* On a line of its own: beside the name it left the name no room. */}
+      <span style={{ ...chipStyle(behind && !s.complete ? '#ffe6b3' : '#dcecc9', behind && !s.complete ? '#6b4710' : '#3a5a29'), marginBottom: 13 }}>
+        {s.complete && <Icon name="check" size={12} strokeWidth={3.2} />}{status}
+      </span>
 
       {/* What to do about it: work now, or write down what was done. */}
       <button

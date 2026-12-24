@@ -141,8 +141,7 @@ function Badge({ value, state, label }: { value: number; state: FlameState; labe
           style={{
             position: 'absolute',
             top: SIZE + 9,
-            left: '50%',
-            transform: 'translateX(-50%)',
+            right: -6,
             // Never catches a tap meant for the card underneath it.
             pointerEvents: 'none',
             whiteSpace: 'nowrap',
