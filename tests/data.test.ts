@@ -20,7 +20,7 @@ test('a planner survives being saved, loaded, backed up and restored', async () 
   await saveData(d);
   const back = await loadData();
   assert.equal(back.broken, null);
-  assert.equal(JSON.stringify(back.data.tasks), JSON.stringify(d.tasks));
+  assert.deepEqual(back.data.tasks, JSON.parse(JSON.stringify(d.tasks)));
   assert.deepEqual(deserialise(serialise(d)).lists, back.data.lists);
 });
 

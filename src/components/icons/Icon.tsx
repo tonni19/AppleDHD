@@ -15,7 +15,7 @@ export type IconName =
   | 'plus' | 'minus' | 'check' | 'trash' | 'sliders' | 'gear' | 'search' | 'download'
   | 'upload' | 'pencil' | 'bell' | 'clock' | 'heart' | 'leaf' | 'undo' | 'more'
   | 'bars' | 'eye' | 'eyeOff' | 'backspace' | 'refresh' | 'drag' | 'info'
-  | 'pin' | 'pinOff' | 'board' | 'checklist' | 'sort';
+  | 'pin' | 'pinOff' | 'board' | 'checklist' | 'sort' | 'play' | 'flag';
 
 interface Props {
   name: IconName;
@@ -119,6 +119,10 @@ function glyph(name: IconName, accent: string | undefined): ReactNode {
       return <path d="M4.8 9 12 16.4 19.2 9" />;
     case 'close':
       return <path d="M5.6 5.6 18.4 18.4M18.4 5.6 5.6 18.4" />;
+    case 'play':
+      return <path d="M7.4 4.6v14.8L19.4 12 7.4 4.6Z" fill="currentColor" />;
+    case 'flag':
+      return <path d="M6 21V3.8M6 4.6c4-2 7 2 12 0v9c-5 2-8-2-12 0" />;
     case 'plus':
       return <path d="M12 4.6v14.8M4.6 12h14.8" />;
     case 'minus':

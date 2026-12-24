@@ -23,6 +23,25 @@ export interface Repeat {
   every: RepeatEvery;
   /** Last date the repeat runs; null means it keeps going. */
   until: string | null;
+  /** Weekly repeats on more than one weekday: 0 = Sunday … 6 = Saturday. Absent means the first date's own weekday. */
+  days?: number[];
+}
+
+/** One small piece of a task. */
+export interface Step {
+  id: string;
+  text: string;
+  /** The occurrence date it was ticked for, so a repeating task starts afresh each time. */
+  doneOn: string | null;
+}
+
+/** Time set aside to work towards something that is due later. */
+export interface Session {
+  id: string;
+  date: string;
+  time: string;
+  minutes: number;
+  done: boolean;
 }
 
 export interface Task {
@@ -32,6 +51,28 @@ export interface Task {
   date: string;
   /** 'HH:MM', or null for an all-day item that sorts above timed ones. */
   time: string | null;
+  /** The last day, when it is not the first. An evening that runs past midnight ends the next day. */
+  endDate?: string;
+  /** 'HH:MM' on the last day. Only ever set together with `time`. */
+  endTime?: string;
+  /** The date and time are when it has to be finished, not when it happens. */
+  due?: true;
+  /** Minutes it will probably take, for anything without a start and an end. */
+  effort?: number;
+  /** Minutes worked on it with the timer. */
+  worked?: number;
+  /** Happens whether or not anyone ticks it: a class, a meeting, a birthday. */
+  fixed?: true;
+  /** Kept for some day, so it belongs to no date. `date` is then only when it was written down. */
+  someday?: true;
+  steps?: Step[];
+  /** Planned work before a deadline. Only on tasks that are due. */
+  sessions?: Session[];
+  /**
+   * Set only on the row standing for one session, never saved. Such a row looks
+   * like any other task, with an id of `task#session`.
+   */
+  session?: string;
   done: boolean;
   note?: string;
   /** Minutes before the task to fire a local notification; null = no reminder. */
@@ -149,7 +190,26 @@ export interface Settings {
    * switching it back on does not wipe out a streak that was quietly continuing.
    */
   streak: boolean;
+  /** The part of the day that gets planned, 'HH:MM'. */
+  dayStart: string;
+  dayEnd: string;
+  /** The most planned work one day may hold, in minutes. */
+  dailyLimit: number;
+  /** Weekdays nothing is planned on. */
+  restDays: number[];
+  /** When it is easiest to concentrate; null for no preference. */
+  bestTime: BestTime | null;
+  /** The reminder a new timed task starts with, in minutes before; null for none. */
+  remindBy: number | null;
+  /** The two pages of your own in the phone's tab bar. */
+  tabs: PickedTab[];
+  /** The last evening the day was closed, so it is asked once. */
+  wrapped: string | null;
 }
+
+export type BestTime = 'morning' | 'afternoon' | 'evening';
+export type PickedTab = 'goals' | 'notes' | 'budget' | 'cycle';
+export const PICKED_TABS: PickedTab[] = ['goals', 'notes', 'budget', 'cycle'];
 
 // ---------------------------------------------------------------- persistence
 
@@ -169,12 +229,17 @@ export interface PersistedData {
   /** Local ISO dates on which the user did something. Drives the streak. */
   activeDays: string[];
   settings: Settings;
-  /** A running goal timer. Stored, so closing the app does not lose the time. */
-  timer: GoalTimer | null;
+  /** The running timer. Stored, so closing the app does not lose the time. */
+  timer: Timer | null;
 }
 
-export interface GoalTimer {
-  goalId: string;
+export interface Timer {
+  /** What is being worked on: a goal, or a task (or one session of it) on a day. */
+  goalId: string | null;
+  taskId: string | null;
+  date: string | null;
+  /** How long it was meant to run; null runs until it is stopped. */
+  minutes: number | null;
   /** Epoch ms. The elapsed time is always worked out from this, never counted. */
   startedAt: number;
 }
@@ -191,4 +256,13 @@ export interface Draft {
   time: string | null;
   note: string;
   remind: number | null;
+  endDate: string | null;
+  endTime: string | null;
+  due: boolean;
+  effort: number | null;
+  fixed: boolean;
+  someday: boolean;
+  steps: Step[];
+  /** For a repeating task: the one date being changed, or null to change every time. */
+  only: string | null;
 }

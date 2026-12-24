@@ -1,5 +1,6 @@
 import { addDays, todayISO } from './date';
-import type { PersistedData, Settings } from './types';
+import { settle } from './shape';
+import type { PersistedData, Settings, Step, Task } from './types';
 import { uid } from './uid';
 
 /**
@@ -12,15 +13,29 @@ import { uid } from './uid';
 export function sampleData(settings: Settings): PersistedData {
   const today = todayISO();
   const now = Date.now();
+  const task = (t: Partial<Task> & Pick<Task, 'title'>): Task => settle({ id: uid(), cat: 'mild', date: today, time: null, done: false, remind: null, repeat: null, doneDates: [], skipDates: [], order: 0, createdAt: now, ...t });
+  const steps = (...texts: string[]): Step[] => texts.map(text => ({ id: uid(), text, doneOn: null }));
 
   return {
     tasks: [
-      { id: uid(), title: 'dsa practice', cat: 'mild', date: today, time: '14:00', done: true, remind: null, repeat: null, doneDates: [], skipDates: [], order: 0, createdAt: now },
-      { id: uid(), title: 'stats revision', cat: 'mild', date: today, time: '19:30', done: false, remind: null, repeat: null, doneDates: [], skipDates: [], order: 0, createdAt: now },
-      { id: uid(), title: 'dsa exam', cat: 'vimp', date: addDays(today, 3), time: '09:00', done: false, remind: 60, repeat: null, doneDates: [], skipDates: [], order: 0, createdAt: now },
-      { id: uid(), title: 'presentation', cat: 'important', date: addDays(today, 7), time: '10:00', done: false, remind: 30, repeat: null, doneDates: [], skipDates: [], order: 0, createdAt: now },
-      { id: uid(), title: 'group project', cat: 'vimp', date: addDays(today, 10), time: '23:59', done: false, remind: null, repeat: null, doneDates: [], skipDates: [], order: 0, createdAt: now },
-      { id: uid(), title: 'gym', cat: 'mild', date: addDays(today, -7), time: '18:00', done: false, remind: null, repeat: { every: 'week', until: null }, doneDates: [addDays(today, -7)], skipDates: [], order: 0, createdAt: now },
+      task({ title: 'statistics lecture', date: addDays(today, -7), time: '10:00', endTime: '11:30', fixed: true, repeat: { every: 'week', until: null, days: [1, 3, 5] } }),
+      task({ title: 'algorithms lecture', date: addDays(today, -7), time: '13:00', endTime: '14:30', fixed: true, repeat: { every: 'week', until: null, days: [0, 2, 4] } }),
+      task({ title: 'gym', date: addDays(today, -7), time: '18:00', endTime: '19:00', repeat: { every: 'week', until: null }, doneDates: [addDays(today, -7)] }),
+      task({ title: 'take a short walk', effort: 15, repeat: { every: 'day', until: null } }),
+      task({ title: 'practise dsa', time: '08:30', endTime: '09:15', done: true, worked: 40 }),
+      task({ title: 'revise statistics', cat: 'important', time: '19:30', endTime: '20:30' }),
+      task({ title: 'email the supervisor', cat: 'important', effort: 10, steps: steps('open the last email', 'write two lines', 'send it') }),
+      task({ title: 'tidy the desk', effort: 15 }),
+      task({
+        title: 'group project report', cat: 'vimp', date: addDays(today, 6), time: '23:59', due: true, effort: 240,
+        steps: steps('make the outline', 'write the method part', 'add the figures', 'read it once aloud'),
+        sessions: [1, 2, 3, 4].map(n => ({ id: uid(), date: addDays(today, n), time: '16:00', minutes: 60, done: false })),
+      }),
+      task({ title: 'algorithms exam', cat: 'vimp', date: addDays(today, 9), time: '09:00', endTime: '11:00', remind: 60 }),
+      task({ title: 'trip with the family', date: addDays(today, 11), endDate: addDays(today, 13), fixed: true }),
+      task({ title: 'return the library books', date: addDays(today, -2), effort: 20 }),
+      task({ title: 'learn to make ramen', someday: true }),
+      task({ title: 'sort old photos', someday: true }),
     ],
 
     goals: [

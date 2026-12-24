@@ -3,13 +3,13 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useLayout } from '@/hooks/useLayout';
 import { FONT, INK, RED } from '@/lib/constants';
-import { DOW_LONG } from '@/lib/date';
+import { DOW_LONG, DOW_SHORT, howLong } from '@/lib/date';
 import type { StreakInfo } from '@/lib/logic';
 import { allowExactReminders, exactRemindersAllowed, onAppResume } from '@/lib/native';
 import { canScheduleReminders, canVibrate, hasFinePointer } from '@/lib/platform';
 import { storageIsEphemeral } from '@/lib/storage';
 import { chipStyle, fieldInputCompact, panel } from '@/lib/style';
-import { SECTION_KEYS, SECTION_LABEL, type PersistedData, type SectionKey, type Settings, type WeekStart } from '@/lib/types';
+import { PICKED_TABS, SECTION_KEYS, SECTION_LABEL, type BestTime, type PersistedData, type PickedTab, type SectionKey, type Settings, type WeekStart } from '@/lib/types';
 import { Icon, type IconName } from '../icons/Icon';
 import { Key } from '../SideNav';
 import { Flame, flameStateOf } from '../streak/Flame';
@@ -19,6 +19,18 @@ import { Dropdown, RowBadge, SectionLabel, SettingGroup, SettingRow, Switch } fr
 const MAX_TRANSPARENCY = 60;
 
 const WEEK_START_OPTIONS = DOW_LONG.map((day, i) => ({ value: i, label: day }));
+
+const LIMITS = [60, 120, 180, 240, 360].map(value => ({ value, label: howLong(value) }));
+const BEST: (BestTime | null)[] = [null, 'morning', 'afternoon', 'evening'];
+const BEST_OPTIONS = BEST.map((t, value) => ({ value, label: t ? `${t}s` : 'no preference' }));
+const REMIND = [
+  { value: -1, label: 'none' },
+  { value: 0, label: 'at the time' },
+  { value: 5, label: '5 min before' },
+  { value: 10, label: '10 min before' },
+  { value: 30, label: '30 min before' },
+  { value: 60, label: '1 hour before' },
+];
 
 /** How far ahead the home "upcoming" list is allowed to look. */
 const UPCOMING_OPTIONS: { value: number; label: string }[] = [
@@ -77,7 +89,7 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
         <SettingRow
           title="daily streak"
           hint={s.streak
-            ? `${streak.current} ${streak.current === 1 ? 'day' : 'days'} in a row · best ${streak.best}`
+            ? `${streak.current} ${streak.current === 1 ? 'day' : 'days'} · best ${streak.best}. a day off now and then does not end it`
             : 'your days are still counted'}
           leading={<Flame size={20} state={s.streak ? flameStateOf(streak.current, streak.activeToday) : 'out'} strokeWidth={4.2} />}
           trailing={<Switch on={s.streak} onChange={v => onSet({ streak: v })} label="daily streak" />}
@@ -103,8 +115,52 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
       </SettingGroup>
     </>
   );
+  /** Taking a third page lets go of the one picked first, so there are always two. */
+  const pickTab = (t: PickedTab) => { if (!s.tabs.includes(t)) onSet({ tabs: [...s.tabs, t].slice(-2) }); };
+  const time = (key: 'dayStart' | 'dayEnd', label: string) => (
+    <input
+      type="time" value={s[key]} aria-label={label}
+      onChange={e => {
+        const v = e.target.value;
+        // A day has to last a while: a start after its end would leave nothing to plan in.
+        if (v && (key === 'dayStart' ? v < s.dayEnd : v > s.dayStart)) onSet({ [key]: v });
+      }}
+      style={{ ...fieldInputCompact, width: 128, height: 42 }}
+    />
+  );
   const rest = (
     <>
+      <SectionLabel>your day</SectionLabel>
+      <p style={note}>used when the app looks for free time. it only ever suggests.</p>
+      <SettingGroup>
+        <SettingRow title="starts at" trailing={time('dayStart', 'your day starts at')} />
+        <SettingRow title="ends at" trailing={time('dayEnd', 'your day ends at')} />
+        <SettingRow title="planned work a day" hint="no day gets more than this" trailing={<Dropdown value={s.dailyLimit} options={LIMITS.some(l => l.value === s.dailyLimit) ? LIMITS : [...LIMITS, { value: s.dailyLimit, label: howLong(s.dailyLimit) }]} onChange={v => onSet({ dailyLimit: v })} label="planned work a day, at most" />} />
+        <SettingRow title="easiest to focus" trailing={<Dropdown value={BEST.indexOf(s.bestTime)} options={BEST_OPTIONS} onChange={v => onSet({ bestTime: BEST[v] })} label="when it is easiest to focus" />} />
+        <div style={{ padding: '11px 13px 13px' }}>
+          <div style={{ ...rowTitle, marginBottom: 8 }}>rest days</div>
+          <div role="group" aria-label="rest days" style={{ display: 'grid', gridTemplateColumns: 'repeat(7,minmax(0,1fr))', gap: 5 }}>
+            {Array.from({ length: 7 }, (_, i) => (i + s.weekStart) % 7).map(d => {
+              const on = s.restDays.includes(d);
+              return <button key={d} type="button" aria-pressed={on} aria-label={DOW_LONG[d]} onClick={() => onSet({ restDays: on ? s.restDays.filter(x => x !== d) : [...s.restDays, d].sort() })} style={{ ...chipStyle(on ? '#dcecc9' : '#fffdfa', on ? '#2f4a22' : '#6b4a3f'), justifyContent: 'center', height: 42, padding: 0, fontSize: 13 }}>{DOW_SHORT[d]}</button>;
+            })}
+          </div>
+        </div>
+      </SettingGroup>
+
+      {!side && (
+        <>
+          <SectionLabel>your menu</SectionLabel>
+          <p style={note}>today and the calendar are always there. pick two more, the rest wait under more.</p>
+          <div role="group" aria-label="pages in the menu" style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 8, marginBottom: 20 }}>
+            {PICKED_TABS.filter(t => s.sections[t]).map(t => {
+              const on = s.tabs.includes(t);
+              return <button key={t} type="button" aria-pressed={on} onClick={() => pickTab(t)} style={{ ...chipStyle(on ? '#ffc9bf' : '#fffdfa', on ? '#6d2318' : '#6b4a3f'), justifyContent: 'center', height: 46, fontSize: 14.5 }}>{on && <Icon name="check" size={13} strokeWidth={3.2} />}{t}</button>;
+            })}
+          </div>
+        </>
+      )}
+
       <SectionLabel>look</SectionLabel>
       <SettingGroup>
         <div style={{ padding: '11px 13px 9px' }}>
@@ -207,6 +263,9 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
                 hint="only fires for tasks you give a reminder to"
                 trailing={<Switch on={s.notifications} onChange={v => onSet({ notifications: v })} label="task reminders" />}
               />
+            )}
+            {canScheduleReminders() && s.notifications && (
+              <SettingRow title="usual reminder" hint="what a new task with a time starts with" trailing={<Dropdown value={s.remindBy ?? -1} options={REMIND.some(r => r.value === (s.remindBy ?? -1)) ? REMIND : [...REMIND, { value: s.remindBy as number, label: `${s.remindBy} min before` }]} onChange={v => onSet({ remindBy: v === -1 ? null : v })} label="usual reminder" />} />
             )}
             {canScheduleReminders() && s.notifications && !exactOk && (
               <SettingRow

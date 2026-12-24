@@ -1,6 +1,6 @@
 export const MONTHS = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December',
+  'january', 'february', 'march', 'april', 'may', 'june',
+  'july', 'august', 'september', 'october', 'november', 'december',
 ];
 
 import type { WeekStart } from './types';
@@ -118,6 +118,20 @@ export function atTime(date: string, time: string | null): number {
 export function daysInMonth(s: string): number {
   const d = parseISO(s);
   return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+}
+
+/** "45 min", "1 hr", "2 hr 30". */
+export function howLong(minutes: number): string {
+  const m = Math.max(0, Math.round(minutes));
+  const h = Math.floor(m / 60);
+  return h ? `${h} hr${m % 60 ? ` ${m % 60}` : ''}` : `${m} min`;
+}
+
+/** "3:00 – 4:30 PM", saying AM or PM twice only when they differ. */
+export function timeRange(from: string, to: string): string {
+  const a = hhmm(from);
+  const b = hhmm(to);
+  return `${a.slice(-2) === b.slice(-2) ? a.slice(0, -3) : a} – ${b}`;
 }
 
 /**

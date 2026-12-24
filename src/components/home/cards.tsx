@@ -2,18 +2,19 @@
 
 import type { ReactNode } from 'react';
 import type { CalendarMode } from '../cards/CalendarBoard';
+import type { GridActions } from '../cards/TimeGrid';
 import { parseLines, progressOf } from '@/lib/checklist';
 import { catOf, FONT, INK, PIN, STICKY_TINT, TONE } from '@/lib/constants';
-import { daysBetween, DOW_LONG, dueIn, MONTHS, parseISO, relativeDay } from '@/lib/date';
-import { cycleInfo, goalStats, money, openFirst, perDayBudget, scopeRange, slippedTasks, spentIn, tasksForDate, upcomingTasks, type CycleMark, type StreakInfo } from '@/lib/logic';
+import { daysBetween, dueIn, relativeDay } from '@/lib/date';
+import { cycleInfo, goalStats, lastDay, money, perDayBudget, scopeRange, slippedTasks, spentIn, upcomingTasks, type CycleMark, type StreakInfo } from '@/lib/logic';
 import type { TabName } from '@/lib/routes';
 import { cardShell, chipStyle, hexRgb, rowShell, shadowRow } from '@/lib/style';
-import type { PersistedData, SectionKey } from '@/lib/types';
+import type { PersistedData, SectionKey, Task } from '@/lib/types';
 import { Icon } from '../icons/Icon';
 import { SectionIcon } from '../icons/SectionIcon';
-import { TaskRow } from '../TaskRow';
 import { CollapsibleSection } from '../ui/CollapsibleSection';
 import { DeleteButton, EmptyState } from '../ui/primitives';
+import { SlippedLine } from './today';
 
 /** Everything Home's cards need. One shape, whichever layout arranges them. */
 export interface HomeProps {
@@ -27,6 +28,16 @@ export interface HomeProps {
   streak: StreakInfo;
   /** The chosen day in full, for the layouts that show it next to the month. */
   dayPage: ReactNode;
+  /** The one thing to do now, and which task it is about so no list repeats it. */
+  nowCard: ReactNode;
+  nowId: string | null;
+  /** Due later, with planned time that went by unused. */
+  missed: Task[];
+  /** Late enough to offer closing the day. */
+  wrapDue: boolean;
+  grid: GridActions;
+  onFindTime: (id: string) => void;
+  onWrapUp: () => void;
   onChangeView: (v: { y: number; m: number }) => void;
   onChangeCalendarMode: (m: CalendarMode) => void;
   onSelectDate: (d: string | null) => void;
@@ -71,12 +82,13 @@ export function SlippedCard(props: CardProps) {
   const { alpha } = cards(props);
   const all = slippedTasks(data.tasks, today);
   if (!all.length) return null;
-  const { fixed } = props;
-  const shown = all.slice(0, fixed ? 2 : 3);
+  const ago = (t: Task) => { const n = daysBetween(lastDay(t), today); return n === 1 ? 'yesterday' : `${n} days ago`; };
+  if (!props.fixed) return <SlippedLine {...props} tasks={all} alpha={alpha} ago={ago} />;
+  const shown = all.slice(0, 2);
   const more = all.length - shown.length;
 
   const heading = (
-    <div style={{ flex: fixed ? 'none' : 1, minWidth: 150 }}>
+    <div style={{ flex: 'none', minWidth: 150 }}>
       <h2 style={{ margin: 0, fontFamily: FONT.display, fontWeight: 700, fontSize: 17, lineHeight: 1.2, color: '#5a2f28' }}>
         {all.length === 1 ? 'one thing slipped past' : `${all.length} things slipped past`}
       </h2>
@@ -84,12 +96,12 @@ export function SlippedCard(props: CardProps) {
     </div>
   );
   const bring = (
-    <button type="button" onClick={() => props.onBringToToday(all.map(t => t.id))} style={{ ...chipStyle('#ffe0c2', '#8a3f31'), flex: fixed ? 'none' : 1, justifyContent: 'center', height: 44, padding: '0 14px', fontSize: 14 }}>
+    <button type="button" onClick={() => props.onBringToToday(all.map(t => t.id))} style={{ ...chipStyle('#ffe0c2', '#8a3f31'), flex: 'none', height: 44, padding: '0 14px', fontSize: 14 }}>
       <Icon name="sun" size={15} strokeWidth={2.4} />{all.length === 1 ? 'bring it to today' : 'bring all to today'}
     </button>
   );
   const list = (
-    <div style={{ flex: '1 1 240px', minWidth: 0, display: 'grid', gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, ${fixed ? 210 : 260}px), 1fr))`, gap: 8 }}>
+    <div style={{ flex: '1 1 240px', minWidth: 0, display: 'grid', gridTemplateColumns: `repeat(auto-fit, minmax(min(100%, 210px), 1fr))`, gap: 8 }}>
       {shown.map(t => (
         <div key={t.id} style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '6px 7px 6px 10px', borderRadius: 16, ...rowShell(alpha), border: `2.5px solid ${INK}` }}>
           <button
@@ -99,7 +111,7 @@ export function SlippedCard(props: CardProps) {
           />
           <button type="button" data-still onClick={() => props.onEditTask(t.id, t.date)} aria-label={`edit ${t.title}`} style={{ flex: 1, minWidth: 0, minHeight: 42, textAlign: 'left' }}>
             <span style={{ display: 'block', fontFamily: FONT.body, fontWeight: 800, fontSize: 14.5, lineHeight: 1.25, color: '#4a251f', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</span>
-            <span style={{ display: 'block', fontFamily: FONT.hand, fontSize: 14.5, lineHeight: 1.2, color: '#7d5347' }}>{daysBetween(t.date, today) === 1 ? 'yesterday' : `${daysBetween(t.date, today)} days ago`}</span>
+            <span style={{ display: 'block', fontFamily: FONT.hand, fontSize: 14.5, lineHeight: 1.2, color: '#7d5347' }}>{ago(t)}</span>
           </button>
           <DeleteButton label={`let ${t.title} go`} onClick={() => props.onDeleteTask(t.id, t.date)} />
         </div>
@@ -109,48 +121,10 @@ export function SlippedCard(props: CardProps) {
   const rest = more > 0 && <span style={{ fontFamily: FONT.hand, fontSize: 15, color: '#7d5347' }}>and {more} more</span>;
 
   return (
-    <section aria-label="slipped past" style={{ ...cardShell(alpha, '255,246,240'), padding: fixed ? '10px 14px' : '13px 14px 14px', marginBottom: 16 }}>
-      {fixed
-        // With width to spare it is one line, so it never pushes the month down far.
-        ? <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px 16px' }}>{heading}{list}{rest}{bring}</div>
-        : (
-          <>
-            <div style={{ marginBottom: 10 }}>{heading}</div>
-            {list}
-            {rest && <div style={{ marginTop: 8 }}>{rest}</div>}
-            <div style={{ display: 'flex', marginTop: 10 }}>{bring}</div>
-          </>
-        )}
+    <section aria-label="slipped past" style={{ ...cardShell(alpha, '255,246,240'), padding: '10px 14px', marginBottom: 16 }}>
+      {/* With width to spare it is one line, so it never pushes the month down far. */}
+      <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '10px 16px' }}>{heading}{list}{rest}{bring}</div>
     </section>
-  );
-}
-
-// ---------------------------------------------------------------- today
-
-const toGoOf = (list: { done: boolean }[]) => list.filter(t => !t.done).length;
-
-export function TodayCard(props: CardProps) {
-  const { data, today } = props;
-  const { alpha, open } = cards(props);
-  if (!data.settings.sections.today) return null;
-  const todayTasks = openFirst(tasksForDate(data.tasks, today));
-  const d = parseISO(today);
-  const count = todayTasks.length ? (toGoOf(todayTasks) ? `${toGoOf(todayTasks)} to go` : 'all done') : 'nothing planned';
-  return (
-    <CollapsibleSection
-      slot="today" tone="today" title="today" alpha={alpha} tint={hexRgb(TONE.today.bg)} tourId="today" fixed={props.fixed}
-      summary={`${DOW_LONG[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]} · ${count}`}
-      onToggle={() => props.onToggleSection('today')}
-      open={open('today')}
-      onOpen={() => props.onOpenDay(today)}
-    >
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
-        {todayTasks.map(t => (
-          <TaskRow key={t.id} task={t} alpha={alpha} onToggle={props.onToggleTask} onEdit={id => props.onEditTask(id, today)} />
-        ))}
-        {todayTasks.length === 0 && <EmptyState title="nothing planned" hint="tap the apple to add something" />}
-      </div>
-    </CollapsibleSection>
   );
 }
 
@@ -236,9 +210,12 @@ export function UpcomingCard(props: CardProps) {
   const { nowMs } = props;
   // The setting decides how far ahead a task can qualify; Home stays a preview
   // regardless, so only the nearest handful actually render.
-  const SHOWN = 6;
+  const SHOWN = props.fixed ? 6 : 4;
   // Today has a list of its own, so this one starts where that ends.
-  const upcomingAll = upcomingTasks(data.tasks, nowMs, settings.upcomingDays).filter(t => !settings.sections.today || t.date > today);
+  const upcomingAll = upcomingTasks(data.tasks, nowMs, settings.upcomingDays).filter(t => !settings.sections.today || t.date > today)
+    // The next turn of something is news; the ones after it are not.
+    .filter((t, i, all) => all.findIndex(x => x.id === t.id) === i);
+  if (!props.fixed && !upcomingAll.length) return null;
   const upcoming = upcomingAll.slice(0, SHOWN);
   return (
     <CollapsibleSection

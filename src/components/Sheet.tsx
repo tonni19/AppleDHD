@@ -19,6 +19,8 @@ interface Props {
   width?: number;
   /** Starts near the top instead of centred, for content that grows, like search results. */
   top?: boolean;
+  /** Buttons that stay in reach at the bottom while a long sheet scrolls. */
+  footer?: ReactNode;
   children: ReactNode;
 }
 
@@ -30,7 +32,7 @@ interface Props {
  * Escape and the scrim dismiss it, focus moves in and is put back on exit, and
  * Tab stays inside.
  */
-export function Sheet({ onClose, zIndex = 60, bg = '#fff7f2', title, badge, titleColor = '#5a2f28', padding = '16px 18px 20px', width = 520, top = false, children }: Props) {
+export function Sheet({ onClose, zIndex = 60, bg = '#fff7f2', title, badge, titleColor = '#5a2f28', padding = '16px 18px 20px', width = 520, top = false, footer, children }: Props) {
   const { side: dialog } = useLayout();
   const cardRef = useRef<HTMLDivElement | null>(null);
   // Read while first rendering: by the time an effect runs, an autofocused field has already taken over.
@@ -142,6 +144,9 @@ export function Sheet({ onClose, zIndex = 60, bg = '#fff7f2', title, badge, titl
         )}
 
         {children}
+        {footer && (
+          <div style={{ position: 'sticky', bottom: dialog ? -22 : -20, zIndex: 5, display: 'flex', gap: 10, margin: dialog ? '0 -22px -22px' : '0 -18px -20px', padding: dialog ? '12px 22px 22px' : '12px 18px 20px', background: bg, borderTop: '2px dotted rgba(107,50,38,.3)' }}>{footer}</div>
+        )}
       </div>
     </div>
   );

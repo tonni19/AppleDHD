@@ -5,10 +5,11 @@ import type { Task } from './types';
 export const DRAG_TYPE = 'application/x-appledhd-task';
 
 /** Makes a task something you can pick up with a mouse and drop on another day. */
-export const dragProps = (t: Task) => ({
+/** `on` is the day it was picked up from, which for something that takes days need not be its first. */
+export const dragProps = (t: Task, on: string = t.date) => ({
   draggable: true,
   onDragStart: (e: DragEvent) => {
-    e.dataTransfer.setData(DRAG_TYPE, `${t.id}|${t.date}`);
+    e.dataTransfer.setData(DRAG_TYPE, `${t.id}|${t.date}|${on}`);
     e.dataTransfer.effectAllowed = 'move';
   },
 });

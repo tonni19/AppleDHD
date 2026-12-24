@@ -19,6 +19,14 @@ export const DEFAULT_SETTINGS: Settings = {
   pinnedNote: null,
   guideSeen: false,
   streak: true,
+  dayStart: '08:00',
+  dayEnd: '22:00',
+  dailyLimit: 180,
+  restDays: [],
+  bestTime: null,
+  remindBy: 10,
+  tabs: ['goals', 'notes'],
+  wrapped: null,
 };
 
 export const DEFAULT_BUDGET: Budget = { scope: 'week', amount: 0, saving: 0 };
@@ -38,6 +46,8 @@ export function emptyData(): PersistedData {
       ...DEFAULT_SETTINGS,
       sections: { ...DEFAULT_SETTINGS.sections },
       collapsed: { ...DEFAULT_SETTINGS.collapsed },
+      restDays: [],
+      tabs: [...DEFAULT_SETTINGS.tabs],
     },
     timer: null,
   };

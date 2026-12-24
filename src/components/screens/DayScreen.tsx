@@ -1,22 +1,33 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { FONT, INK, TONE } from '@/lib/constants';
 import { addDays, DOW_LONG, MONTHS, parseISO, relativeDay } from '@/lib/date';
-import { money, openFirst, perDayBudget, periodEndingOn, spentOn, tasksForDate, type CycleMark } from '@/lib/logic';
+import { isOpen, money, perDayBudget, periodEndingOn, spentOn, tasksForDate, type CycleMark } from '@/lib/logic';
 import type { QuickAdd as Read } from '@/lib/quickAdd';
 import { cardShell, chipStyle, hexRgb, rowShell, shadowRow } from '@/lib/style';
 import type { PersistedData, Task } from '@/lib/types';
 import { Icon } from '../icons/Icon';
 import { SectionIcon } from '../icons/SectionIcon';
+import { TimeGrid, type GridActions } from '../cards/TimeGrid';
+import { goneBy, minuteOf } from '@/lib/plan';
 import { QuickAdd } from '../QuickAdd';
 import { TaskRow } from '../TaskRow';
-import { DeleteButton, EmptyState, IconButton, SectionLabel } from '../ui/primitives';
+import { DeleteButton, EmptyState, IconButton, SectionLabel, Segments } from '../ui/primitives';
+
+export type DayView = 'list' | 'hours';
 
 interface Props {
   /** A card beside the calendar rather than a page of its own, so it carries its own heading. */
   embedded?: boolean;
+  /** Something above already names the day and moves between days. */
+  headless?: boolean;
   data: PersistedData;
+  nowMs: number;
+  /** The day as rows, or as hours. */
+  view: DayView;
+  onChangeView: (v: DayView) => void;
+  grid: GridActions;
   date: string;
   today: string;
   mark: CycleMark | undefined;
@@ -36,7 +47,15 @@ interface Props {
 
 export function DayScreen(props: Props) {
   const { data, date, mark } = props;
-  const dayTasks = openFirst(tasksForDate(data.tasks, date));
+  const all = tasksForDate(data.tasks, date);
+  // By the clock, with what has no time first and in the order it was put in.
+  const past = (t: Task) => t.done || goneBy(t, date, props.today, date === props.today ? minuteOf(props.nowMs) : 0);
+  const open = all.filter(t => !past(t));
+  const loose = open.filter(t => !t.time || t.due);
+  const timed = open.filter(t => t.time && !t.due).sort((a, b) => (a.time as string).localeCompare(b.time as string));
+  const finished = all.filter(past);
+  const over = finished.some(t => !t.done);
+  const { view } = props;
   const [sorting, setSorting] = useState(false);
   const daySpends = data.spends.filter(s => s.date === date);
   const spent = spentOn(data.spends, date);
@@ -51,7 +70,7 @@ export function DayScreen(props: Props) {
   const isEnd = data.periods.some(p => p.end === date);
   // Only offered where it could be true: some period has to have been running.
   const canEnd = isEnd || (!future && !!periodEndingOn(data.periods, date));
-  const toGo = dayTasks.filter(t => !t.done).length;
+  const toGo = all.filter(isOpen).length;
   const d = parseISO(date);
   const near = relativeDay(date, props.today);
   const word = /^(today|tomorrow|yesterday)$/.test(near) ? near : DOW_LONG[d.getDay()];
@@ -59,14 +78,15 @@ export function DayScreen(props: Props) {
     <TaskRow
       key={t.id}
       task={t}
+      on={date}
       alpha={alpha}
       focused={t.id === props.focusTaskId}
       onToggle={props.onToggleTask}
       onEdit={props.onEditTask}
-      onDelete={sorting && !t.done ? undefined : props.onDeleteTask}
-      onMove={sorting && !t.done ? props.onMoveTask : undefined}
+      onDelete={i >= 0 && sorting && !t.done ? undefined : props.onDeleteTask}
+      onMove={i >= 0 && sorting && !t.done ? props.onMoveTask : undefined}
       canMoveUp={i > 0}
-      canMoveDown={i < toGo - 1}
+      canMoveDown={i < loose.length - 1}
       draggable={props.embedded}
       compact={props.embedded}
     />
@@ -78,7 +98,7 @@ export function DayScreen(props: Props) {
 
   const body = (
     <>
-      {props.embedded ? (
+      {props.headless ? null : props.embedded ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
           {step(-1)}
           <div style={{ flex: 1, minWidth: 0, textAlign: 'center' }}>
@@ -121,27 +141,31 @@ export function DayScreen(props: Props) {
 
       <QuickAdd today={props.today} onAdd={props.onQuickAdd} onOpenForm={props.onAddTask} />
 
-      {dayTasks.length > 0 && (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 42, marginBottom: 4 }}>
-          <h3 style={{ flex: 1, margin: 0, fontFamily: FONT.display, fontWeight: 700, fontSize: 17, color: '#5a2f28' }}>{toGo ? `${toGo} to go` : 'all done'}</h3>
-          {toGo > 1 && (
-            <button type="button" onClick={() => setSorting(v => !v)} aria-pressed={sorting} className="ap-quiet" style={{ display: 'flex', alignItems: 'center', gap: 6, height: 42, padding: '0 10px', marginRight: -4, borderRadius: 14, background: sorting ? '#dcecc9' : undefined, fontFamily: FONT.display, fontWeight: 600, fontSize: 14.5, color: sorting ? '#3a5a29' : '#7a3a2e' }}>
-              <Icon name={sorting ? 'check' : 'sort'} size={15} strokeWidth={2.8} />{sorting ? 'done sorting' : 'reorder'}
-            </button>
-          )}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, marginBottom: 9 }}>
+        <h3 style={{ flex: 1, minWidth: 0, margin: 0, fontFamily: FONT.display, fontWeight: 700, fontSize: 17, color: '#5a2f28' }}>{toGo ? `${toGo} to go` : all.length ? 'all done' : 'nothing yet'}</h3>
+        {view === 'list' && loose.length > 1 && (
+          <button type="button" onClick={() => setSorting(v => !v)} aria-pressed={sorting} aria-label={sorting ? 'done sorting' : 'reorder'} title={sorting ? 'done sorting' : 'reorder'} className="ap-quiet" style={{ width: 42, height: 42, borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', background: sorting ? '#dcecc9' : undefined, color: sorting ? '#3a5a29' : '#7a3a2e' }}>
+            <Icon name={sorting ? 'check' : 'sort'} size={17} strokeWidth={2.8} />
+          </button>
+        )}
+        <Segments label="show the day as" value={view} options={[['list', 'list'], ['hours', 'hours']]} onChange={props.onChangeView} />
+      </div>
+
+      {view === 'hours' ? (
+        <div style={{ marginBottom: 18, padding: props.embedded ? '10px 10px 12px 4px' : '10px 12px 12px 4px', borderRadius: 20, ...rowShell(alpha), border: `3px solid ${INK}` }}>
+          <TimeGrid {...props.grid} tasks={data.tasks} days={[date]} today={props.today} nowMs={props.nowMs} settings={data.settings} hour={58} focusTaskId={props.focusTaskId} />
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 9, marginBottom: 18 }}>
+          {loose.length > 0 && timed.length > 0 && <Part>any time</Part>}
+          {loose.map(row)}
+          {timed.length > 0 && loose.length > 0 && <Part>by the clock</Part>}
+          {timed.map(t => row(t, -1))}
+          {finished.length > 0 && open.length > 0 && <Part>{over ? 'done, or gone by' : `${finished.length} done`}</Part>}
+          {finished.map(t => row(t, -1))}
+          {all.length === 0 && <EmptyState title="nothing here yet" hint="type it above, or press + for every option" />}
         </div>
       )}
-      {sorting && toGo > 1 && (
-        <div style={{ fontFamily: FONT.hand, fontSize: 15.5, lineHeight: 1.25, color: '#7d5347', margin: '-4px 0 9px' }}>the one on top gives this day its colour in the calendar</div>
-      )}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 9, marginBottom: 18 }}>
-        {dayTasks.slice(0, toGo).map(row)}
-        {toGo < dayTasks.length && toGo > 0 && (
-          <h3 style={{ margin: '7px 0 0', fontFamily: FONT.display, fontWeight: 600, fontSize: 15, color: '#7d5347' }}>{dayTasks.length - toGo} done</h3>
-        )}
-        {dayTasks.slice(toGo).map(row)}
-        {dayTasks.length === 0 && <EmptyState title="nothing here yet" hint="type it above, or press + for every option" />}
-      </div>
 
       {data.settings.sections.budget && perDay > 0 && (
         <>
@@ -215,6 +239,10 @@ export function DayScreen(props: Props) {
   return (
     <section data-tour="today" aria-label="the day" style={{ ...cardShell(alpha, hexRgb(TONE.today.bg)), padding: '15px 15px 16px' }}>{body}</section>
   );
+}
+
+function Part({ children }: { children: ReactNode }) {
+  return <h3 style={{ margin: '6px 0 0', fontFamily: FONT.hand, fontWeight: 400, fontSize: 17, lineHeight: 1.1, color: '#7d5347' }}>{children}</h3>;
 }
 
 function periodBtn(on: boolean, off: boolean): React.CSSProperties {

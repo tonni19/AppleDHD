@@ -4,6 +4,8 @@ import { useMemo, useState, type KeyboardEvent } from 'react';
 import { catOf, FONT, INK } from '@/lib/constants';
 import { dayHeading, relativeDay } from '@/lib/date';
 import { chipStyle, shadowRow } from '@/lib/style';
+import { datesOf, repeatWords } from '@/lib/say';
+import { daysOf } from '@/lib/shape';
 import { hrs, money, nextOccurrences } from '@/lib/logic';
 import type { PersistedData } from '@/lib/types';
 import { Icon } from '../icons/Icon';
@@ -40,7 +42,7 @@ export function SearchScreen({ data, today, onOpenDay, onEditTask, onOpenNote, o
     const out: Hit[] = [];
 
     data.tasks
-      .filter(t => t.title.toLowerCase().includes(term) || (t.note ?? '').toLowerCase().includes(term))
+      .filter(t => t.title.toLowerCase().includes(term) || (t.note ?? '').toLowerCase().includes(term) || !!t.steps?.some(x => x.text.toLowerCase().includes(term)))
       .sort((a, b) => b.date.localeCompare(a.date))
       .slice(0, 20)
       .forEach(t => {
@@ -52,7 +54,7 @@ export function SearchScreen({ data, today, onOpenDay, onEditTask, onOpenNote, o
           slot: 'today',
           kind: t.done ? 'done' : 'task',
           title: t.title,
-          sub: t.repeat ? `every ${t.repeat.every} · next ${relativeDay(when, today)}` : dayHeading(t.date, today),
+          sub: t.someday ? 'some day' : t.repeat ? `${repeatWords(t.repeat, t.date)} · next ${relativeDay(when, today)}` : `${t.due ? 'due ' : ''}${daysOf(t) > 1 ? datesOf(t, today) : dayHeading(t.date, today)}`,
           tint: c.soft,
           ink: c.ink,
           onOpen: () => onEditTask(t.id, when),

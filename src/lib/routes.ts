@@ -1,13 +1,13 @@
-import type { SectionKey } from './types';
+import type { PickedTab, SectionKey } from './types';
 
 /** Screens reachable from the tab bar. */
-export type TabName = 'home' | 'goals' | 'cycle' | 'budget' | 'notes';
+export type TabName = 'home' | 'calendar' | 'goals' | 'cycle' | 'budget' | 'notes' | 'more';
 
 /** Every full-screen destination. */
-export type ScreenName = TabName | 'day' | 'note' | 'settings' | 'search';
+export type ScreenName = TabName | 'day' | 'note' | 'settings' | 'search' | 'focus';
 
 /** Every sheet (a dialog on larger screens). Sheets live in the nav stack so back dismisses them. */
-export type SheetName = 'addTask' | 'editGoal' | 'budgetSettings' | 'newNote' | 'renameNote' | 'logPeriod' | 'logHours' | 'shortcuts';
+export type SheetName = 'addTask' | 'planTask' | 'wrapUp' | 'editGoal' | 'budgetSettings' | 'newNote' | 'renameNote' | 'logPeriod' | 'logHours' | 'shortcuts';
 
 export type Layer =
   | { t: 'screen'; name: ScreenName; param?: string }
@@ -19,16 +19,22 @@ export const sheet = (name: SheetName, param?: string): Layer => ({ t: 'sheet', 
 /** Tabs map onto the section the user can hide, so hiding a section hides its tab. */
 export const TAB_SECTION: Record<TabName, SectionKey | null> = {
   home: null,
+  calendar: 'calendar',
+  more: null,
   goals: 'goals',
   cycle: 'cycle',
   budget: 'budget',
   notes: 'notes',
 };
 
+/** Down the side there is room for every page, and home already has the calendar on it. */
 export const TAB_ORDER: TabName[] = ['home', 'goals', 'cycle', 'budget', 'notes'];
+const TABS: TabName[] = [...TAB_ORDER, 'calendar', 'more'];
 
 export const TAB_LABEL: Record<TabName, string> = {
-  home: 'home',
+  home: 'today',
+  calendar: 'calendar',
+  more: 'more',
   goals: 'goals',
   cycle: 'cycle',
   budget: 'budget',
@@ -40,6 +46,16 @@ export function visibleTabs(sections: Record<SectionKey, boolean>): TabName[] {
     const key = TAB_SECTION[t];
     return key === null || sections[key];
   });
+}
+
+/**
+ * The bar along the bottom of a phone: today and the calendar, two pages of
+ * somebody's own choosing, and a way to the rest. A page switched off in Settings
+ * gives its place to the next one that is on.
+ */
+export function phoneTabs(sections: Record<SectionKey, boolean>, picked: PickedTab[]): TabName[] {
+  const on = [...picked, ...(['goals', 'notes', 'budget', 'cycle'] as const)].filter((t, i, all) => sections[t] && all.indexOf(t) === i);
+  return ['home', ...(sections.calendar ? ['calendar' as const] : []), ...on.slice(0, 2), 'more'];
 }
 
 /** The topmost full screen — what the page body should render. */
@@ -57,7 +73,7 @@ export function activeTab(stack: Layer[]): TabName {
     const l = stack[i];
     if (l.t !== 'screen') continue;
     if (l.name === 'note') return 'notes';
-    if (TAB_ORDER.includes(l.name as TabName)) return l.name as TabName;
+    if (TABS.includes(l.name as TabName)) return l.name as TabName;
   }
   return 'home';
 }

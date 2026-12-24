@@ -30,6 +30,12 @@ const stepsFor = ({ side, labels, dayBeside }: AppLayout): Step[] => [
     text: "a planner that lives on your own device. let's take a quick look around, one thing at a time. it takes less than a minute.",
   },
   {
+    target: 'now',
+    title: 'start here',
+    text: 'one thing to do now, so there is nothing to choose. start it with a timer, put it off, or ask for another.',
+    radius: 34,
+  },
+  {
     target: 'calendar',
     title: 'your month',
     text: dayBeside
@@ -39,10 +45,10 @@ const stepsFor = ({ side, labels, dayBeside }: AppLayout): Step[] => [
   },
   {
     target: 'today',
-    title: dayBeside ? 'the day' : "today's list",
+    title: dayBeside ? 'the day' : 'the rest of today',
     text: dayBeside
       ? 'everything on the day you picked. add to it by typing the way you would say it, like “essay friday 5pm”.'
-      : 'tap the circle to tick something off. every section folds shut too: tap its title to open or close it.',
+      : 'what is coming, by the clock, with the free time in between. tap a circle when something is done.',
     radius: 32,
   },
   {
@@ -50,19 +56,21 @@ const stepsFor = ({ side, labels, dayBeside }: AppLayout): Step[] => [
     title: 'add anything',
     text: labels
       ? 'add a task, an exam or a reminder from any page. the N key does the same.'
-      : 'tap the apple to add a task, an exam or a reminder. give it a day and say how urgent it is.',
+      : 'tap the apple to add a task, an exam or a reminder. type it the way you would say it, like “essay due friday, takes 3 hours”.',
     radius: labels ? 28 : 999,
   },
   {
     target: 'tabs',
     title: 'your other pages',
-    text: "goals, cycle, budget and notes each have a page of their own. the one you're on stands out in pink.",
+    text: side
+      ? "goals, cycle, budget and notes each have a page of their own. the one you're on stands out in pink."
+      : 'the calendar, two pages you pick yourself, and everything else under more, settings too.',
     radius: side ? 24 : 40,
   },
   {
     target: 'streak',
     title: 'your streak',
-    text: 'do one thing in the app each day, like adding or ticking something off, and your flame keeps growing.',
+    text: 'do one thing in the app each day, like adding or ticking something off, and your flame keeps growing. a day off does not put it out.',
     radius: 999,
   },
   {

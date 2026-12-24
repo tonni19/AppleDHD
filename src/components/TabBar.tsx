@@ -6,7 +6,9 @@ import { TAB_LABEL, type TabName } from '@/lib/routes';
 import { SectionIcon, type ArtSlot } from './icons/SectionIcon';
 
 export const TAB_ART: Record<TabName, ArtSlot> = {
-  home: 'calendar',
+  home: 'today',
+  calendar: 'calendar',
+  more: 'more',
   goals: 'goals',
   cycle: 'cycle',
   budget: 'budget',
@@ -71,7 +73,7 @@ export function TabBar({ tabs, active, onSelect, trailing }: Props) {
               color: on ? '#6d2318' : '#6b4a3f',
             }}
           >
-            <SectionIcon slot={TAB_ART[t]} size={30} strokeWidth={2.6} />
+            <SectionIcon slot={TAB_ART[t]} size={t === 'calendar' ? 28 : 30} strokeWidth={2.6} />
             <span aria-hidden="true" style={{ fontFamily: FONT.display, fontWeight: on ? 700 : 600, fontSize: 12, lineHeight: 1 }}>{TAB_LABEL[t]}</span>
           </button>
         );

@@ -26,7 +26,7 @@ import { Icon, type IconName } from './Icon';
 
 export type ArtSlot =
   | 'brand' | 'calendar' | 'today' | 'upcoming' | 'goals' | 'cycle' | 'budget' | 'notes'
-  | 'settings' | 'reminder' | 'search';
+  | 'settings' | 'reminder' | 'search' | 'more' | 'someday';
 
 type ArtSpec =
   | { kind: 'builtin'; name: IconName; accent?: string }
@@ -44,6 +44,8 @@ export const SECTION_ART: Record<ArtSlot, ArtSpec> = {
   settings: { kind: 'asset', src: '/settings.png' },
   reminder: { kind: 'builtin', name: 'bell', accent: '#ffe6b3' },
   search: { kind: 'asset', src: '/search.png' },
+  more: { kind: 'builtin', name: 'more' },
+  someday: { kind: 'builtin', name: 'leaf', accent: '#dcecc9' },
 };
 
 interface Props {

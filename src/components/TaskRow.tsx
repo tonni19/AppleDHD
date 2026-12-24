@@ -2,7 +2,8 @@
 
 import { useEffect, useRef } from 'react';
 import { catOf, DONE, FONT, INK } from '@/lib/constants';
-import { hhmm } from '@/lib/date';
+import { nextStep, stepDone } from '@/lib/logic';
+import { repeatWords, whenOf } from '@/lib/say';
 import { dragProps } from '@/lib/drag';
 import { canScheduleReminders } from '@/lib/platform';
 import { hexRgb, rowShell, shadowRow } from '@/lib/style';
@@ -39,6 +40,8 @@ function MoveButton({ dir, enabled, title, id, onMove }: MoveProps) {
 
 interface Props {
   task: Task;
+  /** The day it is listed under, for something that takes more than one. */
+  on?: string;
   onToggle: (id: string, date: string) => void;
   /** Opens the edit sheet. Omit to make the row non-editable. */
   onEdit?: (id: string) => void;
@@ -58,7 +61,7 @@ interface Props {
   alpha: number;
 }
 
-export function TaskRow({ task, onToggle, onEdit, onDelete, onMove, canMoveUp, canMoveDown, compact, draggable, focused, alpha }: Props) {
+export function TaskRow({ task, on = task.date, onToggle, onEdit, onDelete, onMove, canMoveUp, canMoveDown, compact, draggable, focused, alpha }: Props) {
   const c = catOf(task.cat);
   const ink = task.done ? DONE.ink : c.ink;
   const ref = useRef<HTMLDivElement>(null);
@@ -70,19 +73,23 @@ export function TaskRow({ task, onToggle, onEdit, onDelete, onMove, canMoveUp, c
   return (
     <div
       ref={ref}
-      {...(draggable ? dragProps(task) : {})}
+      {...(draggable && !task.fixed ? dragProps(task, on) : {})}
       style={{
         display: 'flex',
         alignItems: 'center',
         gap: compact ? 9 : 11,
         padding: '11px 12px',
         borderRadius: 20,
-        ...rowShell(alpha, hexRgb(task.done ? DONE.bg : c.soft)),
+        ...rowShell(alpha, hexRgb(task.done ? DONE.bg : task.fixed ? '#f6efe8' : c.soft)),
         border: `3px solid ${INK}`,
         boxShadow: focused ? `0 0 0 4px #ffd166, ${shadowRow}` : task.done ? 'none' : shadowRow,
       }}
     >
-      <button
+      {task.fixed && (
+        // It happens by itself, so there is nothing to tick: a mark, not a box waiting for one.
+        <span aria-hidden="true" style={{ width: 34, height: 34, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#8a5f50' }}><Icon name="calendar" size={21} strokeWidth={2.4} /></span>
+      )}
+      {!task.fixed && <button
         type="button"
         onClick={() => onToggle(task.id, task.date)}
         role="checkbox"
@@ -97,7 +104,7 @@ export function TaskRow({ task, onToggle, onEdit, onDelete, onMove, canMoveUp, c
         }}
       >
         {task.done && <Icon name="check" size={15} strokeWidth={3.4} />}
-      </button>
+      </button>}
 
       <button
         type="button"
@@ -120,13 +127,18 @@ export function TaskRow({ task, onToggle, onEdit, onDelete, onMove, canMoveUp, c
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap', marginTop: 3 }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontFamily: FONT.body, fontWeight: 700, fontSize: 12.5, color: '#74483d' }}>
-            {task.time ? <Icon name="clock" size={12} strokeWidth={2.6} /> : null}
-            {task.time ? hhmm(task.time) : 'all day'}
+            {task.due ? <Icon name="flag" size={12} strokeWidth={2.8} /> : task.time ? <Icon name="clock" size={12} strokeWidth={2.6} /> : null}
+            {whenOf(task, on)}{task.session ? ' · planned time' : ''}
           </span>
           {/* The row already wears the colour, so the word is enough. */}
-          <span style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 12.5, color: ink }}>{c.full}</span>
+          {!task.fixed && task.cat !== 'mild' && <span style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 12.5, color: ink }}>{c.full}</span>}
+          {!!task.steps?.length && (
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontFamily: FONT.body, fontWeight: 700, fontSize: 12.5, color: '#74483d' }}>
+              <Icon name="checklist" size={12} strokeWidth={2.6} />{task.steps.filter(s => stepDone(task, s)).length} of {task.steps.length}
+            </span>
+          )}
           {task.repeat && (
-            <span aria-label={`repeats every ${task.repeat.every}`} title={`repeats every ${task.repeat.every}`} style={{ display: 'inline-flex', color: '#74483d' }}>
+            <span aria-label={`repeats ${repeatWords(task.repeat, task.date)}`} title={repeatWords(task.repeat, task.date)} style={{ display: 'inline-flex', color: '#74483d' }}>
               <Icon name="refresh" size={12} strokeWidth={2.6} />
             </span>
           )}
@@ -141,6 +153,9 @@ export function TaskRow({ task, onToggle, onEdit, onDelete, onMove, canMoveUp, c
             </span>
           )}
         </div>
+        {!task.done && nextStep(task) && (
+          <div style={{ marginTop: 2, fontFamily: FONT.hand, fontSize: 15, lineHeight: 1.25, color: '#6b3a2e', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>next: {nextStep(task)?.text}</div>
+        )}
       </button>
 
       {onMove && (

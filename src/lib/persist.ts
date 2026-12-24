@@ -2,8 +2,9 @@ import { checkedFromLabels, stripLegacyMarkup } from './checklist';
 import { iso, isISO, todayISO } from './date';
 import { DEFAULT_BUDGET, DEFAULT_SETTINGS, emptyData } from './defaults';
 import { storage } from './storage';
-import type { BudgetNote, Goal, GoalTimer, ListNote, NoteKind, PeriodEntry, PersistedData, Repeat, Scope, SectionKey, Settings, Spend, Sticky, Task, WeekStart } from './types';
-import { SECTION_KEYS } from './types';
+import type { BudgetNote, Goal, ListNote, NoteKind, PeriodEntry, PersistedData, PickedTab, Repeat, Scope, SectionKey, Session, Settings, Spend, Step, Sticky, Task, Timer, WeekStart } from './types';
+import { PICKED_TABS, SECTION_KEYS } from './types';
+import { settle } from './shape';
 import { uid } from './uid';
 
 /** 3 made a task's manual position per day, with 0 meaning "never placed". */
@@ -39,7 +40,29 @@ function toRepeat(raw: unknown): Repeat | null {
   const o = rec(raw);
   const every = o.every;
   if (every !== 'day' && every !== 'week' && every !== 'month') return null;
-  return { every, until: isISO(o.until) ? o.until : null };
+  const days = weekdays(o.days);
+  return { every, until: isISO(o.until) ? o.until : null, ...(every === 'week' && days.length ? { days } : {}) };
+}
+
+const clock = (v: unknown): string | null => (typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d/.test(v) ? v.slice(0, 5) : null);
+const weekdays = (v: unknown): number[] => [...new Set(arr(v).filter(isWeekStart))].sort();
+/** Minutes that make sense, or nothing. */
+const minutes = (v: unknown, most: number): number | undefined => {
+  const n = Math.round(num(v, 0));
+  return n > 0 ? Math.min(most, n) : undefined;
+};
+
+function toStep(raw: unknown): Step | null {
+  const o = rec(raw);
+  const text = str(o.text).trim();
+  return text ? { id: id(o.id), text, doneOn: isISO(o.doneOn) ? o.doneOn : null } : null;
+}
+
+function toSession(raw: unknown): Session | null {
+  const o = rec(raw);
+  const time = clock(o.time);
+  const length = minutes(o.minutes, 1440);
+  return isISO(o.date) && time && length ? { id: id(o.id), date: o.date, time, minutes: length, done: bool(o.done) } : null;
 }
 
 function toTask(raw: unknown): Task | null {
@@ -47,16 +70,27 @@ function toTask(raw: unknown): Task | null {
   if (!isISO(o.date)) return null;
   const title = str(o.title).trim();
   if (!title) return null;
-  const time = typeof o.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d/.test(o.time) ? o.time.slice(0, 5) : null;
   const dayOrder = Object.fromEntries(
     Object.entries(rec(o.dayOrder)).filter((e): e is [string, number] => isISO(e[0]) && typeof e[1] === 'number'),
   );
-  return {
+  const steps = arr(o.steps).map(toStep).filter((x): x is Step => !!x);
+  const sessions = arr(o.sessions).map(toSession).filter((x): x is Session => !!x);
+  const worked = minutes(o.worked, 60000);
+  return settle({
     id: id(o.id),
     title,
     cat: str(o.cat, 'mild'),
     date: o.date,
-    time,
+    time: clock(o.time),
+    endDate: isISO(o.endDate) ? o.endDate : undefined,
+    endTime: clock(o.endTime) ?? undefined,
+    due: o.due === true ? true : undefined,
+    effort: minutes(o.effort, 60000),
+    ...(worked ? { worked } : {}),
+    fixed: o.fixed === true ? true : undefined,
+    someday: o.someday === true ? true : undefined,
+    ...(steps.length ? { steps } : {}),
+    ...(sessions.length ? { sessions } : {}),
     done: bool(o.done),
     note: str(o.note) || undefined,
     remind: o.remind === null || o.remind === undefined ? null : num(o.remind, 0),
@@ -66,7 +100,7 @@ function toTask(raw: unknown): Task | null {
     order: num(o.order, 0),
     ...(Object.keys(dayOrder).length ? { dayOrder } : {}),
     createdAt: num(o.createdAt, Date.now()),
-  };
+  });
 }
 
 /**
@@ -88,10 +122,14 @@ function settleOrder(tasks: Task[]): Task[] {
   });
 }
 
-function toTimer(raw: unknown, goals: Goal[]): GoalTimer | null {
+function toTimer(raw: unknown, goals: Goal[], tasks: Task[]): Timer | null {
   const o = rec(raw);
   const startedAt = num(o.startedAt, 0);
-  return startedAt > 0 && goals.some(g => g.id === o.goalId) ? { goalId: o.goalId as string, startedAt } : null;
+  if (startedAt <= 0) return null;
+  const planned = minutes(o.minutes, 480) ?? null;
+  if (goals.some(g => g.id === o.goalId)) return { goalId: o.goalId as string, taskId: null, date: null, minutes: planned, startedAt };
+  const taskId = str(o.taskId);
+  return isISO(o.date) && tasks.some(t => t.id === taskId.split('#')[0]) ? { goalId: null, taskId, date: o.date, minutes: planned, startedAt } : null;
 }
 
 function toGoal(raw: unknown): Goal | null {
@@ -185,6 +223,19 @@ function toList(raw: unknown): ListNote | null {
   };
 }
 
+/** The planned part of the day has to be at least three hours long, and end after it starts. */
+function toHours(o: Record<string, unknown>): Pick<Settings, 'dayStart' | 'dayEnd'> {
+  const dayStart = clock(o.dayStart) ?? DEFAULT_SETTINGS.dayStart;
+  const dayEnd = clock(o.dayEnd) ?? DEFAULT_SETTINGS.dayEnd;
+  return Number(dayEnd.slice(0, 2)) - Number(dayStart.slice(0, 2)) >= 3 ? { dayStart, dayEnd } : { dayStart: DEFAULT_SETTINGS.dayStart, dayEnd: DEFAULT_SETTINGS.dayEnd };
+}
+
+/** Always two different ones, so the bar never has a hole in it. */
+function toTabs(raw: unknown): PickedTab[] {
+  const picked = arr(raw).filter((t): t is PickedTab => PICKED_TABS.includes(t as PickedTab));
+  return [...new Set([...picked, ...DEFAULT_SETTINGS.tabs])].slice(0, 2);
+}
+
 function toSettings(raw: unknown, legacyCycle: number | null): Settings {
   const o = rec(raw);
   const sections = { ...DEFAULT_SETTINGS.sections };
@@ -217,6 +268,14 @@ function toSettings(raw: unknown, legacyCycle: number | null): Settings {
     pinnedNote: typeof o.pinnedNote === 'string' ? o.pinnedNote : null,
     guideSeen: bool(o.guideSeen),
     streak: bool(o.streak, true),
+    ...toHours(o),
+    dailyLimit: Math.min(720, Math.max(30, Math.round(num(o.dailyLimit, DEFAULT_SETTINGS.dailyLimit)))),
+    // A week of nothing but rest days would leave nowhere to plan anything.
+    restDays: weekdays(o.restDays).slice(0, 6),
+    bestTime: o.bestTime === 'morning' || o.bestTime === 'afternoon' || o.bestTime === 'evening' ? o.bestTime : null,
+    remindBy: o.remindBy === undefined ? DEFAULT_SETTINGS.remindBy : o.remindBy === null ? null : Math.max(0, num(o.remindBy, 10)),
+    tabs: toTabs(o.tabs),
+    wrapped: isISO(o.wrapped) ? o.wrapped : null,
   };
 }
 
@@ -301,7 +360,7 @@ export function migrate(raw: unknown): PersistedData {
       ? normaliseDays(body.activeDays.filter(isISO))
       : backfillActiveDays(body),
     settings: toSettings(body.settings, legacyCycle),
-    timer: toTimer(body.timer, goals),
+    timer: toTimer(body.timer, goals, tasks),
   };
 }
 

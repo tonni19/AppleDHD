@@ -3,21 +3,25 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import * as A from '@/lib/actions';
 import { FONT, INK, RED, STICKY_TINT, TONE, WALL, type ToneKey } from '@/lib/constants';
-import { addDays, endOfMonth, prettyFull, relativeDay, startOfMonth } from '@/lib/date';
+import { addDays, endOfMonth, hhmm, howLong, prettyFull, relativeDay, startOfMonth } from '@/lib/date';
 import { haptic } from '@/lib/feedback';
 import { toggleChecked } from '@/lib/checklist';
-import { calcTotal, cycleDayMap, cycleInfo, scopeRange, streakInfo, upcomingReminders } from '@/lib/logic';
+import { calcTotal, cycleDayMap, cycleInfo, goalStats, money, perDayBudget, rowId, scopeRange, spentIn, streakInfo, tasksForDate, upcomingReminders, type ReminderTime } from '@/lib/logic';
+import { minuteOf, missedWork, nextFree, nowState, POINT, timerLength } from '@/lib/plan';
+import { dayWord } from '@/lib/say';
+import { lengthOf, toClock, toMin } from '@/lib/shape';
 import { renderListPng } from '@/lib/exportNote';
 import { allowExactReminders, exactRemindersAllowed, onHardwareBack, onReminderTap, saveFile, saveImage, syncReminders, type SaveResult } from '@/lib/native';
 import { deserialise, serialise } from '@/lib/persist';
 import type { QuickAdd as Read } from '@/lib/quickAdd';
-import { screen, sheet, visibleTabs, TAB_SECTION, type ScreenName, type TabName } from '@/lib/routes';
+import { phoneTabs, screen, sheet, visibleTabs, TAB_SECTION, type ScreenName, type TabName } from '@/lib/routes';
+import { canScheduleReminders } from '@/lib/platform';
 import { storageIsEphemeral } from '@/lib/storage';
 import { chipStyle } from '@/lib/style';
 import { sampleData } from '@/lib/seed';
 import { uid } from '@/lib/uid';
 import { emptyData } from '@/lib/defaults';
-import type { Draft, ListNote, Scope, SectionKey, Settings } from '@/lib/types';
+import type { Draft, ListNote, Scope, SectionKey, Settings, Task } from '@/lib/types';
 import { LayoutContext, useWindowLayout } from '@/hooks/useLayout';
 import { useNav } from '@/hooks/useNav';
 import { useNow } from '@/hooks/useNow';
@@ -26,6 +30,8 @@ import { useShortcuts, type Shortcut } from '@/hooks/useShortcuts';
 import { useStore, type Store } from '@/hooks/useStore';
 import { ArtworkLayer } from './ArtworkLayer';
 import type { CalendarMode } from './cards/CalendarBoard';
+import { MonthArrows, monthName } from './cards/CalendarCard';
+import type { GridActions } from './cards/TimeGrid';
 import { Fab } from './Fab';
 import { TimerChip } from './GoalTimer';
 import { SectionIcon, type ArtSlot } from './icons/SectionIcon';
@@ -35,15 +41,23 @@ import { TabBar } from './TabBar';
 import { Tour } from './Tour';
 import { BudgetScreen } from './screens/BudgetScreen';
 import { CycleScreen } from './screens/CycleScreen';
-import { DayScreen } from './screens/DayScreen';
+import type { HomeProps } from './home/cards';
+import { NowCard, type Later, type NowActions } from './now/NowCard';
+import { CalendarScreen, type PhoneCalendar } from './screens/CalendarScreen';
+import { DayScreen, type DayView } from './screens/DayScreen';
+import { FocusScreen } from './screens/FocusScreen';
 import { GoalsScreen } from './screens/GoalsScreen';
-import { HomeScreen } from './screens/HomeScreen';
+import { CompactCalendar, HomeScreen } from './screens/HomeScreen';
+import { MoreScreen, type MoreItem } from './screens/MoreScreen';
 import { BoardScreen } from './screens/BoardScreen';
 import { NoteScreen } from './screens/NoteScreen';
 import { NotesScreen } from './screens/NotesScreen';
 import { SearchScreen } from './screens/SearchScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
-import { BudgetSettingsSheet, GoalSheet, HoursSheet, NoteNameSheet, PeriodSheet, ShortcutsSheet, TaskSheet } from './sheets/Sheets';
+import { BudgetSettingsSheet, GoalSheet, HoursSheet, NoteNameSheet, PeriodSheet, ShortcutsSheet } from './sheets/Sheets';
+import { PlanSheet } from './sheets/PlanSheet';
+import { TaskSheet } from './sheets/TaskSheet';
+import { WrapSheet } from './sheets/WrapSheet';
 import { Screen, ScreenHeader } from './ui/Screen';
 import { ArtButton, EmptyState, IconButton, Toast } from './ui/primitives';
 
@@ -57,17 +71,32 @@ const REMINDER_HORIZON_DAYS = 30;
 
 const monthOf = (date: string) => ({ y: Number(date.slice(0, 4)), m: Number(date.slice(5, 7)) - 1 });
 
-/** A new task lands on the next full hour today, and at nine on any other day. */
-function emptyDraft(date: string, today: string): Draft {
-  const hour = new Date().getHours() + 1;
-  const time = date !== today ? '09:00' : hour > 23 ? null : `${String(hour).padStart(2, '0')}:00`;
-  return { id: null, repeat: null, title: '', cat: 'mild', date, time, note: '', remind: null };
+/** From this hour on, closing the day is offered. */
+const EVENING = 19 * 60;
+const NONE: ReadonlySet<string> = new Set();
+
+/** The moment something was pressed. Only ever read inside a handler, never while drawing. */
+const stamp = () => Date.now();
+const nowAt = (date: string, minutes: number) => new Date(`${date}T00:00:00`).getTime() + minutes * 60000;
+
+/** A new task has a day and no time until one is given: most things are not appointments. A tapped hour gives it one. */
+function emptyDraft(date: string, time: string | null = null): Draft {
+  const end = time ? toMin(time) + 60 : null;
+  return {
+    id: null, repeat: null, title: '', cat: 'mild', date, time, note: '', remind: null, endDate: null, endTime: end === null ? null : toClock(Math.min(end, 1439)),
+    due: false, effort: null, fixed: false, someday: false, steps: [], only: null,
+  };
 }
+
+const draftOf = (t: Task): Draft => ({
+  id: t.id, repeat: t.repeat, title: t.title, cat: t.cat, date: t.date, time: t.time, note: t.note ?? '', remind: t.remind, endDate: t.endDate ?? null, endTime: t.endTime ?? null,
+  due: !!t.due, effort: t.effort ?? null, fixed: !!t.fixed, someday: !!t.someday, steps: t.steps ?? [], only: null,
+});
 
 const paper = (tone: ToneKey) => `color-mix(in srgb, ${TONE[tone].bg} 38%, #fffdf7)`;
 const headerArt = (slot: ArtSlot) => <SectionIcon slot={slot} size={32} strokeWidth={2.6} style={{ flex: 'none', filter: 'drop-shadow(1px 2px 0 rgba(80,26,18,.3))' }} />;
 
-const PAGE_TITLE: Partial<Record<ScreenName, string>> = { goals: 'goals', cycle: 'cycle', budget: 'budget', notes: 'notepad', settings: 'settings', search: 'search' };
+const PAGE_TITLE: Partial<Record<ScreenName, string>> = { goals: 'goals', cycle: 'cycle', budget: 'budget', notes: 'notepad', settings: 'settings', search: 'search', calendar: 'calendar', more: 'more', focus: 'one thing' };
 
 export function AppShell() {
   const layout = useWindowLayout();
@@ -89,7 +118,12 @@ export function AppShell() {
   const [calc, setCalc] = useState('');
   const [noteDraft, setNoteDraft] = useState('');
   const [spendLabel, setSpendLabel] = useState('');
-  const [draft, setDraft] = useState<Draft>(() => emptyDraft(today, today));
+  const [editing, setEditing] = useState<{ initial: Draft; turn: string | null }>(() => ({ initial: emptyDraft(today), turn: null }));
+  const [phoneCalendar, setPhoneCalendar] = useState<PhoneCalendar>('month');
+  const [dayView, setDayView] = useState<DayView>('list');
+  /** Waved away from the now card, for this day. */
+  const [waved, setWaved] = useState<{ day: string; ids: ReadonlySet<string> }>({ day: today, ids: NONE });
+  const passed = waved.day === today ? waved.ids : NONE;
   // One-off confirmations that are not undoable, like a file being saved. Some
   // carry a single action, such as opening a system setting.
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -119,7 +153,7 @@ export function AppShell() {
     return cycleDayMap(data.periods, cycle, today, from, to);
   }, [data.settings.sections.cycle, data.periods, cycle, today, view, shownDay]);
 
-  const tabs = useMemo(() => visibleTabs(data.settings.sections), [data.settings.sections]);
+  const tabs = useMemo(() => (side ? visibleTabs(data.settings.sections) : phoneTabs(data.settings.sections, data.settings.tabs)), [side, data.settings.sections, data.settings.tabs]);
 
   const streak = useMemo(() => streakInfo(data.activeDays, today), [data.activeDays, today]);
 
@@ -137,7 +171,10 @@ export function AppShell() {
 
   // ---- helpers ---------------------------------------------------------
   const { push, pop, replace, selectTab, canPop, tab, sheets } = nav;
-  const onHome = nav.screen.name === 'home';
+  /** Pages only a phone has; with a side navigation what they hold is on home already. */
+  const phoneOnly = nav.screen.name === 'calendar' || nav.screen.name === 'more';
+  const onHome = nav.screen.name === 'home' || (side && phoneOnly);
+  const activeTab: TabName = side && (tab === 'calendar' || tab === 'more') ? 'home' : tab;
 
   /** Chooses a day on Home's calendar, turning the page to its month. */
   const pickDay = useCallback((date: string | null) => {
@@ -157,40 +194,50 @@ export function AppShell() {
     else push(screen('note', id));
   }, [noteBeside, nav.screen.name, replace, push]);
 
-  const openTaskSheet = useCallback((id: string | null, date: string) => {
-    const existing = id ? data.tasks.find(t => t.id === id) : null;
-    setDraft(existing
-      ? { id: existing.id, repeat: existing.repeat, title: existing.title, cat: existing.cat, date: existing.date, time: existing.time, note: existing.note ?? '', remind: existing.remind }
-      : emptyDraft(date, today));
-    push(sheet('addTask', id ?? undefined));
-  }, [data.tasks, push, today]);
+  /** Opens a task from any row that stands for it: one turn of a repeating one, or a session planned for it. */
+  const openTaskSheet = useCallback((id: string | null, date: string, time: string | null = null) => {
+    const existing = id ? data.tasks.find(t => t.id === rowId(id).task) : null;
+    const turn = existing?.repeat ? tasksForDate(data.tasks, date).find(t => t.id === existing.id)?.date ?? null : null;
+    setEditing({ initial: existing ? draftOf(existing) : emptyDraft(date, time), turn });
+    push(sheet('addTask', existing?.id));
+  }, [data.tasks, push]);
 
-  const saveTask = useCallback(() => {
-    if (!draft.title.trim()) return;
+  /** Android may hold reminders back; said once a session, at the moment somebody sets one. */
+  const saidLate = useRef(false);
+  const checkExact = useCallback(() => {
+    if (saidLate.current || !data.settings.notifications) return;
+    saidLate.current = true;
+    void exactRemindersAllowed().then(ok => {
+      if (!ok) setNotice({ message: 'reminders may arrive a few minutes late', action: { label: 'fix', run: () => { void allowExactReminders(); } } });
+    });
+  }, [data.settings.notifications]);
+
+  const saveTask = useCallback((draft: Draft, plan: boolean) => {
     const before = draft.id ? data.tasks.find(t => t.id === draft.id) : null;
-    if (draft.id) update(d => A.updateTask(d, draft.id as string, draft));
-    else {
-      const id = uid();
-      update(d => A.addTask(d, id, draft, today));
-    }
-    // The moment someone sets a reminder is the moment to say if Android will hold it back.
-    if (draft.remind !== null && data.settings.notifications) {
-      void exactRemindersAllowed().then(ok => {
-        if (!ok) setNotice({ message: 'reminders may arrive a few minutes late', action: { label: 'fix', run: () => { void allowExactReminders(); } } });
-      });
-    }
+    const newId = uid();
+    if (draft.id) update(d => A.updateTask(d, draft.id as string, draft, newId));
+    else update(d => A.addTask(d, newId, draft, today));
+    if (draft.remind !== null) checkExact();
     // Show where it went, unless it never moved: a series is stored at its first
     // day, and editing one turn of it must not throw the calendar back to there.
-    if (draft.date && (!before || (before.date !== draft.date && !draft.repeat))) pickDay(draft.date);
+    if (!draft.someday && draft.date && (!before || (before.date !== draft.date && !draft.repeat))) pickDay(draft.date);
+    if (plan) { replace(sheet('planTask', draft.id ?? newId)); return; }
+    if (!before && draft.someday) setNotice({ message: 'kept for some day' });
+    else if (!before && draft.date !== today && !dayBeside) setNotice({ message: `added to ${relativeDay(draft.date, today)}` });
     pop();
-  }, [draft, data.tasks, data.settings.notifications, update, today, pop, pickDay]);
+  }, [data.tasks, update, today, pop, replace, pickDay, checkExact, dayBeside]);
 
   const quickAdd = useCallback((read: Read, onDay: string) => {
     const date = read.date ?? onDay;
     const id = uid();
-    update(d => A.addTask(d, id, { id: null, title: read.title, cat: read.cat ?? 'mild', date, time: read.time, note: '', remind: null, repeat: read.repeat }, date));
-    if (date !== onDay) setNotice({ message: `added to ${relativeDay(date, today)}`, action: { label: 'show me', run: () => openDay(date) } });
-  }, [update, today, openDay]);
+    const { title, time, repeat, endDate, endTime, due, effort, someday } = read;
+    const remind = time && !someday && canScheduleReminders() ? data.settings.remindBy : null;
+    update(d => A.addTask(d, id, { ...emptyDraft(date), title, cat: read.cat ?? 'mild', time, repeat, endDate, endTime, due, effort, someday, remind }, date));
+    if (remind !== null) checkExact();
+    if (someday) setNotice({ message: 'kept for some day' });
+    else if (due && effort) setNotice({ message: `added, due ${relativeDay(date, today)}`, action: { label: 'find time', run: () => push(sheet('planTask', id)) } });
+    else if (date !== onDay) setNotice({ message: `added to ${relativeDay(date, today)}`, action: { label: 'show me', run: () => openDay(date) } });
+  }, [update, today, openDay, push, checkExact, data.settings.remindBy]);
 
   const announceSaved = useCallback((result: SaveResult, what: string) => {
     if (result.kind === 'shared') setNotice({ message: `${what} shared` });
@@ -236,20 +283,99 @@ export function AppShell() {
   const removeTask = useCallback((id: string, date: string) => {
     const task = data.tasks.find(t => t.id === id);
     buzz('remove');
-    if (task?.repeat) update(d => A.skipOccurrence(d, id, date), 'occurrence removed');
-    else update(d => A.deleteTask(d, id), 'task deleted');
+    if (task?.repeat) update(d => A.skipOccurrence(d, id, date), 'just this one removed');
+    else update(d => A.deleteTask(d, id), rowId(id).session ? 'planned time removed' : 'task deleted');
   }, [data.tasks, update, buzz]);
+
+  const { timer } = data;
+  const inFocus = nav.screen.name === 'focus';
 
   const toggleTask = useCallback((id: string, date: string) => {
     buzz('success');
-    update(d => A.toggleTask(d, id, date));
+    const at = Date.now();
+    // Ticking what the timer is running for ends the timer too, with its time kept.
+    update(d => A.toggleTask(d.timer?.taskId === id ? A.stopTimer(d, at) : d, id, date));
   }, [update, buzz]);
 
   const stopTimer = useCallback(() => {
     buzz('success');
     const at = Date.now();
     update(d => A.stopTimer(d, at), 'time logged');
-  }, [update, buzz]);
+    if (inFocus) pop();
+  }, [update, buzz, inFocus, pop]);
+
+  // ---- the task in hand -----------------------------------------------
+  const finishTask = (t: Task) => {
+    buzz('success');
+    const at = stamp();
+    update(d => A.toggleTask(d.timer?.taskId === t.id ? A.stopTimer(d, at) : d, t.id, t.date), 'done. nicely done.');
+    if (inFocus) pop();
+  };
+
+  const putOff = (t: Task, when: Later) => {
+    buzz();
+    const newId = uid();
+    const at = stamp();
+    const tomorrow = addDays(today, 1);
+    // Whatever time is already in it is kept before it moves away.
+    const from = (d: typeof data) => (d.timer?.taskId === t.id ? A.stopTimer(d, at) : d);
+    if (when === 'tomorrow') update(d => A.moveTaskToDay(from(d), t.id, t.date, tomorrow, newId), 'moved to tomorrow');
+    else if (when === 'someday') {
+      update(d => (t.session ? A.deleteTask(from(d), t.id) : A.keepForSomeday(from(d), t.id, t.date)), t.session ? 'planned time removed' : t.repeat ? 'skipped for today' : 'kept for some day');
+    } else {
+      const length = t.time && !t.due ? lengthOf(t) ?? POINT : null;
+      // Something with a time moves to the next free hour or so from now; anything else simply waits further down.
+      const slot = length === null ? null : nextFree(data.tasks.filter(x => x.id !== rowId(t.id).task), length, data.settings, Math.max(at, nowAt(today, toMin(t.time as string) + length)));
+      if (slot?.date === today) update(d => A.moveTaskToDay(from(d), t.id, t.date, today, newId, slot.time), `moved to ${hhmm(slot.time)}`);
+      else { waveAway(t.id); setNotice({ message: 'fine. it waits further down.' }); }
+    }
+  };
+
+  const waveAway = (id: string) => {
+    const ids = new Set([...passed, id]);
+    // Everything has been waved away once: start again from the top, with anything but this one.
+    const again = nowState(data.tasks, today, now, null, ids);
+    setWaved({ day: today, ids: again.kind === 'pick' && again.task && !ids.has(again.task.id) ? ids : new Set([id]) });
+  };
+
+  const nowActions: NowActions = {
+    onStart: t => {
+      buzz('success');
+      const at = stamp();
+      update(d => A.startWork(d, t.id, t.date, timerLength(t), at));
+      // Room for one thing only: the timer takes the whole page. With more room it runs in the card, beside the day.
+      if (!dayBeside) push(screen('focus'));
+    },
+    onDone: finishTask,
+    onStep: (t, stepId) => { buzz('success'); update(d => A.toggleStep(d, t.id, stepId, t.date)); },
+    onAnother: t => { buzz(); waveAway(t.id); },
+    onLater: putOff,
+    onOpen: t => openTaskSheet(t.id, t.date),
+    onFocus: () => push(screen('focus')),
+    onStop: stopTimer,
+    onExtend: () => { buzz(); const at = stamp(); update(d => A.extendTimer(d, 5, at)); },
+    onAdd: () => openTaskSheet(null, today),
+  };
+
+  const state = useMemo(() => nowState(data.tasks, today, now, timer, passed), [data.tasks, today, now, timer, passed]);
+  const missed = useMemo(() => missedWork(data.tasks, today, minuteOf(now), timer), [data.tasks, today, now, timer]);
+
+  // When the time is up somebody may be on another page, so it is said there too.
+  useEffect(() => {
+    if (!timer?.taskId || timer.minutes === null) return;
+    const left = timer.startedAt + timer.minutes * 60000 - Date.now();
+    if (left <= 0) return;
+    const t = window.setTimeout(() => { buzz('success'); setNotice({ message: 'the time is up. carry on, or call it done?', action: { label: 'open', run: () => push(screen('focus')) } }); }, left);
+    return () => window.clearTimeout(t);
+  }, [timer, buzz, push]);
+
+  const grid: GridActions = {
+    onPlace: (id, from, to, time) => { const newId = uid(); buzz(); update(d => A.moveTaskToDay(d, id, from, to, newId, time), `moved to ${to === today ? '' : `${dayWord(to, today)}, `}${hhmm(time)}`); },
+    onStretch: (id, start, minutes) => { const newId = uid(); buzz(); update(d => A.setTaskLength(d, id, start, minutes, newId), `now ${howLong(minutes)} long`); },
+    onSlot: (date, time) => openTaskSheet(null, date, time),
+    onOpen: openTaskSheet,
+    onToggle: toggleTask,
+  };
 
   // Confirmations clear themselves; there is nothing to act on.
   useEffect(() => {
@@ -286,10 +412,16 @@ export function AppShell() {
         void syncReminders([]);
         return;
       }
-      void syncReminders(upcomingReminders(tasks, Date.now(), REMINDER_HORIZON_DAYS));
+      const at = Date.now();
+      const list: ReminderTime[] = upcomingReminders(tasks, at, REMINDER_HORIZON_DAYS);
+      const title = timer?.taskId ? tasks.find(x => x.id === rowId(timer.taskId as string).task)?.title : undefined;
+      if (timer?.taskId && timer.minutes !== null && title) {
+        list.push({ key: 'timer', taskId: timer.taskId, date: timer.date ?? today, title: 'time is up', body: `${title}: carry on, or call it done?`, at: timer.startedAt + timer.minutes * 60000 });
+      }
+      void syncReminders(list);
     }, 800);
     return () => window.clearTimeout(t);
-  }, [tasks, settings.notifications, store.ready, today]);
+  }, [tasks, settings.notifications, store.ready, today, timer]);
 
   // Tapping a reminder opens the day it belongs to, with that task marked. It is
   // pushed on top of wherever you were, so back returns you there.
@@ -370,11 +502,16 @@ export function AppShell() {
 
   // ---- screens ---------------------------------------------------------
 
-  const dayPage = (date: string, embedded: boolean) => (
+  const dayPage = (date: string, embedded: boolean, headless = false) => (
     <DayScreen
       key={embedded ? 'beside' : 'page'}
       embedded={embedded}
+      headless={headless}
       data={data}
+      nowMs={now}
+      view={dayView}
+      onChangeView={setDayView}
+      grid={grid}
       date={date}
       today={today}
       mark={cycleMap[date]}
@@ -543,11 +680,80 @@ export function AppShell() {
     );
   };
 
+  // ---- home, and the parts of it that are pages on a phone --------------
+  const homeProps: HomeProps = {
+    data, today, nowMs: now, view, selected: dayBeside ? shownDay : selected, calendarMode, cycleMap, streak, missed, grid,
+    dayPage: dayPage(shownDay, true),
+    nowCard: <NowCard {...nowActions} state={state} timer={timer} nowMs={now} today={today} alpha={data.settings.cardOpacity} />,
+    nowId: state.kind === 'soon' ? null : state.task?.id ?? null,
+    wrapDue: minuteOf(now) >= EVENING && data.settings.wrapped !== today && tasksForDate(data.tasks, today).length > 0,
+    onFindTime: id => push(sheet('planTask', id)),
+    onWrapUp: () => push(sheet('wrapUp')),
+    onChangeView: setView,
+    onChangeCalendarMode: setCalendarMode,
+    // Beside the month the page always turns with the day; on a phone a peek at the 1st leaves it be.
+    onSelectDate: dayBeside || phoneCalendar !== 'month' ? pickDay : setSelected,
+    onToday: () => { pickDay(today); setView(null); },
+    onToggleTask: toggleTask,
+    onEditTask: openTaskSheet,
+    onDeleteTask: removeTask,
+    onAddTask: date => openTaskSheet(null, date),
+    onMoveTaskToDay: (id, from, to) => {
+      const newId = uid();
+      update(d => A.moveTaskToDay(d, id, from, to, newId), `moved to ${relativeDay(to, today)}`);
+    },
+    onBringToToday: ids => { buzz('success'); update(d => A.bringTasksTo(d, ids, today), ids.length === 1 ? 'moved to today' : `${ids.length} moved to today`); },
+    onOpenDay: openDay,
+    onOpenNote: openNote,
+    onTickPinned: lineIndex => {
+      const id = data.settings.pinnedNote;
+      const pinned = data.lists.find(l => l.id === id);
+      if (!id || !pinned) return;
+      buzz('success');
+      const next = toggleChecked(pinned.checked, lineIndex);
+      update(d => A.setListChecked(d, id, next));
+    },
+    onOpenSettings: () => push(screen('settings')),
+    onOpenSearch: () => push(screen('search')),
+    onToggleSection: k => updateQuiet(d => A.toggleCollapsed(d, k)),
+    onGo: t => push(screen(t)),
+  };
+
+  /** What a phone's bar has no room for, each with how it stands. */
+  const moreItems = (): MoreItem[] => {
+    const { sections, currency } = data.settings;
+    const items: MoreItem[] = [];
+    const rest = (t: TabName) => sections[t as SectionKey] && !tabs.includes(t);
+    if (rest('goals')) {
+      const active = data.goals.filter(g => !g.archived);
+      const logged = active.filter(g => goalStats(g, today).todayHours > 0).length;
+      items.push({ key: 'goals', slot: 'goals', tone: 'goals', title: 'goals', says: active.length ? `${logged} of ${active.length} logged today` : 'hours you want to put in', onOpen: () => push(screen('goals')) });
+    }
+    if (rest('notes')) items.push({ key: 'notes', slot: 'notes', tone: 'notes', title: 'notepad', says: data.lists.length ? `${data.lists.length} ${data.lists.length === 1 ? 'note' : 'notes'}` : 'lists, boards and quick notes', onOpen: () => push(screen('notes')) });
+    if (rest('budget')) {
+      const range = scopeRange(data.budget.scope, today, data.settings.weekStart);
+      const left = perDayBudget(data.budget, today) * range.days - spentIn(data.spends, range);
+      items.push({ key: 'budget', slot: 'budget', tone: 'budget', title: 'budget', says: data.budget.amount > 0 ? `${money(Math.abs(left), currency)} ${left < 0 ? 'over' : 'left'} this ${data.budget.scope}` : 'spend within what you set', onOpen: () => push(screen('budget')) });
+    }
+    if (rest('cycle')) {
+      const until = cycle.daysUntilNext;
+      items.push({ key: 'cycle', slot: 'cycle', tone: 'cycle', title: 'cycle', says: cycle.ongoing ? `day ${cycle.dayOfCycle}, ongoing` : until === null ? 'log a period to start' : until < 0 ? `expected ${-until} ${until === -1 ? 'day' : 'days'} ago` : until === 0 ? 'expected today' : `${until} ${until === 1 ? 'day' : 'days'} to next`, onOpen: () => push(screen('cycle')) });
+    }
+    items.push(
+      { key: 'wrap', slot: 'today', tone: 'today', title: 'close the day', says: 'what you did, and a place for the rest', onOpen: () => push(sheet('wrapUp')) },
+      { key: 'search', slot: 'search', tone: 'neutral', title: 'search', says: 'tasks, notes, goals and spending', onOpen: () => push(screen('search')) },
+      { key: 'settings', slot: 'settings', tone: 'neutral', title: 'settings', says: 'your day, reminders, look and backups', onOpen: () => push(screen('settings')) },
+    );
+    return items;
+  };
+
+  const timed = timer?.taskId ? state.task : null;
+
   const renderScreen = (requested: ScreenName, param: string | undefined): ReactNode => {
     // A section switched off in Settings takes its screen with it, so you cannot
     // be left standing on one after hiding it.
     const gated = TAB_SECTION[requested as TabName];
-    const name = (gated && !data.settings.sections[gated]) || (requested === 'day' && dayBeside) ? 'home' : requested;
+    const name = (gated && !data.settings.sections[gated]) || (requested === 'day' && dayBeside) || (side && (requested === 'calendar' || requested === 'more')) || (requested === 'focus' && !timed) ? 'home' : requested;
     const back = canPop ? pop : undefined;
 
     switch (name) {
@@ -647,6 +853,47 @@ export function AppShell() {
         );
       }
 
+      case 'calendar':
+        return (
+          <Screen
+            paper
+            paperColor={paper('brand')}
+            header={(
+              <ScreenHeader
+                title={monthName(phoneCalendar === 'month' ? view : monthOf(shownDay), today)} tone="brand" badge={headerArt('calendar')}
+                actions={phoneCalendar === 'week' ? <WeekArrows onStep={n => pickDay(addDays(shownDay, n))} /> : phoneCalendar === 'month' ? <MonthArrows view={view} onChangeView={setView} /> : undefined}
+              />
+            )}
+          >
+            <CalendarScreen
+              {...homeProps}
+              mode={phoneCalendar}
+              dayPage={dayPage(shownDay, true, true)}
+              onChangeMode={m => { setPhoneCalendar(m); if (m === 'day') setDayView('hours'); }}
+              // Some day is always open under the month, so the page never ends in nothing.
+              month={<CompactCalendar {...homeProps} selected={selected ?? today} />}
+            />
+          </Screen>
+        );
+
+      case 'more':
+        return <Screen paper header={<ScreenHeader title="more" badge={headerArt('more')} />}><MoreScreen items={moreItems()} /></Screen>;
+
+      case 'focus':
+        return timed && timer ? (
+          <Screen paper paperColor="#fff3dc" header={<ScreenHeader title="one thing" tone="notes" onBack={pop} />}>
+            <FocusScreen
+              task={timed}
+              timer={timer}
+              onDone={() => finishTask(timed)}
+              onStop={stopTimer}
+              onExtend={nowActions.onExtend}
+              onStep={id => nowActions.onStep(timed, id)}
+              onAddStep={text => { const id = uid(); update(d => A.addStep(d, timed.id, { id, text, doneOn: null })); }}
+            />
+          </Screen>
+        ) : null;
+
       case 'search':
         return <Screen paper header={<ScreenHeader title="search" onBack={back} />}>{searchBody}</Screen>;
 
@@ -654,55 +901,15 @@ export function AppShell() {
         return <Screen paper header={<ScreenHeader title="settings" onBack={back} badge={headerArt('settings')} />}>{settingsBody}</Screen>;
 
       default:
-        return (
-          <HomeScreen
-            data={data}
-            today={today}
-            nowMs={now}
-            view={view}
-            selected={dayBeside ? shownDay : selected}
-            calendarMode={calendarMode}
-            cycleMap={cycleMap}
-            streak={streak}
-            dayPage={dayPage(shownDay, true)}
-            onChangeView={setView}
-            onChangeCalendarMode={setCalendarMode}
-            // Beside the month the page always turns with the day; on a phone a peek at the 1st leaves it be.
-            onSelectDate={dayBeside ? pickDay : setSelected}
-            onToday={() => { pickDay(today); setView(null); }}
-            onToggleTask={toggleTask}
-            onEditTask={openTaskSheet}
-            onDeleteTask={removeTask}
-            onAddTask={date => openTaskSheet(null, date)}
-            onMoveTaskToDay={(id, from, to) => {
-              const newId = uid();
-              update(d => A.moveTaskToDay(d, id, from, to, newId), `moved to ${relativeDay(to, today)}`);
-            }}
-            onBringToToday={ids => { buzz('success'); update(d => A.bringTasksTo(d, ids, today), ids.length === 1 ? 'moved to today' : `${ids.length} moved to today`); }}
-            onOpenDay={openDay}
-            onOpenNote={openNote}
-            onTickPinned={lineIndex => {
-              const id = data.settings.pinnedNote;
-              const pinned = data.lists.find(l => l.id === id);
-              if (!id || !pinned) return;
-              buzz('success');
-              const next = toggleChecked(pinned.checked, lineIndex);
-              update(d => A.setListChecked(d, id, next));
-            }}
-            onOpenSettings={() => push(screen('settings'))}
-            onOpenSearch={() => push(screen('search'))}
-            onToggleSection={k => updateQuiet(d => A.toggleCollapsed(d, k))}
-            onGo={t => push(screen(t))}
-          />
-        );
+        return <HomeScreen {...homeProps} />;
     }
   };
 
   // Search is a page on a phone and a box over the page you were on elsewhere.
   const searchBox = side && searchOpen;
   const shown = searchBox ? nav.under : nav.screen;
-  const showTabs = !side && nav.screen.name !== 'note' && nav.screen.name !== 'settings';
-  const timedGoal = data.timer ? data.goals.find(g => g.id === data.timer?.goalId) : undefined;
+  const showTabs = !side && !['note', 'settings', 'focus'].includes(shown.name);
+  const timedName = timed?.title ?? data.goals.find(g => g.id === timer?.goalId)?.name;
 
   // One message at a time, the most pressing first.
   const toast: (Notice & { onDismiss: () => void }) | null = store.undo
@@ -736,11 +943,11 @@ export function AppShell() {
         {side && (
           <SideNav
             tabs={tabs}
-            active={searchOpen ? 'search' : nav.screen.name === 'settings' ? 'settings' : tab}
+            active={searchOpen ? 'search' : nav.screen.name === 'settings' ? 'settings' : activeTab}
             streak={data.settings.streak ? streak : null}
             artwork={data.settings.artworkEnabled}
-            timer={data.timer && timedGoal && (
-              <TimerChip timer={data.timer} name={timedGoal.name} words={layout.labels} onStop={stopTimer} onOpen={() => selectTab('goals')} />
+            timer={timer && timedName && (
+              <TimerChip timer={timer} name={timedName} words={layout.labels} onStop={stopTimer} onOpen={() => (timed ? push(screen('focus')) : selectTab('goals'))} />
             )}
             onSelect={selectTab}
             onAdd={() => openTaskSheet(null, onHome || dayParam ? shownDay : today)}
@@ -773,12 +980,59 @@ export function AppShell() {
               <TaskSheet
                 key={key}
                 today={today}
-                draft={draft}
-                editing={!!draft.id}
+                nowMs={now}
+                initial={editing.initial}
+                tasks={data.tasks}
+                settings={data.settings}
+                task={data.tasks.find(t => t.id === editing.initial.id) ?? null}
+                turn={editing.turn}
                 onClose={pop}
-                onChange={patch => setDraft(prev => ({ ...prev, ...patch }))}
                 onSave={saveTask}
-                onDelete={draft.id ? () => { update(d => A.deleteTask(d, draft.id as string), 'task deleted'); pop(); } : undefined}
+                onDelete={editing.initial.id ? only => {
+                  const id = editing.initial.id as string;
+                  buzz('remove');
+                  if (only) update(d => A.skipOccurrence(d, id, only), 'just this one removed');
+                  else update(d => A.deleteTask(d, id), 'task deleted');
+                  pop();
+                } : undefined}
+              />
+            );
+          case 'planTask': {
+            const task = data.tasks.find(t => t.id === s.param);
+            return task ? (
+              <PlanSheet
+                key={key}
+                task={task}
+                tasks={data.tasks}
+                settings={data.settings}
+                today={today}
+                nowMs={now}
+                onClose={pop}
+                onUse={slots => {
+                  const sessions = slots.map(x => ({ id: uid(), ...x, done: false }));
+                  buzz('success');
+                  update(d => A.planTask(d, task.id, sessions), `${slots.length} ${slots.length === 1 ? 'time' : 'times'} on your calendar`);
+                  pop();
+                }}
+                onMoreDays={() => { const to = addDays(task.date, 2); const id = uid(); update(d => A.moveTaskToDay(d, task.id, task.date, to, id)); }}
+              />
+            ) : null;
+          }
+          case 'wrapUp':
+            return (
+              <WrapSheet
+                key={key}
+                tasks={data.tasks}
+                today={today}
+                onDone={t => toggleTask(t.id, t.date)}
+                onLater={putOff}
+                onAllTomorrow={list => {
+                  const moves = list.map(t => ({ t, id: uid() }));
+                  buzz();
+                  update(d => moves.reduce((acc, { t, id }) => A.moveTaskToDay(acc, t.id, t.date, addDays(today, 1), id), d), `${list.length} moved to tomorrow`);
+                }}
+                onClose={pop}
+                onFinish={() => { updateQuiet(d => A.setSettings(d, { wrapped: today })); pop(); }}
               />
             );
           case 'editGoal':
@@ -889,5 +1143,14 @@ export function AppShell() {
       />
       </div>
     </LayoutContext.Provider>
+  );
+}
+
+function WeekArrows({ onStep }: { onStep: (days: number) => void }) {
+  return (
+    <>
+      <IconButton icon="chevronLeft" label="previous week" onClick={() => onStep(-7)} color="#8a3f31" size={42} iconSize={17} />
+      <IconButton icon="chevronRight" label="next week" onClick={() => onStep(7)} color="#8a3f31" size={42} iconSize={17} />
+    </>
   );
 }

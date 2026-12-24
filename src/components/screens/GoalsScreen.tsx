@@ -2,9 +2,9 @@
 
 import { FONT, INK } from '@/lib/constants';
 import { addDays, parseISO, pretty } from '@/lib/date';
-import { goalStats, hrs, round2 } from '@/lib/logic';
+import { goalStats, hrs } from '@/lib/logic';
 import { chipStyle, dashedFooterStyle, heading } from '@/lib/style';
-import type { Goal, GoalTimer } from '@/lib/types';
+import type { Goal, Timer } from '@/lib/types';
 import { Elapsed } from '../GoalTimer';
 import { Icon } from '../icons/Icon';
 import { SectionIcon } from '../icons/SectionIcon';
@@ -13,7 +13,7 @@ import { DeleteButton, EmptyState, IconButton } from '../ui/primitives';
 interface Props {
   goals: Goal[];
   today: string;
-  timer: GoalTimer | null;
+  timer: Timer | null;
   onAdd: () => void;
   onEdit: (id: string) => void;
   onDelete: (id: string) => void;
@@ -77,7 +77,7 @@ const grid = (min: number) => ({ display: 'grid', gridTemplateColumns: `repeat(a
 interface CardProps {
   goal: Goal;
   today: string;
-  timer: GoalTimer | null;
+  timer: Timer | null;
   onEdit: (id: string) => void;
   onDelete: (id: string) => void;
   onNudge: (id: string, delta: number) => void;
@@ -92,7 +92,8 @@ function GoalCard({ goal, today, timer, onEdit, onDelete, onNudge, onSetHours, o
   const s = goalStats(goal, today);
   const behind = s.hoursDone < s.expectedByNow - 0.01;
 
-  const status = s.complete ? 'target reached' : behind ? `${hrs(round2(s.expectedByNow - s.hoursDone))} behind` : 'on track';
+  // Behind is only a number that hurts. What it takes from here is one that helps.
+  const status = s.complete ? 'target reached' : !behind ? 'on track' : s.paceFromHere === null ? 'keep going' : `${hrs(s.paceFromHere)} a day from here`;
 
   return (
     <article style={{ padding: 14, borderRadius: 24, background: '#fffdfa', border: `3px solid ${INK}`, boxShadow: '3px 4px 0 rgba(80,26,18,.3)' }}>

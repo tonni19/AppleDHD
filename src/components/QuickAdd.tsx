@@ -2,7 +2,8 @@
 
 import { useState } from 'react';
 import { catOf, FONT, INK, RED } from '@/lib/constants';
-import { hhmm, relativeDay } from '@/lib/date';
+import { hhmm, howLong, pretty, relativeDay, timeRange } from '@/lib/date';
+import { repeatWords } from '@/lib/say';
 import { readQuickAdd, type QuickAdd as Read } from '@/lib/quickAdd';
 import { chipStyle } from '@/lib/style';
 import { Icon } from './icons/Icon';
@@ -11,9 +12,15 @@ import { IconButton } from './ui/primitives';
 /** What was understood from the words, as chips, so nothing is filed somewhere surprising. */
 export function ReadChips({ read, today }: { read: Read; today: string }) {
   const chips: [string, string, string][] = [];
-  if (read.date) chips.push([relativeDay(read.date, today), '#ffe0c2', '#8a3f31']);
-  if (read.time) chips.push([hhmm(read.time), '#ffe0c2', '#8a3f31']);
-  if (read.repeat) chips.push([`every ${read.repeat.every}`, '#dcecc9', '#3a5a29']);
+  const day = read.date ? relativeDay(read.date, today) + (read.endDate ? ` to ${pretty(read.endDate)}` : '') : '';
+  if (read.due) chips.push([`due ${day}${read.time ? ` ${hhmm(read.time)}` : ''}`.trim(), '#ffd2cb', '#8f2c20']);
+  else {
+    if (day) chips.push([day, '#ffe0c2', '#8a3f31']);
+    if (read.time) chips.push([read.endTime ? timeRange(read.time, read.endTime) : hhmm(read.time), '#ffe0c2', '#8a3f31']);
+  }
+  if (read.effort) chips.push([`about ${howLong(read.effort)}`, '#fffdfa', '#6b3a2e']);
+  if (read.repeat) chips.push([repeatWords(read.repeat, read.date ?? today), '#dcecc9', '#3a5a29']);
+  if (read.someday) chips.push(['some day', '#e2dcf2', '#463668']);
   if (read.cat) { const c = catOf(read.cat); chips.push([c.full, c.soft, c.ink]); }
   return <>{chips.map(([text, bg, ink]) => <span key={text} style={{ ...chipStyle(bg, ink), fontSize: 12.5 }}>{text}</span>)}</>;
 }
@@ -37,7 +44,7 @@ export function QuickAdd({ today, onAdd, onOpenForm }: { today: string; onAdd: (
           value={text}
           onChange={e => setText(e.target.value)}
           onKeyDown={e => { if (e.key === 'Escape') { setText(''); e.currentTarget.blur(); } }}
-          placeholder="try “essay friday 5pm”"
+          placeholder="try “gym friday 5-6pm”"
           aria-label="add a task in your own words"
           style={{ flex: 1, minWidth: 0, height: 46, borderRadius: 16, border: `3px solid ${INK}`, background: '#fffdfa', padding: '0 13px', fontFamily: FONT.body, fontWeight: 700, fontSize: 15, color: '#4a251f' }}
         />

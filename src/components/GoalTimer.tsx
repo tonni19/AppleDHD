@@ -2,11 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { FONT, INK } from '@/lib/constants';
-import type { GoalTimer } from '@/lib/types';
+import type { Timer } from '@/lib/types';
 import { Icon } from './icons/Icon';
 
 /** Time since the timer started, worked out from the clock each second so a sleeping phone cannot fall behind. */
-export function Elapsed({ timer }: { timer: GoalTimer }) {
+export function Elapsed({ timer }: { timer: Timer }) {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const t = window.setInterval(() => setNow(Date.now()), 1000);
@@ -18,7 +18,7 @@ export function Elapsed({ timer }: { timer: GoalTimer }) {
 }
 
 /** The running timer in the side navigation: what is being timed, and a way to stop it from anywhere. */
-export function TimerChip({ timer, name, words, onStop, onOpen }: { timer: GoalTimer; name: string; words: boolean; onStop: () => void; onOpen: () => void }) {
+export function TimerChip({ timer, name, words, onStop, onOpen }: { timer: Timer; name: string; words: boolean; onStop: () => void; onOpen: () => void }) {
   if (!words) {
     return (
       <button type="button" onClick={onOpen} aria-label={`timing ${name}, open goals`} title={`timing ${name}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, padding: '6px 8px', borderRadius: 14, background: '#dcecc9', border: `3px solid ${INK}`, color: '#2f4a22', fontFamily: FONT.display, fontWeight: 700, fontSize: 13, lineHeight: 1.1 }}>

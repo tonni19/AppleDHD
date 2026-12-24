@@ -2,8 +2,9 @@
 
 import { useMemo } from 'react';
 import { CATS, catOf, FONT, INK } from '@/lib/constants';
-import { dayHeading, MONTHS, prettyFull, weekdayLabels } from '@/lib/date';
-import { isDaily, leadTask, monthGrid, occurrencesInRange, openFirst, tasksForDate, type CycleMark } from '@/lib/logic';
+import { dayHeading, daysBetween, MONTHS, prettyFull, weekdayLabels } from '@/lib/date';
+import { isOpen, isRoutine, leadTask, monthGrid, occurrencesInRange, openFirst, tasksForDate, type CycleMark } from '@/lib/logic';
+import { daysOf } from '@/lib/shape';
 import { chipStyle, rowShell } from '@/lib/style';
 import type { Task, WeekStart } from '@/lib/types';
 import { Icon } from '../icons/Icon';
@@ -77,7 +78,8 @@ export function CalendarCard(props: Props) {
           // makes the grid readable without reading it.
           // Daily habits keep their dot but never paint: they fall on every day,
           // and a month in one colour says nothing.
-          const once = dayTasks.filter(t => !isDaily(t));
+          const once = dayTasks.filter(t => !isRoutine(t));
+          const long = dayTasks.find(t => daysOf(t) > 1);
           const lead = leadTask(once);
           const c = lead ? catOf(lead.cat) : null;
           const allDone = once.length > 0 && !lead;
@@ -147,8 +149,12 @@ export function CalendarCard(props: Props) {
               >
                 {cell.day}
               </span>
+              {long && (
+                // Something that takes days is one line under all of them.
+                <span aria-hidden="true" style={{ position: 'absolute', bottom: 1, height: 4, background: isSel ? '#fff6f0' : long.done ? 'rgba(107,50,38,.32)' : catOf(long.cat).color, left: long.date === cell.key ? 6 : -3, right: daysBetween(long.date, cell.key) === daysOf(long) - 1 ? 6 : -3, borderRadius: 2 }} />
+              )}
               <span aria-hidden="true" style={{ display: 'flex', gap: 2, height: 6, alignItems: 'center', opacity: cell.inMonth ? 1 : 0.5 }}>
-                {dayTasks.slice(0, 3).map(t => (
+                {dayTasks.filter(t => daysOf(t) === 1).slice(0, 3).map(t => (
                   <span
                     key={t.id}
                     style={{
@@ -228,7 +234,7 @@ interface PanelProps extends Props {
 
 /** The drop-down that opens under the grid for whichever date is selected. */
 function DayPanel({ date, tasks, mark, today, alpha, onSelectDate, onToggleTask, onEditTask, onDeleteTask, onAddTask, onOpenDay }: PanelProps) {
-  const toGo = tasks.filter(t => !t.done).length;
+  const toGo = tasks.filter(isOpen).length;
 
   return (
     <div
@@ -251,13 +257,13 @@ function DayPanel({ date, tasks, mark, today, alpha, onSelectDate, onToggleTask,
             {mark === 'logged' ? ' · cycle day' : mark === 'predicted' ? ' · cycle expected' : ''}
           </div>
         </div>
-        <IconButton icon="close" label="close this day" onClick={() => onSelectDate(null)} size={42} iconSize={15} bg="#f1e2d8" />
+        {date !== today && <IconButton icon="close" label="close this day" onClick={() => onSelectDate(null)} size={42} iconSize={15} bg="#f1e2d8" />}
       </div>
 
       {tasks.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 10 }}>
           {tasks.slice(0, 4).map(t => (
-            <TaskRow key={t.id} task={t} alpha={alpha} onToggle={onToggleTask} onEdit={id => onEditTask(id, date)} onDelete={onDeleteTask} />
+            <TaskRow key={t.id} task={t} on={date} alpha={alpha} onToggle={onToggleTask} onEdit={id => onEditTask(id, date)} onDelete={onDeleteTask} />
           ))}
           {tasks.length > 4 && (
             <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, color: '#7d5347', textAlign: 'center' }}>

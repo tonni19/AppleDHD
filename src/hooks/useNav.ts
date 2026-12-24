@@ -20,6 +20,12 @@ export interface Nav {
 
 const ROOT: Layer[] = [screen('home')];
 
+/**
+ * Next keeps a mark of its own in every history entry, and reloads the whole page
+ * when going back to one without it. So entries are added to, never overwritten.
+ */
+const withMark = (entry: Entry) => ({ ...(window.history.state as object | null), ...entry });
+
 interface Entry { appledhd: Layer[]; at: number }
 
 function entryOf(state: unknown): Entry | null {
@@ -50,8 +56,8 @@ export function useNav(): Nav {
   const go = useCallback((next: Layer[], how: 'push' | 'replace') => {
     const entry: Entry = { appledhd: next, at: now.current.at + (how === 'push' ? 1 : 0) };
     try {
-      if (how === 'push') window.history.pushState(entry, '');
-      else window.history.replaceState(entry, '');
+      if (how === 'push') window.history.pushState(withMark(entry), '');
+      else window.history.replaceState(withMark(entry), '');
     } catch {
       // History unavailable (some webview configurations) — navigation still works.
     }
@@ -112,7 +118,7 @@ export function useNav(): Nav {
     // on. A sheet is not reopened: what was typed in it is gone.
     const saved = entryOf(window.history.state);
     const start: Entry = saved ? { appledhd: withoutSheets(saved.appledhd), at: saved.at } : { appledhd: ROOT, at: 0 };
-    try { window.history.replaceState(start, ''); } catch { /* as above */ }
+    try { window.history.replaceState(withMark(start), ''); } catch { /* as above */ }
     // eslint-disable-next-line react-hooks/set-state-in-effect -- history exists only in the browser, after the first render
     show(start);
 

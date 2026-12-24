@@ -356,3 +356,12 @@ input[type='range'].ap-slider::-moz-range-thumb {
     scroll-behavior: auto !important;
   }
 }
+
+/* An empty date or time field: what emptiness means is written over it, so the browser's own dashes stay out of sight. */
+.ap-field[data-empty] input:not(:focus)::-webkit-datetime-edit {
+  opacity: 0;
+}
+
+.ap-field[data-empty]:focus-within > span {
+  display: none;
+}
