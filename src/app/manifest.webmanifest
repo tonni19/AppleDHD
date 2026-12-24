@@ -2,12 +2,13 @@
   "name": "appledhd",
   "short_name": "appledhd",
   "description": "A hand-drawn personal planner — calendar, tasks, goals, cycle, budget and notes, kept on your own device.",
+  "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#f8a988",
-  "theme_color": "#f8a988",
+  "orientation": "any",
+  "background_color": "#f9ab8a",
+  "theme_color": "#f9ab8a",
   "icons": [
     {
       "src": "/icon-192.png",

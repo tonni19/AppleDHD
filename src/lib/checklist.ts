@@ -88,10 +88,12 @@ export function moveChecked(checked: number[], from: number, to: number): number
   });
 }
 
-/** Drops every ticked item — the "clear finished" action. */
+/**
+ * Drops every ticked item — the "clear finished" action. Only real items go: a
+ * line whose dash was deleted keeps its old tick position but is prose now.
+ */
 export function removeChecked(text: string, checked: number[]): { text: string; checked: number[] } {
-  const ticked = new Set(checked);
-  const kept = text.split('\n').filter((_, i) => !ticked.has(i));
+  const kept = parseLines(text, checked).filter(l => !l.checked).map(l => l.raw);
   return { text: kept.join('\n'), checked: [] };
 }
 

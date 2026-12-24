@@ -4,10 +4,10 @@ import type { SectionKey } from './types';
 export type TabName = 'home' | 'goals' | 'cycle' | 'budget' | 'notes';
 
 /** Every full-screen destination. */
-export type ScreenName = TabName | 'day' | 'note' | 'goal' | 'settings' | 'search';
+export type ScreenName = TabName | 'day' | 'note' | 'settings' | 'search';
 
-/** Every bottom sheet. Sheets live in the nav stack so back dismisses them. */
-export type SheetName = 'addTask' | 'editGoal' | 'budgetSettings' | 'newNote' | 'renameNote' | 'logPeriod' | 'logHours' | 'logSpend';
+/** Every sheet (a dialog on larger screens). Sheets live in the nav stack so back dismisses them. */
+export type SheetName = 'addTask' | 'editGoal' | 'budgetSettings' | 'newNote' | 'renameNote' | 'logPeriod' | 'logHours' | 'shortcuts';
 
 export type Layer =
   | { t: 'screen'; name: ScreenName; param?: string }
@@ -49,6 +49,22 @@ export function activeScreen(stack: Layer[]): { name: ScreenName; param?: string
     if (l.t === 'screen') return { name: l.name, param: l.param };
   }
   return { name: 'home' };
+}
+
+/** The tab the current screen sits under, however it was reached. */
+export function activeTab(stack: Layer[]): TabName {
+  for (let i = stack.length - 1; i >= 0; i--) {
+    const l = stack[i];
+    if (l.t !== 'screen') continue;
+    if (l.name === 'note') return 'notes';
+    if (TAB_ORDER.includes(l.name as TabName)) return l.name as TabName;
+  }
+  return 'home';
+}
+
+export function withoutSheets(stack: Layer[]): Layer[] {
+  const screens = stack.filter(l => l.t === 'screen');
+  return screens.length ? screens : [screen('home')];
 }
 
 /** Sheets stacked above the active screen, bottom-most first. */

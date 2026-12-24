@@ -1,14 +1,15 @@
 import { checkedFromLabels, stripLegacyMarkup } from './checklist';
-import { iso, todayISO } from './date';
-import { DEFAULT_BUDGET, DEFAULT_SETTINGS, emptyData, LEGACY_ARTWORK } from './defaults';
+import { iso, isISO, todayISO } from './date';
+import { DEFAULT_BUDGET, DEFAULT_SETTINGS, emptyData } from './defaults';
 import { storage } from './storage';
-import type { BudgetNote, Goal, ListNote, NoteKind, PeriodEntry, PersistedData, Repeat, Scope, SectionKey, Settings, Spend, Sticky, Task, WeekStart } from './types';
+import type { BudgetNote, Goal, GoalTimer, ListNote, NoteKind, PeriodEntry, PersistedData, Repeat, Scope, SectionKey, Settings, Spend, Sticky, Task, WeekStart } from './types';
 import { SECTION_KEYS } from './types';
 import { uid } from './uid';
 
-export const SCHEMA_VERSION = 2;
+/** 3 made a task's manual position per day, with 0 meaning "never placed". */
+export const SCHEMA_VERSION = 3;
 
-const KEY = 'appledhd.data';
+export const KEY = 'appledhd.data';
 /** The pre-versioning key: a bare AppState blob with UI state mixed into it. */
 const LEGACY_KEY = 'appledhd-state-v1';
 
@@ -29,8 +30,6 @@ const num = (v: unknown, fb = 0): number => {
 const bool = (v: unknown, fb = false): boolean => (typeof v === 'boolean' ? v : fb);
 const id = (v: unknown): string => (typeof v === 'string' && v ? v : typeof v === 'number' ? String(v) : uid());
 
-const ISO = /^\d{4}-\d{2}-\d{2}$/;
-const isISO = (v: unknown): v is string => typeof v === 'string' && ISO.test(v);
 const asScope = (v: unknown): Scope => (v === 'day' || v === 'week' || v === 'month' ? v : 'week');
 const isWeekStart = (v: unknown): v is WeekStart => typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 6;
 
@@ -48,7 +47,10 @@ function toTask(raw: unknown): Task | null {
   if (!isISO(o.date)) return null;
   const title = str(o.title).trim();
   if (!title) return null;
-  const time = typeof o.time === 'string' && /^\d{2}:\d{2}/.test(o.time) ? o.time.slice(0, 5) : null;
+  const time = typeof o.time === 'string' && /^([01]\d|2[0-3]):[0-5]\d/.test(o.time) ? o.time.slice(0, 5) : null;
+  const dayOrder = Object.fromEntries(
+    Object.entries(rec(o.dayOrder)).filter((e): e is [string, number] => isISO(e[0]) && typeof e[1] === 'number'),
+  );
   return {
     id: id(o.id),
     title,
@@ -62,8 +64,34 @@ function toTask(raw: unknown): Task | null {
     doneDates: arr(o.doneDates).filter(isISO),
     skipDates: arr(o.skipDates).filter(isISO),
     order: num(o.order, 0),
+    ...(Object.keys(dayOrder).length ? { dayOrder } : {}),
     createdAt: num(o.createdAt, Date.now()),
   };
+}
+
+/**
+ * Before version 3 every new task was numbered as it was added, so a day never
+ * sorted by time the way it was meant to. Rearranging a day by hand numbered it
+ * from 0, which is what tells the two apart: those days keep their order, and
+ * the rest go back to sorting by time.
+ */
+function settleOrder(tasks: Task[]): Task[] {
+  const arranged = new Set<string>();
+  const days = new Map<string, number>();
+  tasks.forEach(t => days.set(t.date, (days.get(t.date) ?? 0) + 1));
+  tasks.forEach(t => { if (t.order === 0 && (days.get(t.date) ?? 0) > 1) arranged.add(t.date); });
+  const placed = new Set(tasks.filter(t => arranged.has(t.date) && t.order > 0).map(t => t.date));
+
+  return tasks.map(t => {
+    if (!placed.has(t.date)) return { ...t, order: 0 };
+    return t.repeat ? { ...t, order: 0, dayOrder: { [t.date]: t.order + 1 } } : { ...t, order: t.order + 1 };
+  });
+}
+
+function toTimer(raw: unknown, goals: Goal[]): GoalTimer | null {
+  const o = rec(raw);
+  const startedAt = num(o.startedAt, 0);
+  return startedAt > 0 && goals.some(g => g.id === o.goalId) ? { goalId: o.goalId as string, startedAt } : null;
 }
 
 function toGoal(raw: unknown): Goal | null {
@@ -177,9 +205,9 @@ function toSettings(raw: unknown, legacyCycle: number | null): Settings {
     weekStart: isWeekStart(o.weekStart) ? o.weekStart : 0,
     upcomingDays: Math.min(60, Math.max(7, Math.round(num(o.upcomingDays, DEFAULT_SETTINGS.upcomingDays)))),
     cardOpacity: Math.min(1, Math.max(0.4, num(o.cardOpacity, DEFAULT_SETTINGS.cardOpacity))),
-    // The artwork is not user-chosen, so a saved copy of the old default is just
-    // the old default: move it along, or existing installs would keep the old image.
-    artworkUrl: (str(o.artworkUrl) && str(o.artworkUrl) !== LEGACY_ARTWORK) ? str(o.artworkUrl) : DEFAULT_SETTINGS.artworkUrl,
+    // The artwork is not user-chosen, so it always follows the app. Taking it from
+    // the file would also let a backup point the app at an address on the internet.
+    artworkUrl: DEFAULT_SETTINGS.artworkUrl,
     artworkEnabled: bool(o.artworkEnabled, true),
     sections,
     collapsed,
@@ -253,10 +281,12 @@ export function migrate(raw: unknown): PersistedData {
   }
 
   const budgetRaw = rec(body.budget);
+  const tasks = arr(body.tasks).map(toTask).filter((t): t is Task => !!t);
+  const goals = arr(body.goals).map(toGoal).filter((g): g is Goal => !!g);
 
   return {
-    tasks: arr(body.tasks).map(toTask).filter((t): t is Task => !!t),
-    goals: arr(body.goals).map(toGoal).filter((g): g is Goal => !!g),
+    tasks: num(root.v, 1) < 3 ? settleOrder(tasks) : tasks,
+    goals,
     periods: periods.sort((a, b) => a.start.localeCompare(b.start)),
     budget: {
       scope: asScope(budgetRaw.scope),
@@ -271,23 +301,44 @@ export function migrate(raw: unknown): PersistedData {
       ? normaliseDays(body.activeDays.filter(isISO))
       : backfillActiveDays(body),
     settings: toSettings(body.settings, legacyCycle),
+    timer: toTimer(body.timer, goals),
   };
 }
 
 // ---------------------------------------------------------------- io
 
-export async function loadData(): Promise<PersistedData> {
+export interface Loaded {
+  data: PersistedData;
+  /**
+   * Set when something was saved but could not be read. The planner starts empty,
+   * and this untouched copy is kept so it can be handed back to its owner.
+   */
+  broken: string | null;
+}
+
+/** Where an unreadable planner is set aside, so the next save cannot overwrite it. */
+const BROKEN_KEY = 'appledhd.unreadable';
+
+/**
+ * Reads the saved planner. Rejects when the storage itself fails, because
+ * carrying on with an empty planner would then save over the real one.
+ */
+export async function loadData(): Promise<Loaded> {
+  let broken: string | null = null;
   for (const key of [KEY, LEGACY_KEY]) {
+    const raw = await storage.get(key);
+    if (!raw) continue;
     try {
-      const raw = await storage.get(key);
-      if (!raw) continue;
-      return migrate(JSON.parse(raw));
+      const parsed: unknown = JSON.parse(raw);
+      if (isPlanner(parsed)) return { data: migrate(parsed), broken };
     } catch {
-      // Unreadable entry — try the next key rather than wiping what is there.
+      // Not JSON: fall through and set it aside.
     }
+    broken ??= raw;
   }
+  if (broken) await storage.set(BROKEN_KEY, broken).catch(() => undefined);
   // A fresh install simply starts empty: no setup, no sample data.
-  return emptyData();
+  return { data: emptyData(), broken };
 }
 
 export async function saveData(data: PersistedData): Promise<void> {
@@ -295,11 +346,36 @@ export async function saveData(data: PersistedData): Promise<void> {
   await storage.set(KEY, JSON.stringify(envelope));
 }
 
+/** Reads a planner another window just saved, or null when it is not one. */
+export function parseSaved(raw: string | null): PersistedData | null {
+  if (!raw) return null;
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    return isPlanner(parsed) ? migrate(parsed) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Serialised backup for the export/import feature. */
 export function serialise(data: PersistedData): string {
   return JSON.stringify({ v: SCHEMA_VERSION, app: 'appledhd', exportedAt: new Date().toISOString(), data }, null, 2);
 }
 
+/**
+ * Whether this is a planner at all. `migrate` forgives anything, which is right
+ * for a damaged record and wrong for a file somebody picked by mistake: any
+ * stray JSON would "restore" as an empty planner over the real one.
+ */
+function isPlanner(raw: unknown): boolean {
+  const root = rec(raw);
+  const body = typeof root.v === 'number' ? rec(root.data) : root;
+  return Array.isArray(body.tasks) && ['goals', 'budget', 'lists', 'settings', 'spends'].some(k => k in body);
+}
+
+/** Reads a backup file. Throws when the file is not one. */
 export function deserialise(text: string): PersistedData {
-  return migrate(JSON.parse(text));
+  const raw: unknown = JSON.parse(text);
+  if (!isPlanner(raw)) throw new Error('not an appledhd backup');
+  return migrate(raw);
 }

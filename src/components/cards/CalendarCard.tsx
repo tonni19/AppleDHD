@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { CATS, catOf, FONT, INK } from '@/lib/constants';
 import { dayHeading, MONTHS, prettyFull, weekdayLabels } from '@/lib/date';
-import { leadTask, monthGrid, occurrencesInRange, tasksForDate, type CycleMark } from '@/lib/logic';
+import { isDaily, leadTask, monthGrid, occurrencesInRange, openFirst, tasksForDate, type CycleMark } from '@/lib/logic';
 import { chipStyle, rowShell } from '@/lib/style';
 import type { Task, WeekStart } from '@/lib/types';
 import { Icon } from '../icons/Icon';
@@ -19,11 +19,14 @@ interface Props {
   today: string;
   weekStart: WeekStart;
   alpha: number;
+  cellHeight: number;
+  /** The section around it already names the month and holds the arrows. */
+  headless?: boolean;
   onSelectDate: (key: string | null) => void;
   onChangeView: (v: { y: number; m: number }) => void;
   onToday: () => void;
   onToggleTask: (id: string, date: string) => void;
-  onEditTask: (id: string) => void;
+  onEditTask: (id: string, date: string) => void;
   onDeleteTask: (id: string, date: string) => void;
   onAddTask: (date: string) => void;
   onOpenDay: (date: string) => void;
@@ -40,28 +43,25 @@ export function CalendarCard(props: Props) {
     [tasks, cells],
   );
 
-  const prev = () => props.onChangeView(view.m === 0 ? { y: view.y - 1, m: 11 } : { y: view.y, m: view.m - 1 });
-  const next = () => props.onChangeView(view.m === 11 ? { y: view.y + 1, m: 0 } : { y: view.y, m: view.m + 1 });
   const viewingNow = today.startsWith(`${view.y}-${String(view.m + 1).padStart(2, '0')}`);
+
+  const backToToday = (
+    <button type="button" onClick={props.onToday} style={{ ...chipStyle('#ffd2cb', '#8f2c20'), height: 42, padding: '0 14px', fontSize: 13.5 }}>back to today</button>
+  );
 
   return (
     <>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-        <div style={{ flex: 1, minWidth: 0, fontFamily: FONT.display, fontWeight: 700, fontSize: 19, lineHeight: 1, color: '#5a2f28' }}>
-          {MONTHS[view.m]} {view.y}
+      {!props.headless && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+          <h2 style={{ flex: 1, minWidth: 0, margin: 0, fontFamily: FONT.display, fontWeight: 700, fontSize: 19, lineHeight: 1, color: '#5a2f28' }}>{monthName(view, today)}</h2>
+          {!viewingNow && backToToday}
+          <MonthArrows view={view} onChangeView={props.onChangeView} />
         </div>
-        {!viewingNow && (
-          <button type="button" onClick={props.onToday} style={{ ...chipStyle('#ffd2cb', '#8f2c20'), height: 32, padding: '0 11px', fontSize: 12.5 }}>
-            today
-          </button>
-        )}
-        <IconButton icon="chevronLeft" label="previous month" onClick={prev} bg="#ffe0c2" color="#8a3f31" size={36} iconSize={16} />
-        <IconButton icon="chevronRight" label="next month" onClick={next} bg="#ffe0c2" color="#8a3f31" size={36} iconSize={16} />
-      </div>
+      )}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', marginBottom: 4 }}>
         {weekdayLabels(weekStart).map(d => (
-          <div key={d} style={{ textAlign: 'center', fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, color: '#a8776c' }}>{d}</div>
+          <div key={d} style={{ textAlign: 'center', fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, color: '#7d5347' }}>{d}</div>
         ))}
       </div>
 
@@ -75,18 +75,23 @@ export function CalendarCard(props: Props) {
           // The first unfinished task tints the whole cell, so reordering a day
           // decides what the month shows for it. Colour at a glance is what
           // makes the grid readable without reading it.
-          const lead = leadTask(dayTasks);
+          // Daily habits keep their dot but never paint: they fall on every day,
+          // and a month in one colour says nothing.
+          const once = dayTasks.filter(t => !isDaily(t));
+          const lead = leadTask(once);
           const c = lead ? catOf(lead.cat) : null;
-          const allDone = dayTasks.length > 0 && !lead;
+          const allDone = once.length > 0 && !lead;
 
           const bg = isSel
-            ? '#e0503a'
+            ? '#c93d2b'
+            // Days of another month say how full they are with dots alone, and leave the colour to this one.
+            : !cell.inMonth ? 'transparent'
             : c ? c.soft
             : mark === 'logged' ? '#ffd6e3'
             : allDone ? '#f0eae4'
             : 'transparent';
 
-          const fg = isSel ? '#fff6f0' : c ? c.ink : mark === 'logged' ? '#98305a' : '#5a3229';
+          const fg = isSel ? '#fff6f0' : !cell.inMonth ? '#7d5347' : c ? c.ink : mark === 'logged' ? '#98305a' : '#5a3229';
 
           return (
             <button
@@ -98,18 +103,15 @@ export function CalendarCard(props: Props) {
               aria-expanded={isSel}
               style={{
                 position: 'relative',
-                height: 44,
+                height: props.cellHeight,
                 display: 'flex',
                 flexDirection: 'column',
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: 2,
                 borderRadius: 13,
-                // Out-of-month days stay legible but recede, instead of the
-                // heavy grey wash that made the old grid look noisy.
-                opacity: cell.inMonth ? 1 : 0.3,
                 background: bg,
-                border: isSel || (c && cell.inMonth) || mark === 'logged' ? `2.5px solid ${INK}` : '2.5px solid transparent',
+                border: isSel || (cell.inMonth && (c || mark === 'logged')) ? `2.5px solid ${INK}` : '2.5px solid transparent',
               }}
             >
               {/* Cycle rides in the corner, never in the background: a day with
@@ -140,19 +142,18 @@ export function CalendarCard(props: Props) {
                   display: 'flex', alignItems: 'center', justifyContent: 'center',
                   fontFamily: FONT.body, fontWeight: 800, fontSize: 13.5,
                 } : {
-                  fontFamily: FONT.body, fontWeight: 800, fontSize: 14.5, color: fg,
+                  fontFamily: FONT.body, fontWeight: cell.inMonth || isSel ? 800 : 600, fontSize: cell.inMonth ? 14.5 : 13.5, color: fg,
                 }}
               >
                 {cell.day}
               </span>
-              <span aria-hidden="true" style={{ display: 'flex', gap: 2, height: 5, alignItems: 'center' }}>
+              <span aria-hidden="true" style={{ display: 'flex', gap: 2, height: 6, alignItems: 'center', opacity: cell.inMonth ? 1 : 0.5 }}>
                 {dayTasks.slice(0, 3).map(t => (
                   <span
                     key={t.id}
                     style={{
-                      width: 4.5, height: 4.5, borderRadius: '50%',
-                      background: isSel ? '#fff6f0' : t.done ? 'rgba(107,50,38,.3)' : catOf(t.cat).color,
-                      boxShadow: isSel || t.done ? 'none' : `0 0 0 1.2px ${INK}`,
+                      width: 6, height: 6, borderRadius: '50%',
+                      background: isSel ? '#fff6f0' : t.done ? 'rgba(107,50,38,.32)' : catOf(t.cat).color,
                     }}
                   />
                 ))}
@@ -163,13 +164,8 @@ export function CalendarCard(props: Props) {
       </div>
 
       {selected
-        ? <DayPanel {...props} date={selected} tasks={tasksForDate(tasks, selected)} mark={cycleMap[selected]} />
-        : (
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 10, fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, color: '#a8776c' }}>
-            <Icon name="info" size={13} strokeWidth={2.4} />
-            tap a date to peek at it
-          </div>
-        )}
+        ? <DayPanel {...props} date={selected} tasks={openFirst(tasksForDate(tasks, selected))} mark={cycleMap[selected]} />
+        : props.headless && !viewingNow && <div style={{ display: 'flex', justifyContent: 'center', marginTop: 8 }}>{backToToday}</div>}
 
       <Legend showCycle={Object.keys(cycleMap).length > 0} />
     </>
@@ -182,26 +178,45 @@ export function CalendarCard(props: Props) {
  * Only the colour language, nothing else.
  *
  * An earlier version keyed all eight cell states, which buried the three that
- * actually carry meaning. Today marks itself with a filled disc and the dots
+ * actually carry meaning. Today marks itself with a ring and the dots
  * read as a count without being told, so neither needs a line here.
  */
-function Legend({ showCycle }: { showCycle: boolean }) {
-  const items: [string, string, string, string][] = [
-    [CATS.mild.soft, CATS.mild.ink, CATS.mild.color, 'mild'],
-    [CATS.important.soft, CATS.important.ink, CATS.important.color, 'important'],
-    [CATS.vimp.soft, CATS.vimp.ink, CATS.vimp.color, 'very important'],
+export function Legend({ showCycle }: { showCycle: boolean }) {
+  const items: [string, string][] = [
+    [CATS.mild.color, 'mild'],
+    [CATS.important.color, 'important'],
+    [CATS.vimp.color, 'very important'],
   ];
-  if (showCycle) items.push(['#ffd6e3', '#98305a', '#ef7a9b', 'cycle']);
+  if (showCycle) items.push(['#ef7a9b', 'cycle']);
 
+  // A key, not a row of buttons, so it is only a dot and a word.
   return (
-    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 11, paddingTop: 11, borderTop: '3px dotted rgba(107,50,38,.3)' }}>
-      {items.map(([bg, ink, dot, label]) => (
-        <span key={label} style={chipStyle(bg, ink)}>
-          <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: dot, boxShadow: `0 0 0 2px ${INK}` }} />
+    <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '3px 13px', marginTop: 10 }}>
+      {items.map(([dot, label]) => (
+        <span key={label} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: FONT.hand, fontSize: 15, lineHeight: 1.2, color: '#74483d' }}>
+          <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: dot, boxShadow: `0 0 0 1.5px ${INK}` }} />
           {label}
         </span>
       ))}
     </div>
+  );
+}
+
+/** "December", or "January 2027" once it is another year. */
+export function monthName(view: { y: number; m: number }, today: string): string {
+  return MONTHS[view.m] + (today.startsWith(String(view.y)) ? '' : ` ${view.y}`);
+}
+
+export function MonthArrows({ view, onChangeView }: Pick<Props, 'view' | 'onChangeView'>) {
+  const go = (dir: 1 | -1) => {
+    const d = new Date(view.y, view.m + dir, 1);
+    onChangeView({ y: d.getFullYear(), m: d.getMonth() });
+  };
+  return (
+    <span style={{ display: 'flex', gap: 7, flex: 'none' }}>
+      <IconButton icon="chevronLeft" label="previous month" onClick={() => go(-1)} color="#8a3f31" size={42} iconSize={17} />
+      <IconButton icon="chevronRight" label="next month" onClick={() => go(1)} color="#8a3f31" size={42} iconSize={17} />
+    </span>
   );
 }
 
@@ -231,21 +246,21 @@ function DayPanel({ date, tasks, mark, today, alpha, onSelectDate, onToggleTask,
           <div style={{ fontFamily: FONT.display, fontWeight: 700, fontSize: 17, lineHeight: 1.15, color: '#5a2f28' }}>
             {dayHeading(date, today)}
           </div>
-          <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 14.5, lineHeight: 1.2, color: '#a8776c' }}>
+          <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 14.5, lineHeight: 1.2, color: '#7d5347' }}>
             {tasks.length ? (toGo ? `${toGo} still to do` : 'all done') : 'nothing planned'}
             {mark === 'logged' ? ' · cycle day' : mark === 'predicted' ? ' · cycle expected' : ''}
           </div>
         </div>
-        <IconButton icon="close" label="close this day" onClick={() => onSelectDate(null)} size={34} iconSize={15} bg="#f1e2d8" />
+        <IconButton icon="close" label="close this day" onClick={() => onSelectDate(null)} size={42} iconSize={15} bg="#f1e2d8" />
       </div>
 
       {tasks.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 10 }}>
           {tasks.slice(0, 4).map(t => (
-            <TaskRow key={t.id} task={t} alpha={alpha} onToggle={onToggleTask} onEdit={onEditTask} onDelete={onDeleteTask} />
+            <TaskRow key={t.id} task={t} alpha={alpha} onToggle={onToggleTask} onEdit={id => onEditTask(id, date)} onDelete={onDeleteTask} />
           ))}
           {tasks.length > 4 && (
-            <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, color: '#a8776c', textAlign: 'center' }}>
+            <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, color: '#7d5347', textAlign: 'center' }}>
               +{tasks.length - 4} more
             </div>
           )}

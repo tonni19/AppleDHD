@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { FONT, INK } from '@/lib/constants';
 import { shadowBtn } from '@/lib/style';
 import { Icon, type IconName } from '../icons/Icon';
@@ -51,7 +51,22 @@ export function Dropdown({ value, options, onChange, label }: { value: number; o
     const onDocDown = (e: MouseEvent) => {
       if (rootRef.current && !rootRef.current.contains(e.target as Node)) setOpen(false);
     };
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setOpen(false); };
+    const list = rootRef.current?.querySelector('[role=listbox]');
+    (list?.querySelector('[aria-selected=true]') as HTMLElement | null)?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' || e.key === 'Tab') {
+        if (e.key === 'Escape') e.preventDefault();
+        setOpen(false);
+        rootRef.current?.querySelector('button')?.focus();
+        return;
+      }
+      const items = Array.from(list?.querySelectorAll<HTMLElement>('[role=option]') ?? []);
+      const at = items.indexOf(document.activeElement as HTMLElement);
+      const to = e.key === 'ArrowDown' ? at + 1 : e.key === 'ArrowUp' ? at - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? items.length - 1 : -2;
+      if (to === -2) return;
+      e.preventDefault();
+      items[Math.max(0, Math.min(items.length - 1, to))]?.focus();
+    };
     document.addEventListener('mousedown', onDocDown);
     document.addEventListener('keydown', onKey);
     return () => {
@@ -163,9 +178,25 @@ export function IconButton({ icon, label, onClick, bg = '#fffdfa', color = '#7d4
   );
 }
 
-/** Trailing delete control for list rows. Safe to be one tap because of undo. */
+/**
+ * Trailing delete control for list rows. Safe to be one tap because of undo.
+ *
+ * Only the drawing, no box: as a red button on every row it was the loudest
+ * thing on the page, louder than the task it sat beside.
+ */
 export function DeleteButton({ label, onClick }: { label: string; onClick: () => void }) {
-  return <IconButton icon="trash" label={label} onClick={onClick} bg="#ffd2cb" color="#8f2c20" size={38} iconSize={17} />;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className="ap-quiet"
+      style={{ width: 42, height: 42, flex: 'none', marginRight: -6, borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#7a3a2e' }}
+    >
+      <Icon name="trash" size={18} strokeWidth={2.4} />
+    </button>
+  );
 }
 
 // ---------------------------------------------------------------- empty state
@@ -198,7 +229,7 @@ export function EmptyState({ icon, art, title, hint, action }: EmptyProps) {
       {art && <div style={{ marginBottom: 2 }}>{art}</div>}
       {icon && <div style={{ opacity: 0.55, marginBottom: 2 }}>{icon}</div>}
       <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 22, lineHeight: 1.1, color: '#8a5148' }}>{title}</div>
-      {hint && <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 16, lineHeight: 1.25, color: '#a8776c', maxWidth: 260 }}>{hint}</div>}
+      {hint && <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 16, lineHeight: 1.25, color: '#7d5347', maxWidth: 260 }}>{hint}</div>}
       {action && <div style={{ marginTop: 6 }}>{action}</div>}
     </div>
   );
@@ -223,8 +254,11 @@ export function Toast({ message, actionLabel, onAction, onDismiss }: ToastProps)
         position: 'absolute',
         left: 14,
         right: 14,
-        bottom: 'calc(var(--tabbar-h) + var(--tabbar-gap) + var(--sa-bottom) + 14px)',
-        zIndex: 40,
+        maxWidth: 520,
+        margin: '0 auto',
+        bottom: 'var(--toast-bottom)',
+        // Above sheets too: what it says is about what was just done in one.
+        zIndex: 70,
         display: 'flex',
         alignItems: 'center',
         gap: 10,
@@ -251,15 +285,15 @@ export function Toast({ message, actionLabel, onAction, onDismiss }: ToastProps)
           type="button"
           onClick={onAction}
           style={{
-            display: 'flex', alignItems: 'center', gap: 6, height: 36, padding: '0 12px', borderRadius: 14,
+            display: 'flex', alignItems: 'center', gap: 6, height: 42, padding: '0 14px', borderRadius: 14, whiteSpace: 'nowrap',
             background: '#dcecc9', border: `3px solid ${INK}`, color: '#3a5a29',
             fontFamily: FONT.display, fontWeight: 700, fontSize: 14,
           }}
         >
-          <Icon name="undo" size={15} strokeWidth={2.8} />{actionLabel}
+          {actionLabel === 'undo' && <Icon name="undo" size={15} strokeWidth={2.8} />}{actionLabel}
         </button>
       )}
-      <IconButton icon="close" label="dismiss" onClick={onDismiss} size={34} iconSize={15} bg="#f1e2d8" />
+      <IconButton icon="close" label="dismiss" onClick={onDismiss} size={42} iconSize={15} bg="#f1e2d8" />
     </div>
   );
 }
@@ -280,7 +314,9 @@ export function Switch({ on, onChange, label }: SwitchProps) {
       aria-checked={on}
       aria-label={label}
       onClick={() => onChange(!on)}
+      className="ap-hit"
       style={{
+        position: 'relative',
         width: 58,
         height: 34,
         flex: 'none',
@@ -317,20 +353,41 @@ export function Switch({ on, onChange, label }: SwitchProps) {
 
 // ---------------------------------------------------------------- rows
 
-/** A settings/list row: label, optional hint, trailing control. */
+const Grouped = createContext(false);
+
+/** Rows that belong together, as one panel with lines between them instead of a stack of separate boxes. */
+export function SettingGroup({ children }: { children: ReactNode }) {
+  return (
+    <Grouped.Provider value>
+      <div className="ap-group" style={{ marginBottom: 22, borderRadius: 20, background: '#fffdfa', border: `3px solid ${INK}`, boxShadow: '2px 3px 0 rgba(80,26,18,.25)' }}>{children}</div>
+    </Grouped.Provider>
+  );
+}
+
+/** The badge at the end of a row that is itself the button. A drawing, not a second button. */
+export function RowBadge({ icon, bg, color }: { icon: IconName; bg: string; color: string }) {
+  return (
+    <span aria-hidden="true" style={{ width: 38, height: 38, flex: 'none', borderRadius: 14, background: bg, border: `3px solid ${INK}`, color, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <Icon name={icon} size={17} strokeWidth={2.6} />
+    </span>
+  );
+}
+
+/** A settings/list row: label, optional hint, trailing control (or a RowBadge when the row is the button). */
 export function SettingRow({ title, hint, leading, trailing, onClick }: { title: string; hint?: string; leading?: ReactNode; trailing?: ReactNode; onClick?: () => void }) {
   const inner = (
     <>
       {leading}
       <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
         <div style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 15, lineHeight: 1.3, color: '#4a251f' }}>{title}</div>
-        {hint && <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 14.5, lineHeight: 1.25, color: '#a8776c' }}>{hint}</div>}
+        {hint && <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 14.5, lineHeight: 1.25, color: '#7d5347' }}>{hint}</div>}
       </div>
       {trailing}
     </>
   );
 
-  const style: CSSProperties = {
+  const grouped = useContext(Grouped);
+  const style: CSSProperties = grouped ? { display: 'flex', alignItems: 'center', gap: 12, width: '100%', minHeight: 58, padding: '9px 13px' } : {
     display: 'flex',
     alignItems: 'center',
     gap: 12,
@@ -343,12 +400,12 @@ export function SettingRow({ title, hint, leading, trailing, onClick }: { title:
   };
 
   return onClick
-    ? <button type="button" onClick={onClick} style={style}>{inner}</button>
+    ? <button type="button" data-still={grouped || undefined} onClick={onClick} style={style}>{inner}</button>
     : <div style={style}>{inner}</div>;
 }
 
-export function SectionLabel({ children, color = '#7d4a41' }: { children: ReactNode; color?: string }) {
+export function SectionLabel({ children, color = '#5a2f28', as: H = 'h2' }: { children: ReactNode; color?: string; as?: 'h2' | 'h3' }) {
   return (
-    <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 18, color, margin: '2px 0 8px' }}>{children}</div>
+    <H style={{ fontFamily: FONT.display, fontWeight: 700, fontSize: 17, lineHeight: 1.25, color, margin: '2px 0 9px' }}>{children}</H>
   );
 }

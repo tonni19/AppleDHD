@@ -1,4 +1,4 @@
-import { addDays, atTime, daysBetween, endOfMonth, hhmm, iso, parseISO, startOfMonth, startOfWeek } from './date';
+import { addDays, atTime, daysBetween, daysInMonth, endOfMonth, hhmm, iso, parseISO, startOfMonth, startOfWeek } from './date';
 import type { Budget, Goal, PeriodEntry, Scope, Spend, Task, WeekStart } from './types';
 
 // ---------------------------------------------------------------- tasks
@@ -30,16 +30,26 @@ export function occursOn(task: Task, date: string): boolean {
  * the occurrence's date and `done` is that occurrence's state.
  */
 export function occurrenceOn(task: Task, date: string): Task {
-  return task.repeat ? { ...task, date, done: task.doneDates.includes(date) } : task;
+  return task.repeat
+    ? { ...task, date, done: task.doneDates.includes(date), order: task.dayOrder?.[date] ?? 0 }
+    : task;
 }
 
-/** Sorted for display: all-day items first, then by time, then by creation. */
+/** Sorted for display: anything placed by hand, then all-day items, then by time. */
 export function tasksForDate(tasks: Task[], date: string): Task[] {
   return tasks
     .filter(t => occursOn(t, date))
     .map(t => occurrenceOn(t, date))
     .sort(compareTasks);
 }
+
+/** What is left to do, then what is finished, each keeping its own order. */
+export function openFirst(list: Task[]): Task[] {
+  return [...list.filter(t => !t.done), ...list.filter(t => t.done)];
+}
+
+/** Something done every single day: worth doing, but no news on a calendar or a list of what is ahead. */
+export const isDaily = (t: Task): boolean => t.repeat?.every === 'day';
 
 /**
  * Every occurrence in a window, bucketed by date.
@@ -194,9 +204,14 @@ export function upcomingReminders(tasks: Task[], nowMs: number, horizonDays: num
 }
 
 export function compareTasks(a: Task, b: Task): number {
-  // A manual position always beats the automatic ordering. Untouched days have
-  // every order at 0, so they still fall through to all-day-first, then time.
-  if (a.order !== b.order) return a.order - b.order;
+  // A manual position always beats the automatic ordering, and a task nobody has
+  // placed (order 0) goes after the ones somebody did. On an untouched day every
+  // order is 0, so it falls through to all-day-first, then time.
+  if (a.order !== b.order) {
+    if (!a.order) return 1;
+    if (!b.order) return -1;
+    return a.order - b.order;
+  }
   if (!a.time && b.time) return -1;
   if (a.time && !b.time) return 1;
   if (a.time && b.time && a.time !== b.time) return a.time.localeCompare(b.time);
@@ -223,8 +238,22 @@ export function leadTask(tasks: Task[]): Task | null {
 export function upcomingTasks(tasks: Task[], nowMs: number, horizonDays: number): Task[] {
   const PER_TASK_CAP = 3;
   return tasks
+    .filter(t => !isDaily(t))
     .flatMap(t => nextOccurrences(t, nowMs, PER_TASK_CAP, horizonDays))
     .sort((a, b) => atTime(a.date, a.time) - atTime(b.date, b.time));
+}
+
+/**
+ * One-off tasks whose day went by without a tick, most recent first.
+ *
+ * These used to disappear from every list the moment midnight passed. Repeating
+ * tasks are left out on purpose: the next one is already coming.
+ */
+export function slippedTasks(tasks: Task[], today: string, withinDays = 30): Task[] {
+  const from = addDays(today, -withinDays);
+  return tasks
+    .filter(t => !t.repeat && !t.done && t.date < today && t.date >= from)
+    .sort((a, b) => b.date.localeCompare(a.date) || compareTasks(a, b));
 }
 
 // ---------------------------------------------------------------- goals
@@ -246,25 +275,29 @@ export interface GoalStats {
 export function goalStats(goal: Goal, today: string): GoalStats {
   const entries = Object.entries(goal.log).filter(([, h]) => h > 0);
   const hoursDone = entries.reduce((n, [, h]) => n + h, 0);
-  const targetHours = round1(goal.perDay * goal.targetD);
+  const targetHours = round2(goal.perDay * goal.targetD);
   const start = goal.startDate || today;
   const finishBy = addDays(start, goal.targetD - 1);
   const elapsed = Math.min(goal.targetD, Math.max(0, daysBetween(start, today) + 1));
 
   return {
     daysDone: entries.length,
-    hoursDone: round1(hoursDone),
+    hoursDone: round2(hoursDone),
     targetHours,
     pct: targetHours > 0 ? Math.min(100, Math.round((hoursDone / targetHours) * 100)) : 0,
-    todayHours: round1(goal.log[today] ?? 0),
+    todayHours: round2(goal.log[today] ?? 0),
     finishBy,
-    expectedByNow: round1(goal.perDay * elapsed),
+    expectedByNow: round2(goal.perDay * elapsed),
     complete: targetHours > 0 && hoursDone >= targetHours,
   };
 }
 
-export function round1(n: number): number {
-  return Math.round(n * 10) / 10;
+/** "1 hr", "1.5 hrs". */
+export const hrs = (n: number) => `${n} ${n === 1 ? 'hr' : 'hrs'}`;
+
+/** Hours are logged to the hundredth, so a quarter of an hour stays a quarter. */
+export function round2(n: number): number {
+  return Math.round(n * 100) / 100;
 }
 
 // ---------------------------------------------------------------- cycle
@@ -279,6 +312,7 @@ export interface CycleInfo {
   nextStart: string | null;
   /** 1-based day of the current cycle, null when nothing is logged. */
   dayOfCycle: number | null;
+  /** Negative when the next one was due and has not been logged: it is late. */
   daysUntilNext: number | null;
   /** True once enough history exists for the average to mean something. */
   estimated: boolean;
@@ -286,6 +320,10 @@ export interface CycleInfo {
 
 const DEFAULT_LENGTH = 28;
 const DEFAULT_DURATION = 5;
+/** Past this many days late, a missed log is likelier than a late period, so predictions move on. */
+const LATE_LIMIT = 21;
+/** Nobody's period runs this long; an entry still open after it was simply never closed. */
+export const LONGEST_PERIOD = 14;
 
 export function cycleInfo(periods: PeriodEntry[], override: number | null, today: string): CycleInfo {
   const sorted = periods.slice().sort((a, b) => a.start.localeCompare(b.start));
@@ -312,9 +350,12 @@ export function cycleInfo(periods: PeriodEntry[], override: number | null, today
   let nextStart: string | null = null;
   if (last) {
     nextStart = addDays(last.start, length);
-    // If that prediction is already in the past, roll forward to the next one due.
-    let guard = 0;
-    while (nextStart < today && guard++ < 24) nextStart = addDays(nextStart, length);
+    // A prediction a few days in the past is a late period and has to say so.
+    // One that is weeks in the past was probably never logged: roll forward.
+    if (daysBetween(nextStart, today) > LATE_LIMIT) {
+      let guard = 0;
+      while (nextStart < today && guard++ < 200) nextStart = addDays(nextStart, length);
+    }
   }
 
   return {
@@ -330,6 +371,31 @@ export function cycleInfo(periods: PeriodEntry[], override: number | null, today
 }
 
 export type CycleMark = 'logged' | 'predicted';
+
+/**
+ * The last day to shade for an entry. An open entry runs to today only if it is
+ * the newest one and has not been open implausibly long; otherwise it was never
+ * closed, and it is drawn at the usual length instead of flooding the month.
+ */
+export function shownEnd(p: PeriodEntry, all: PeriodEntry[], duration: number, today: string): string {
+  if (p.end) return p.end;
+  const usual = addDays(p.start, duration - 1);
+  const next = all.map(x => x.start).filter(s => s > p.start).sort()[0];
+  if (next) return usual < next ? usual : addDays(next, -1);
+  if (today < p.start) return p.start;
+  return daysBetween(p.start, today) < LONGEST_PERIOD ? today : usual;
+}
+
+/** The logged period a date falls inside, if any. */
+export function periodOn(periods: PeriodEntry[], date: string, duration: number, today: string): PeriodEntry | null {
+  return periods.find(p => date >= p.start && date <= shownEnd(p, periods, duration, today)) ?? null;
+}
+
+/** The period that "it ended on this day" would close: the latest one that could still be running then. */
+export function periodEndingOn(periods: PeriodEntry[], date: string): PeriodEntry | null {
+  const last = periods.filter(p => p.start <= date).sort((a, b) => b.start.localeCompare(a.start))[0];
+  return last && daysBetween(last.start, date) < LONGEST_PERIOD ? last : null;
+}
 
 /**
  * Cycle shading for a date window. Logged periods always win over predictions,
@@ -359,10 +425,8 @@ export function cycleDayMap(
 
   // Logged days overwrite predictions.
   periods.forEach(p => {
-    const end = p.end ?? today;
-    const span = Math.max(0, daysBetween(p.start, end));
-    for (let i = 0; i <= span && i < 40; i++) {
-      const d = addDays(p.start, i);
+    const end = shownEnd(p, periods, info.duration, today);
+    for (let d = p.start; d <= end; d = addDays(d, 1)) {
       if (d >= from && d <= to) out[d] = 'logged';
     }
   });
@@ -372,9 +436,14 @@ export function cycleDayMap(
 
 // ---------------------------------------------------------------- budget
 
-export function perDayBudget(budget: Budget): number {
+/**
+ * What the budget allows on one day. A monthly amount is spread over the days
+ * that month really has: dividing by 30 turned 3,000 a month into 3,100 in
+ * December and 2,800 in February.
+ */
+export function perDayBudget(budget: Budget, date: string): number {
   const a = Number(budget.amount) || 0;
-  return budget.scope === 'day' ? a : budget.scope === 'week' ? a / 7 : a / 30;
+  return budget.scope === 'day' ? a : budget.scope === 'week' ? a / 7 : a / daysInMonth(date);
 }
 
 export interface Range {
@@ -419,8 +488,9 @@ export function calcTotal(calc: string): number {
 }
 
 export function money(n: number, currency: string): string {
-  const v = Math.round(n * 10) / 10;
-  return currency + v.toLocaleString(undefined, { maximumFractionDigits: 1 });
+  const v = Math.round(n * 100) / 100;
+  const cents = Number.isInteger(v) ? 0 : 2;
+  return currency + v.toLocaleString(undefined, { minimumFractionDigits: cents, maximumFractionDigits: cents });
 }
 
 // ---------------------------------------------------------------- calendar

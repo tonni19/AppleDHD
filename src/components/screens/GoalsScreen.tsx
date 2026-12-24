@@ -2,9 +2,10 @@
 
 import { FONT, INK } from '@/lib/constants';
 import { addDays, parseISO, pretty } from '@/lib/date';
-import { goalStats, round1 } from '@/lib/logic';
+import { goalStats, hrs, round2 } from '@/lib/logic';
 import { chipStyle, dashedFooterStyle, heading } from '@/lib/style';
-import type { Goal } from '@/lib/types';
+import type { Goal, GoalTimer } from '@/lib/types';
+import { Elapsed } from '../GoalTimer';
 import { Icon } from '../icons/Icon';
 import { SectionIcon } from '../icons/SectionIcon';
 import { DeleteButton, EmptyState, IconButton } from '../ui/primitives';
@@ -12,15 +13,19 @@ import { DeleteButton, EmptyState, IconButton } from '../ui/primitives';
 interface Props {
   goals: Goal[];
   today: string;
+  timer: GoalTimer | null;
   onAdd: () => void;
   onEdit: (id: string) => void;
   onDelete: (id: string) => void;
   onNudge: (id: string, delta: number) => void;
   onSetHours: (id: string) => void;
   onArchive: (id: string, archived: boolean) => void;
+  onStartTimer: (id: string) => void;
+  onStopTimer: () => void;
 }
 
-export function GoalsScreen({ goals, today, onAdd, onEdit, onDelete, onNudge, onSetHours, onArchive }: Props) {
+export function GoalsScreen(props: Props) {
+  const { goals, onAdd, onDelete, onArchive } = props;
   const active = goals.filter(g => !g.archived);
   const archived = goals.filter(g => g.archived);
 
@@ -34,17 +39,12 @@ export function GoalsScreen({ goals, today, onAdd, onEdit, onDelete, onNudge, on
         />
       )}
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div style={grid(330)}>
         {active.map(g => (
           <GoalCard
+            {...props}
             key={g.id}
             goal={g}
-            today={today}
-            onEdit={onEdit}
-            onDelete={onDelete}
-            onNudge={onNudge}
-            onSetHours={onSetHours}
-            onArchive={onArchive}
           />
         ))}
       </div>
@@ -55,12 +55,12 @@ export function GoalsScreen({ goals, today, onAdd, onEdit, onDelete, onNudge, on
 
       {archived.length > 0 && (
         <>
-          <div style={{ ...heading, fontSize: 17, margin: '22px 0 10px', color: '#8a5f56' }}>finished</div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+          <div style={{ ...heading, fontSize: 17, margin: '22px 0 10px', color: '#74483d' }}>finished</div>
+          <div style={grid(330)}>
             {archived.map(g => (
-              <div key={g.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '11px 12px', borderRadius: 18, background: '#f6efe8', border: `3px solid ${INK}`, opacity: 0.85 }}>
+              <div key={g.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '11px 12px', borderRadius: 18, background: '#f6efe8', border: `3px solid ${INK}` }}>
                 <div style={{ flex: 1, minWidth: 0, fontFamily: FONT.body, fontWeight: 800, fontSize: 14.5, color: '#6b4a3f', textDecoration: 'line-through' }}>{g.name}</div>
-                <IconButton icon="refresh" label={`restore ${g.name}`} onClick={() => onArchive(g.id, false)} size={36} iconSize={16} bg="#dcecc9" color="#3a5a29" />
+                <IconButton icon="refresh" label={`restore ${g.name}`} onClick={() => onArchive(g.id, false)} size={42} iconSize={17} bg="#dcecc9" color="#3a5a29" />
                 <DeleteButton label={`delete ${g.name}`} onClick={() => onDelete(g.id)} />
               </div>
             ))}
@@ -71,99 +71,106 @@ export function GoalsScreen({ goals, today, onAdd, onEdit, onDelete, onNudge, on
   );
 }
 
+/** One column on a phone, as many as fit elsewhere. */
+const grid = (min: number) => ({ display: 'grid', gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${min}px), 1fr))`, gap: 14, alignItems: 'start' });
+
 interface CardProps {
   goal: Goal;
   today: string;
+  timer: GoalTimer | null;
   onEdit: (id: string) => void;
   onDelete: (id: string) => void;
   onNudge: (id: string, delta: number) => void;
   onSetHours: (id: string) => void;
   onArchive: (id: string, archived: boolean) => void;
+  onStartTimer: (id: string) => void;
+  onStopTimer: () => void;
 }
 
-function GoalCard({ goal, today, onEdit, onDelete, onNudge, onSetHours, onArchive }: CardProps) {
+function GoalCard({ goal, today, timer, onEdit, onDelete, onNudge, onSetHours, onArchive, onStartTimer, onStopTimer }: CardProps) {
+  const timing = timer?.goalId === goal.id ? timer : null;
   const s = goalStats(goal, today);
   const behind = s.hoursDone < s.expectedByNow - 0.01;
 
+  const status = s.complete ? 'target reached' : behind ? `${hrs(round2(s.expectedByNow - s.hoursDone))} behind` : 'on track';
+
   return (
     <article style={{ padding: 14, borderRadius: 24, background: '#fffdfa', border: `3px solid ${INK}`, boxShadow: '3px 4px 0 rgba(80,26,18,.3)' }}>
-      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 10 }}>
+      {/* What it is and how it stands. */}
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 9 }}>
         <SectionIcon slot="goals" size={34} strokeWidth={2.6} style={{ flex: 'none', filter: 'drop-shadow(1px 2px 0 rgba(80,26,18,.3))' }} />
-        <button type="button" onClick={() => onEdit(goal.id)} style={{ flex: 1, minWidth: 0, textAlign: 'left' }} aria-label={`edit ${goal.name}`}>
-          <div style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 15.5, lineHeight: 1.25, color: '#4a251f' }}>{goal.name}</div>
-          <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, lineHeight: 1.3, color: '#8a5f56' }}>
-            {goal.perDay} hrs a day × {goal.targetD} days · {s.targetHours} hrs total
+        <button type="button" onClick={() => onEdit(goal.id)} style={{ flex: 1, minWidth: 0, minHeight: 42, textAlign: 'left' }} aria-label={`edit ${goal.name}`}>
+          <h2 style={{ margin: 0, fontFamily: FONT.display, fontWeight: 700, fontSize: 18, lineHeight: 1.2, color: '#4a251f', overflowWrap: 'anywhere' }}>{goal.name}</h2>
+          <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, lineHeight: 1.3, color: '#74483d' }}>
+            {hrs(goal.perDay)} a day for {goal.targetD} {goal.targetD === 1 ? 'day' : 'days'}
           </div>
         </button>
-        <DeleteButton label={`delete ${goal.name}`} onClick={() => onDelete(goal.id)} />
+        <span style={{ ...chipStyle(behind && !s.complete ? '#ffe6b3' : '#dcecc9', behind && !s.complete ? '#6b4710' : '#3a5a29'), marginTop: 2 }}>
+          {s.complete && <Icon name="check" size={12} strokeWidth={3.2} />}{status}
+        </span>
       </div>
 
-      {/* Today's hours — the control the old tick-only card could not express. */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '9px 10px', borderRadius: 18, background: s.todayHours > 0 ? '#eef6e4' : '#fff6f0', border: `3px solid ${INK}`, marginBottom: 11 }}>
-        <IconButton icon="minus" label={`log an hour less on ${goal.name}`} onClick={() => onNudge(goal.id, -0.5)} size={38} iconSize={17} bg="#fffdfa" color="#7d4d41" />
-        <button type="button" onClick={() => onSetHours(goal.id)} style={{ flex: 1, minWidth: 0, textAlign: 'center' }} aria-label={`set exact hours for ${goal.name} today`}>
-          <div style={{ fontFamily: FONT.display, fontWeight: 700, fontSize: 19, lineHeight: 1.1, color: s.todayHours > 0 ? '#3a5a29' : '#8a5f56' }}>
-            {s.todayHours > 0 ? `${s.todayHours} hrs today` : 'nothing logged today'}
-          </div>
-          <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 14, color: '#a8776c' }}>tap to type an exact amount</div>
-        </button>
-        <IconButton icon="plus" label={`log half an hour more on ${goal.name}`} onClick={() => onNudge(goal.id, 0.5)} size={38} iconSize={17} bg="#dcecc9" color="#3a5a29" />
-      </div>
-
-      <div style={{ height: 14, borderRadius: 9, background: '#fff6f0', border: `3px solid ${INK}`, overflow: 'hidden' }}>
+      <div role="img" aria-label={`${s.pct} percent done`} style={{ height: 16, borderRadius: 9, background: '#fff6f0', border: `3px solid ${INK}`, overflow: 'hidden' }}>
         <div style={{ width: s.pct + '%', height: '100%', background: s.complete ? '#6ea45f' : behind ? '#e8b13a' : '#8fae74', borderRight: s.pct > 0 && s.pct < 100 ? `3px solid ${INK}` : 'none', transition: 'width .35s ease' }} />
       </div>
-
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 8 }}>
-        <div style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 12.5, color: '#3a5a29' }}>
-          {s.hoursDone} / {s.targetHours} hrs · {s.daysDone} days
-        </div>
-        <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, color: '#a8776c' }}>
-          finish by {pretty(s.finishBy)}
-        </div>
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 8, marginTop: 6, marginBottom: 13 }}>
+        <div style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 13.5, color: '#3a5a29' }}>{s.hoursDone} of {hrs(s.targetHours)}</div>
+        <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, color: '#7d5347' }}>finish by {pretty(s.finishBy)}</div>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 7, marginTop: 10 }}>
-        {s.complete ? (
-          <span style={chipStyle('#dcecc9', '#3a5a29')}><Icon name="check" size={12} strokeWidth={3.2} />done</span>
-        ) : (
-          <span style={chipStyle(behind ? '#ffe6b3' : '#dcecc9', behind ? '#7a5312' : '#3a5a29')}>
-            {behind ? `${round1(s.expectedByNow - s.hoursDone)} hrs behind` : 'on track'}
-          </span>
-        )}
-        <div style={{ flex: 1 }} />
-        <button type="button" onClick={() => onArchive(goal.id, true)} style={{ ...chipStyle('#f1e2d8', '#7d4d41'), height: 30 }}>
-          mark finished
+      {/* What to do about it: work now, or write down what was done. */}
+      <button
+        type="button"
+        onClick={timing ? onStopTimer : () => onStartTimer(goal.id)}
+        style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, width: '100%', height: 48, marginBottom: 9, borderRadius: 17, border: `3px solid ${INK}`, background: timing ? '#ffd166' : '#8fae74', boxShadow: '2px 3px 0 rgba(80,26,18,.4)', fontFamily: FONT.display, fontWeight: 700, fontSize: 16, color: timing ? '#4a2c05' : '#1f3514' }}
+      >
+        <Icon name="clock" size={17} strokeWidth={2.8} />
+        {timing ? <><Elapsed timer={timing} /><span style={{ fontWeight: 600 }}>· stop and log it</span></> : 'start working on it'}
+      </button>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, padding: 3, borderRadius: 17, background: s.todayHours > 0 ? '#eef6e4' : '#f8efe8' }}>
+        <button type="button" className="ap-quiet" disabled={s.todayHours <= 0} onClick={() => onNudge(goal.id, -0.5)} aria-label={`log half an hour less on ${goal.name}`} title="half an hour less" style={{ ...stepBtn, opacity: s.todayHours > 0 ? 1 : 0.35 }}><Icon name="minus" size={18} strokeWidth={3} /></button>
+        <button type="button" onClick={() => onSetHours(goal.id)} style={{ flex: 1, minWidth: 0, height: 44, textAlign: 'center', fontFamily: FONT.body, fontWeight: 800, fontSize: 15, color: s.todayHours > 0 ? '#3a5a29' : '#6b4a3f' }} aria-label={`set exact hours for ${goal.name} today`}>
+          <span style={{ borderBottom: '2px dotted rgba(107,50,38,.45)' }}>{s.todayHours > 0 ? `${hrs(s.todayHours)} today` : 'nothing yet today'}</span>
         </button>
+        <button type="button" className="ap-quiet" onClick={() => onNudge(goal.id, 0.5)} aria-label={`log half an hour more on ${goal.name}`} title="half an hour more" style={stepBtn}><Icon name="plus" size={18} strokeWidth={3} /></button>
       </div>
 
       <WeekStrip goal={goal} today={today} />
+
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', margin: '8px 0 -6px' }}>
+        <button type="button" className="ap-quiet" onClick={() => onArchive(goal.id, true)} style={{ display: 'flex', alignItems: 'center', gap: 7, height: 42, padding: '0 10px', marginLeft: -8, borderRadius: 14, fontFamily: FONT.display, fontWeight: 600, fontSize: 14.5, color: '#6b4a3f' }}>
+          <Icon name="check" size={15} strokeWidth={3} />mark finished
+        </button>
+        <DeleteButton label={`delete ${goal.name}`} onClick={() => onDelete(goal.id)} />
+      </div>
     </article>
   );
 }
+
+const stepBtn = { width: 48, height: 44, flex: 'none', borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#3a5a29' } as const;
 
 /** Last 7 days at a glance, so progress reads as a habit rather than a number. */
 function WeekStrip({ goal, today }: { goal: Goal; today: string }) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6));
   return (
-    <div style={{ display: 'flex', gap: 5, marginTop: 11, paddingTop: 11, borderTop: '3px dotted rgba(107,50,38,.3)' }}>
+    <div style={{ display: 'flex', gap: 5, marginTop: 12 }}>
       {days.map(d => {
-        const hrs = goal.log[d] ?? 0;
-        const ratio = goal.perDay > 0 ? Math.min(1, hrs / goal.perDay) : 0;
+        const done = goal.log[d] ?? 0;
+        const ratio = goal.perDay > 0 ? Math.min(1, done / goal.perDay) : 0;
         return (
           <div key={d} style={{ flex: 1, textAlign: 'center' }}>
             <div
-              title={`${d}: ${hrs} hrs`}
+              title={`${pretty(d)}: ${hrs(done)}`}
               style={{
-                height: 26, borderRadius: 8, border: `2.5px solid ${INK}`,
-                background: hrs > 0 ? `rgba(143,174,116,${0.35 + ratio * 0.65})` : '#fff6f0',
+                height: 26, borderRadius: 8,
+                background: done > 0 ? `rgba(143,174,116,${0.35 + ratio * 0.65})` : '#f4e9e1',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
-                fontFamily: FONT.body, fontWeight: 800, fontSize: 10.5, color: hrs > 0 ? '#2f4a22' : '#c0a294',
+                fontFamily: FONT.body, fontWeight: 800, fontSize: 11, color: '#1f3514',
               }}
             >
-              {hrs > 0 ? hrs : ''}
+              {done > 0 ? done : ''}
             </div>
-            <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 12, color: d === today ? '#8f2c20' : '#a8776c', marginTop: 2 }}>
+            <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 13.5, color: d === today ? '#8f2c20' : '#7d5347', marginTop: 2 }}>
               {d === today ? 'today' : parseISO(d).getDate()}
             </div>
           </div>

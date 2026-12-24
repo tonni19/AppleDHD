@@ -31,6 +31,7 @@ export async function initNative(): Promise<void> {
   // (SharedPreferences / UserDefaults), which is the whole reason the adapter
   // exists.
   setStorageDriver({
+    shared: false,
     async get(key) {
       const { value } = await Preferences.get({ key });
       return value ?? null;
@@ -158,14 +159,14 @@ export async function saveFile(
   encoding: 'utf8' | 'base64',
 ): Promise<SaveResult> {
   if (!isNative()) {
-    const href = encoding === 'base64'
-      ? `data:${mimeType};base64,${data}`
-      : URL.createObjectURL(new Blob([data], { type: mimeType }));
+    // Always a blob: browsers cut off or refuse long data: links, which a big note's image is.
+    const bytes = encoding === 'base64' ? Uint8Array.from(atob(data), c => c.charCodeAt(0)) : data;
+    const href = URL.createObjectURL(new Blob([bytes], { type: mimeType }));
     const a = document.createElement('a');
     a.href = href;
     a.download = fileName;
     a.click();
-    if (encoding === 'utf8') setTimeout(() => URL.revokeObjectURL(href), 1000);
+    setTimeout(() => URL.revokeObjectURL(href), 10000);
     return { kind: 'downloaded', folder: 'downloads' };
   }
 
@@ -238,11 +239,7 @@ export async function saveImage(fileName: string, base64: string): Promise<SaveR
   const dataUri = `data:image/png;base64,${base64}`;
 
   if (!isNative()) {
-    const a = document.createElement('a');
-    a.href = dataUri;
-    a.download = fileName;
-    a.click();
-    return { kind: 'downloaded', folder: 'downloads' };
+    return saveFile(fileName, base64, 'image/png', 'base64');
   }
 
   try {

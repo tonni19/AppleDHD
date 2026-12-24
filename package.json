@@ -7,6 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import ./tests/resolve.mjs --test \"tests/**/*.test.ts\"",
     "sync": "next build && cap sync",
     "android": "next build && cap sync android && cap open android",
     "ios": "next build && cap sync ios && cap open ios"

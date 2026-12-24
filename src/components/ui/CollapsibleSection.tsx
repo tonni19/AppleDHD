@@ -13,10 +13,14 @@ interface Props {
   /** One-line status, always visible — the point of the collapsed state. */
   summary?: string;
   open: boolean;
+  /** Always open, with no control to fold it: for layouts where every card has its own place. */
+  fixed?: boolean;
   onToggle: () => void;
   /** Adds an arrow into the section's own full screen. */
   onOpen?: () => void;
   openLabel?: string;
+  /** Controls that belong in the heading while the section is open. */
+  actions?: ReactNode;
   alpha: number;
   tint?: string;
   /** Marks the section for the first-run tour. */
@@ -31,31 +35,37 @@ interface Props {
  * open take up room — so the page stays short without hiding anything, and the
  * collapsed header still reports the one number that matters.
  */
-export function CollapsibleSection({ slot, tone, title, summary, open, onToggle, onOpen, openLabel, alpha, tint, tourId, children }: Props) {
+export function CollapsibleSection({ slot, tone, title, summary, open, fixed, onToggle, onOpen, openLabel, actions, alpha, tint, tourId, children }: Props) {
   const t = TONE[tone];
+  const label = (
+    <>
+      <SectionIcon slot={slot} size={32} strokeWidth={2.6} style={{ flex: 'none', filter: 'drop-shadow(1px 2px 0 rgba(80,26,18,.3))' }} />
+      <span style={{ flex: 1, minWidth: 0 }}>
+        <span style={{ display: 'block', fontFamily: FONT.display, fontWeight: 700, fontSize: 18, lineHeight: 1.2, color: '#5a2f28', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</span>
+        {summary && (
+          <span style={{ display: 'block', fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, lineHeight: 1.25, color: '#7d5347', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            {summary}
+          </span>
+        )}
+      </span>
+    </>
+  );
 
   return (
     <section data-tour={tourId} style={{ ...cardShell(alpha, tint), padding: open ? '14px 14px 15px' : '12px 14px', marginBottom: 14 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <button
-          type="button"
-          onClick={onToggle}
-          aria-expanded={open}
-          style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left' }}
-        >
-          <SectionIcon slot={slot} size={32} strokeWidth={2.6} style={{ flex: 'none', filter: 'drop-shadow(1px 2px 0 rgba(80,26,18,.3))' }} />
-          <span style={{ flex: 1, minWidth: 0 }}>
-            <span style={{ display: 'block', fontFamily: FONT.display, fontWeight: 700, fontSize: 17, lineHeight: 1.2, color: '#5a2f28' }}>{title}</span>
-            {summary && (
-              <span style={{ display: 'block', fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, lineHeight: 1.25, color: '#a8776c', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {summary}
+        {fixed
+          ? <h2 style={{ ...bar, margin: 0 }}>{label}</h2>
+          : (
+            <button type="button" data-still onClick={onToggle} aria-expanded={open} style={bar}>
+              {label}
+              <span aria-hidden="true" style={{ color: '#74483d', flex: 'none' }}>
+                <Icon name={open ? 'chevronUp' : 'chevronDown'} size={17} strokeWidth={2.8} />
               </span>
-            )}
-          </span>
-          <span aria-hidden="true" style={{ color: '#b08b7a', flex: 'none' }}>
-            <Icon name={open ? 'chevronUp' : 'chevronDown'} size={17} strokeWidth={2.8} />
-          </span>
-        </button>
+            </button>
+          )}
+
+        {open && actions}
 
         {onOpen && open && (
           // Just the arrow. The word "open" beside a chevron said the same thing
@@ -63,10 +73,11 @@ export function CollapsibleSection({ slot, tone, title, summary, open, onToggle,
           <button
             type="button"
             onClick={onOpen}
+            className="ap-hit"
             aria-label={openLabel ?? `open ${title}`}
             title={openLabel ?? `open ${title}`}
             style={{
-              flex: 'none', width: 32, height: 32, borderRadius: 12,
+              position: 'relative', flex: 'none', width: 36, height: 36, borderRadius: 12,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
               background: t.bg, border: `2.5px solid ${INK}`, color: t.ink,
             }}
@@ -80,3 +91,5 @@ export function CollapsibleSection({ slot, tone, title, summary, open, onToggle,
     </section>
   );
 }
+
+const bar = { flex: 1, minWidth: 0, minHeight: 42, display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left' } as const;

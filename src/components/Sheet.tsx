@@ -1,7 +1,9 @@
 'use client';
 
-import { useEffect, useRef, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayout } from '@/hooks/useLayout';
 import { FONT, INK } from '@/lib/constants';
+import { hasFinePointer } from '@/lib/platform';
 import { IconButton } from './ui/primitives';
 
 interface Props {
@@ -13,101 +15,129 @@ interface Props {
   badge?: ReactNode;
   titleColor?: string;
   padding?: string;
+  /** Dialog width where sheets are dialogs. */
+  width?: number;
+  /** Starts near the top instead of centred, for content that grows, like search results. */
+  top?: boolean;
   children: ReactNode;
 }
 
 /**
- * The bottom-sheet shell shared by every modal.
+ * The shell shared by every modal: a sheet that rises from the bottom of a phone,
+ * and a dialog in the middle of anything larger, where the bottom edge is a long
+ * way from whatever was just clicked.
  *
- * Beyond the scrim and rise-in, this now handles the things that made sheets feel
- * like a dead end: an explicit close button, Escape to dismiss, focus moved into
- * the sheet and restored on exit, and bottom padding that tracks the on-screen
- * keyboard so the last field is never hidden behind it.
+ * Escape and the scrim dismiss it, focus moves in and is put back on exit, and
+ * Tab stays inside.
  */
-export function Sheet({ onClose, zIndex = 60, bg = '#fff7f2', title, badge, titleColor = '#5a2f28', padding = '16px 18px 20px', children }: Props) {
+export function Sheet({ onClose, zIndex = 60, bg = '#fff7f2', title, badge, titleColor = '#5a2f28', padding = '16px 18px 20px', width = 520, top = false, children }: Props) {
+  const { side: dialog } = useLayout();
   const cardRef = useRef<HTMLDivElement | null>(null);
-  const restoreTo = useRef<HTMLElement | null>(null);
+  // Read while first rendering: by the time an effect runs, an autofocused field has already taken over.
+  const [restoreTo] = useState(() => (typeof document === 'undefined' ? null : document.activeElement as HTMLElement | null));
 
   useEffect(() => {
-    restoreTo.current = document.activeElement as HTMLElement | null;
-    // Focus the sheet itself rather than its first field, so opening one does not
-    // immediately throw up the keyboard.
-    cardRef.current?.focus({ preventScroll: true });
+    const card = cardRef.current;
+    // With a mouse there is a keyboard, so a field that asks for focus keeps it.
+    // On touch the sheet itself takes it, so opening one does not throw up the
+    // on-screen keyboard over what was just opened.
+    if (!(hasFinePointer() && card?.contains(document.activeElement))) card?.focus({ preventScroll: true });
+    return () => { restoreTo?.focus?.({ preventScroll: true }); };
+  }, [restoreTo]);
 
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      const card = cardRef.current;
+      // Only the topmost sheet listens.
+      const all = document.querySelectorAll('[data-sheet]');
+      if (!card || all[all.length - 1] !== card) return;
       if (e.key === 'Escape') {
+        if (e.defaultPrevented) return;
         e.preventDefault();
         onClose();
         return;
       }
-      if (e.key !== 'Tab' || !cardRef.current) return;
-      const focusable = cardRef.current.querySelectorAll<HTMLElement>(
-        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-      );
+      if (e.key !== 'Tab') return;
+      const focusable = Array.from(card.querySelectorAll<HTMLElement>(
+        'button:not(:disabled), [href], input:not(:disabled), select, textarea, [tabindex]:not([tabindex="-1"])',
+      )).filter(el => el.offsetParent !== null);
       if (!focusable.length) return;
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
+      const at = document.activeElement;
+      if (e.shiftKey && (at === first || at === card)) {
         e.preventDefault();
         last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
+      } else if (!e.shiftKey && at === last) {
         e.preventDefault();
         first.focus();
       }
     };
 
     document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('keydown', onKey);
-      restoreTo.current?.focus?.({ preventScroll: true });
-    };
+    return () => document.removeEventListener('keydown', onKey);
   }, [onClose]);
 
   return (
-    <div style={{ position: 'absolute', inset: 0, zIndex, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
+    <div style={{
+      position: 'absolute', inset: 0, zIndex, display: 'flex',
+      ...(dialog
+        ? { alignItems: top ? 'flex-start' : 'center', justifyContent: 'center', padding: `calc(var(--sa-top) + ${top ? 'min(9vh, 90px)' : '16px'}) 20px calc(var(--sa-bottom) + 16px)` }
+        : { flexDirection: 'column', justifyContent: 'flex-end' }),
+    }}>
       <button
         type="button"
         onClick={onClose}
         aria-label="dismiss"
         tabIndex={-1}
+        data-still
         style={{
-          position: 'absolute', inset: 0, background: 'rgba(70,16,10,.42)',
+          position: 'absolute', inset: 0, background: 'rgba(70,16,10,.42)', cursor: 'default',
           backdropFilter: 'blur(3px)', WebkitBackdropFilter: 'blur(3px)', animation: 'apFade .18s ease',
         }}
       />
       <div
         ref={cardRef}
+        data-sheet
         role="dialog"
         aria-modal="true"
         aria-label={title}
         tabIndex={-1}
         style={{
           position: 'relative',
-          margin: '0 8px 8px',
-          // Clears the home indicator, and rises with the keyboard where the
-          // browser reports it via the virtual keyboard inset.
-          marginBottom: 'calc(var(--sa-bottom) + 8px)',
-          maxHeight: 'calc(100% - var(--sa-top) - 24px)',
+          boxSizing: 'border-box',
           overflowY: 'auto',
-          borderRadius: 34,
-          padding,
           background: bg,
           border: `4px solid ${INK}`,
-          boxShadow: '0 -10px 40px rgba(70,16,10,.35)',
-          animation: 'apRise .26s cubic-bezier(.2,.9,.3,1)',
           outline: 'none',
+          ...(dialog ? {
+            width: `min(${width}px, 100%)`,
+            maxHeight: '100%',
+            borderRadius: 30,
+            padding: '20px 22px 22px',
+            boxShadow: '8px 10px 0 rgba(70,16,10,.4)',
+            animation: 'apSettle .22s cubic-bezier(.22,1,.36,1)',
+          } : {
+            margin: '0 8px',
+            marginBottom: 'calc(var(--sa-bottom) + 8px)',
+            maxHeight: 'calc(100% - var(--sa-top) - 24px)',
+            borderRadius: 34,
+            padding,
+            boxShadow: '0 -10px 40px rgba(70,16,10,.35)',
+            animation: 'apRise .26s cubic-bezier(.2,.9,.3,1)',
+          }),
         }}
         className="ap-scroll"
       >
-        <div aria-hidden="true" style={{ width: 48, height: 6, borderRadius: 4, background: 'rgba(107,50,38,.35)', margin: '0 auto 12px' }} />
+        {!dialog && <div aria-hidden="true" style={{ width: 48, height: 6, borderRadius: 4, background: 'rgba(107,50,38,.35)', margin: '0 auto 12px' }} />}
 
         {title && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
             {badge}
-            <div style={{ flex: 1, minWidth: 0, fontFamily: FONT.display, fontWeight: 700, fontSize: 20, lineHeight: 1.15, color: titleColor }}>
+            <h2 style={{ flex: 1, minWidth: 0, margin: 0, fontFamily: FONT.display, fontWeight: 700, fontSize: 20, lineHeight: 1.15, color: titleColor, overflowWrap: 'anywhere' }}>
               {title}
-            </div>
-            <IconButton icon="close" label="close" onClick={onClose} size={38} iconSize={16} bg="#f1e2d8" />
+            </h2>
+            <IconButton icon="close" label="close" onClick={onClose} size={42} iconSize={16} bg="#f1e2d8" />
           </div>
         )}
 

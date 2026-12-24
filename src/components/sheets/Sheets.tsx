@@ -1,15 +1,19 @@
 'use client';
 
 import { useState } from 'react';
-import { CAT_KEYS, catOf, FONT, INK, REMIND_OPTIONS } from '@/lib/constants';
-import { addDays, pretty, prettyFull } from '@/lib/date';
+import { SHORTCUTS } from '@/hooks/useShortcuts';
+import { CAT_KEYS, catOf, FONT, INK, RED, REMIND_OPTIONS } from '@/lib/constants';
+import { addDays, daysBetween, daysInMonth, parseISO, pretty, prettyFull } from '@/lib/date';
+import { readQuickAdd } from '@/lib/quickAdd';
 import { canScheduleReminders } from '@/lib/platform';
-import { money } from '@/lib/logic';
+import { hrs, money } from '@/lib/logic';
 import { cancelBtnStyle, chipStyle, fieldInput, fieldInputCompact, fieldLabel, primaryBtnStyle, scopeBtnStyle } from '@/lib/style';
 import type { Draft, Goal, NoteKind, PeriodEntry, RepeatEvery, Scope } from '@/lib/types';
 import { Icon } from '../icons/Icon';
 import { SectionIcon } from '../icons/SectionIcon';
+import { ReadChips } from '../QuickAdd';
 import { Sheet } from '../Sheet';
+import { Key } from '../SideNav';
 import { DeleteButton } from '../ui/primitives';
 
 const badgeStyle = (bg: string, color: string): React.CSSProperties => ({
@@ -20,6 +24,7 @@ const badgeStyle = (bg: string, color: string): React.CSSProperties => ({
 // ---------------------------------------------------------------- task
 
 interface TaskSheetProps {
+  today: string;
   draft: Draft;
   editing: boolean;
   onClose: () => void;
@@ -31,13 +36,29 @@ interface TaskSheetProps {
 
 const REPEATS: [RepeatEvery | null, string][] = [
   [null, 'never'],
-  ['day', 'every day'],
-  ['week', 'every week'],
-  ['month', 'every month'],
+  ['day', 'daily'],
+  ['week', 'weekly'],
+  ['month', 'monthly'],
 ];
 
-export function TaskSheet({ draft, editing, onClose, onChange, onSave, onDelete }: TaskSheetProps) {
+export function TaskSheet({ today, draft, editing, onClose, onChange, onSave, onDelete }: TaskSheetProps) {
   const allDay = draft.time === null;
+  const ready = draft.title.trim().length > 0;
+  // What the title itself says about when, offered rather than applied: here every
+  // field is already on screen, so nothing should change without being asked.
+  const read = editing ? null : readQuickAdd(draft.title, today);
+  const takeWords = () => {
+    if (!read) return;
+    onChange({
+      title: read.title,
+      ...(read.date ? { date: read.date } : {}),
+      ...(read.time ? { time: read.time } : read.date ? { time: null } : {}),
+      ...(read.cat ? { cat: read.cat } : {}),
+      ...(read.repeat ? { repeat: read.repeat } : {}),
+    });
+  };
+  const until = draft.repeat?.until;
+  const shortMonths = draft.repeat?.every === 'month' && draft.date && parseISO(draft.date).getDate() > 28 && daysInMonth(draft.date) >= parseISO(draft.date).getDate();
 
   return (
     <Sheet
@@ -49,13 +70,20 @@ export function TaskSheet({ draft, editing, onClose, onChange, onSave, onDelete 
         value={draft.title}
         onChange={e => onChange({ title: e.target.value })}
         placeholder="e.g. dsa exam"
+        onKeyDown={e => { if (e.key === 'Enter' && ready && !e.nativeEvent.isComposing) onSave(); }}
         aria-label="what is it"
         autoFocus={!editing}
-        style={fieldInput}
+        style={{ ...fieldInput, marginBottom: read?.found ? 9 : 15 }}
       />
+      {read?.found && (
+        <button type="button" onClick={takeWords} style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6, minHeight: 42, marginBottom: 14, padding: '5px 12px', borderRadius: 15, border: '2.5px dashed rgba(107,50,38,.5)', fontFamily: FONT.hand, fontSize: 16, color: '#5a2f28', textAlign: 'left' }}>
+          use <ReadChips read={read} today={today} />
+        </button>
+      )}
 
       <div style={fieldLabel}>how urgent is it?</div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 15 }}>
+      {/* One line at any width: the columns are shared out by the length of the words. */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.3fr 1.75fr', gap: 7, marginBottom: 15 }}>
         {CAT_KEYS.map(k => {
           const c = catOf(k);
           const on = draft.cat === k;
@@ -66,13 +94,13 @@ export function TaskSheet({ draft, editing, onClose, onChange, onSave, onDelete 
               onClick={() => onChange({ cat: k })}
               aria-pressed={on}
               style={{
-                height: 46, padding: '0 15px', borderRadius: 16, display: 'flex', alignItems: 'center', gap: 8,
-                fontFamily: FONT.body, fontWeight: 800, fontSize: 14,
-                background: on ? c.color : c.soft, color: on ? '#fff6f0' : c.ink,
+                height: 46, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, whiteSpace: 'nowrap',
+                fontFamily: FONT.body, fontWeight: 800, fontSize: 13,
+                background: on ? c.solid : c.soft, color: on ? c.onSolid : c.ink,
                 border: `3px solid ${INK}`, boxShadow: on ? '3px 4px 0 rgba(80,26,18,.45)' : 'none',
               }}
             >
-              <span aria-hidden="true" style={{ width: 10, height: 10, borderRadius: '50%', background: on ? '#fff6f0' : c.color, boxShadow: `0 0 0 2.5px ${INK}` }} />
+              <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: on ? '#fff6f0' : c.color, boxShadow: `0 0 0 2px ${INK}` }} />
               {c.full}
             </button>
           );
@@ -80,12 +108,23 @@ export function TaskSheet({ draft, editing, onClose, onChange, onSave, onDelete 
       </div>
 
       <div style={{ display: 'flex', gap: 10, marginBottom: 14 }}>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={fieldLabel}>date</div>
-          <input type="date" value={draft.date} onChange={e => onChange({ date: e.target.value })} aria-label="date" style={fieldInputCompact} />
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
+          <div style={fieldLabel}>{draft.repeat ? 'first day' : 'date'}</div>
+          <input type="date" value={draft.date} onChange={e => onChange({ date: e.target.value })} aria-label={draft.repeat ? 'first day' : 'date'} style={fieldInputCompact} />
         </div>
-        <div style={{ width: 128, flex: 'none' }}>
-          <div style={fieldLabel}>time</div>
+        <div style={{ width: 150, flex: 'none' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+            <span style={fieldLabel}>time</span>
+            <button
+              type="button"
+              className="ap-hit"
+              onClick={() => onChange({ time: allDay ? '09:00' : null })}
+              aria-pressed={allDay}
+              style={{ ...chipStyle(allDay ? '#dcecc9' : '#fffdfa', allDay ? '#3a5a29' : '#74483d'), position: 'relative', marginBottom: 6, padding: '3px 10px', fontSize: 12.5 }}
+            >
+              {allDay && <Icon name="check" size={12} strokeWidth={3.2} />}all day
+            </button>
+          </div>
           <input
             type="time"
             value={draft.time ?? ''}
@@ -97,15 +136,6 @@ export function TaskSheet({ draft, editing, onClose, onChange, onSave, onDelete 
         </div>
       </div>
 
-      <button
-        type="button"
-        onClick={() => onChange({ time: allDay ? '09:00' : null })}
-        aria-pressed={allDay}
-        style={{ ...chipStyle(allDay ? '#dcecc9' : '#f1e2d8', allDay ? '#3a5a29' : '#7d4d41'), height: 38, padding: '0 13px', fontSize: 13, marginBottom: 14 }}
-      >
-        {allDay && <Icon name="check" size={13} strokeWidth={3} />}all day
-      </button>
-
       {canScheduleReminders() && <div style={fieldLabel}>remind me</div>}
       <div style={{ display: canScheduleReminders() ? 'flex' : 'none', flexWrap: 'wrap', gap: 7, marginBottom: 16 }}>
         {REMIND_OPTIONS.map(opt => {
@@ -116,7 +146,7 @@ export function TaskSheet({ draft, editing, onClose, onChange, onSave, onDelete 
               type="button"
               onClick={() => onChange({ remind: opt.value })}
               aria-pressed={on}
-              style={{ ...chipStyle(on ? '#ffe6b3' : '#fffdfa', on ? '#7a5312' : '#8a5f56'), height: 38, padding: '0 12px', fontSize: 13 }}
+              style={{ ...chipStyle(on ? '#ffe6b3' : '#fffdfa', on ? '#7a5312' : '#74483d'), height: 42, padding: '0 13px', fontSize: 13 }}
             >
               {opt.value !== null && <Icon name="bell" size={12} strokeWidth={2.6} />}{opt.label}
             </button>
@@ -125,7 +155,7 @@ export function TaskSheet({ draft, editing, onClose, onChange, onSave, onDelete 
       </div>
 
       <div style={fieldLabel}>does it repeat?</div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7, marginBottom: draft.repeat ? 10 : 16 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 7, marginBottom: draft.repeat ? 10 : 16 }}>
         {REPEATS.map(([every, label]) => {
           const on = (draft.repeat?.every ?? null) === every;
           return (
@@ -134,9 +164,9 @@ export function TaskSheet({ draft, editing, onClose, onChange, onSave, onDelete 
               type="button"
               onClick={() => onChange({ repeat: every ? { every, until: draft.repeat?.until ?? null } : null })}
               aria-pressed={on}
-              style={{ ...chipStyle(on ? '#dcecc9' : '#fffdfa', on ? '#3a5a29' : '#8a5f56'), height: 38, padding: '0 12px', fontSize: 13 }}
+              style={{ ...chipStyle(on ? '#dcecc9' : '#fffdfa', on ? '#3a5a29' : '#74483d'), justifyContent: 'center', height: 44, padding: 0, fontSize: 13.5 }}
             >
-              {every && <Icon name="refresh" size={12} strokeWidth={2.6} />}{label}
+              {label}
             </button>
           );
         })}
@@ -153,6 +183,8 @@ export function TaskSheet({ draft, editing, onClose, onChange, onSave, onDelete 
             aria-label="repeat until"
             style={fieldInputCompact}
           />
+          {until && until < draft.date && <Hint>that is before the first day, so it would only happen once</Hint>}
+          {shortMonths && <Hint>months without a {parseISO(draft.date).getDate()}th are skipped</Hint>}
         </div>
       )}
 
@@ -167,7 +199,7 @@ export function TaskSheet({ draft, editing, onClose, onChange, onSave, onDelete 
           width: '100%', borderRadius: 18, border: `3px solid ${INK}`, background: '#fffdfa',
           padding: '12px 14px', marginBottom: 16, resize: 'none',
           fontFamily: FONT.body, fontWeight: 700, fontSize: 15, lineHeight: 1.4,
-          color: '#4a251f', outline: 'none',
+          color: '#4a251f',
         }}
       />
 
@@ -176,10 +208,31 @@ export function TaskSheet({ draft, editing, onClose, onChange, onSave, onDelete 
           <DeleteButton label={draft.repeat ? 'delete the whole series' : 'delete this task'} onClick={onDelete} />
         ) : null}
         <button type="button" onClick={onClose} style={cancelBtnStyle}>cancel</button>
-        <button type="button" onClick={onSave} style={primaryBtnStyle('#e0503a', '#fff6f0')}>
+        <button type="button" onClick={onSave} disabled={!ready} style={{ ...primaryBtnStyle(RED, '#fff6f0'), opacity: ready ? 1 : 0.5 }}>
           {editing ? 'save' : 'add it'}
         </button>
       </div>
+    </Sheet>
+  );
+}
+
+function Hint({ children }: { children: React.ReactNode }) {
+  return <div role="note" style={{ fontFamily: FONT.hand, fontSize: 15.5, lineHeight: 1.3, color: '#8f2c20', marginTop: 7 }}>{children}</div>;
+}
+
+// ---------------------------------------------------------------- shortcuts
+
+export function ShortcutsSheet({ onClose }: { onClose: () => void }) {
+  return (
+    <Sheet onClose={onClose} title="keyboard shortcuts" width={440}>
+      <dl style={{ margin: 0 }}>
+        {SHORTCUTS.map(([keys, does]) => (
+          <div key={does} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 40, borderBottom: '2px dotted rgba(107,50,38,.25)' }}>
+            <dt style={{ flex: 1, fontFamily: FONT.body, fontWeight: 700, fontSize: 15, color: '#4a251f' }}>{does}</dt>
+            <dd style={{ margin: 0, display: 'flex', gap: 5 }}>{keys.map((k, i) => <Key key={i}>{k}</Key>)}</dd>
+          </div>
+        ))}
+      </dl>
     </Sheet>
   );
 }
@@ -213,6 +266,7 @@ export function GoalSheet({ goal, today, onClose, onSave, onDelete }: GoalSheetP
       <input
         value={name}
         onChange={e => setName(e.target.value)}
+        onKeyDown={e => { if (e.key === 'Enter' && name.trim()) onSave(name, perDay, d); }}
         placeholder="e.g. animation practice"
         aria-label="goal name"
         autoFocus={!goal}
@@ -235,7 +289,7 @@ export function GoalSheet({ goal, today, onClose, onSave, onDelete }: GoalSheetP
         <div>
           <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 16, lineHeight: 1.2, color: '#3a5a29' }}>that adds up to</div>
           <div style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 15, lineHeight: 1.4, color: '#2f4a22' }}>
-            {total} hrs · finish by {pretty(addDays(goal?.startDate || today, d - 1))}
+            {hrs(total)} · finish by {pretty(addDays(goal?.startDate || today, d - 1))}
           </div>
         </div>
       </div>
@@ -243,7 +297,7 @@ export function GoalSheet({ goal, today, onClose, onSave, onDelete }: GoalSheetP
       <div style={{ display: 'flex', gap: 10 }}>
         {goal && onDelete ? <DeleteButton label="delete this goal" onClick={onDelete} /> : null}
         <button type="button" onClick={onClose} style={cancelBtnStyle}>cancel</button>
-        <button type="button" onClick={() => onSave(name, perDay, d)} style={primaryBtnStyle('#8fae74', '#fffdfa')}>
+        <button type="button" onClick={() => onSave(name, perDay, d)} disabled={!name.trim()} style={{ ...primaryBtnStyle('#8fae74', '#1f3514'), opacity: name.trim() ? 1 : 0.5 }}>
           {goal ? 'save' : 'start it'}
         </button>
       </div>
@@ -278,20 +332,21 @@ export function HoursSheet({ goal, today, onClose, onSave }: HoursSheetProps) {
         step={0.25}
         value={value}
         onChange={e => setValue(e.target.value)}
+        onKeyDown={e => { if (e.key === 'Enter') onSave(Number(value) || 0); }}
         aria-label="hours today"
         autoFocus
         style={fieldInput}
       />
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7, marginBottom: 16 }}>
         {[0.5, 1, 1.5, 2, 3, 4].map(h => (
-          <button key={h} type="button" onClick={() => setValue(String(h))} style={{ ...chipStyle('#fffdfa', '#3a5a29'), height: 38, padding: '0 13px', fontSize: 13.5 }}>
-            {h} hrs
+          <button key={h} type="button" onClick={() => setValue(String(h))} style={{ ...chipStyle('#fffdfa', '#3a5a29'), height: 42, padding: '0 14px', fontSize: 13.5 }}>
+            {hrs(h)}
           </button>
         ))}
       </div>
       <div style={{ display: 'flex', gap: 10 }}>
         <button type="button" onClick={() => onSave(0)} style={cancelBtnStyle}>clear</button>
-        <button type="button" onClick={() => onSave(Number(value) || 0)} style={primaryBtnStyle('#8fae74', '#fffdfa')}>save</button>
+        <button type="button" onClick={() => onSave(Number(value) || 0)} style={primaryBtnStyle('#8fae74', '#1f3514')}>save</button>
       </div>
     </Sheet>
   );
@@ -300,6 +355,7 @@ export function HoursSheet({ goal, today, onClose, onSave }: HoursSheetProps) {
 // ---------------------------------------------------------------- budget
 
 interface BudgetSheetProps {
+  today: string;
   scope: Scope;
   amount: number;
   saving: number;
@@ -310,13 +366,15 @@ interface BudgetSheetProps {
 
 const SCOPES: [Scope, string][] = [['day', 'day'], ['week', 'week'], ['month', 'month']];
 
-export function BudgetSettingsSheet({ scope, amount, saving, currency, onClose, onSave }: BudgetSheetProps) {
+export function BudgetSettingsSheet({ today, scope, amount, saving, currency, onClose, onSave }: BudgetSheetProps) {
   const [sc, setSc] = useState<Scope>(scope);
   const [amt, setAmt] = useState(String(amount || ''));
   const [sav, setSav] = useState(String(saving || ''));
 
   const a = Number(amt) || 0;
-  const perDay = sc === 'day' ? a : sc === 'week' ? a / 7 : a / 30;
+  // The same sum the budget page does, so the two never disagree.
+  const month = daysInMonth(today);
+  const perDay = sc === 'day' ? a : sc === 'week' ? a / 7 : a / month;
 
   return (
     <Sheet
@@ -349,7 +407,7 @@ export function BudgetSettingsSheet({ scope, amount, saving, currency, onClose, 
         <div>
           <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 16, lineHeight: 1.2, color: '#5c4a80' }}>that works out to</div>
           <div style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 14.5, lineHeight: 1.4, color: '#2f2350' }}>
-            {money(perDay, currency)} a day · {money(perDay * 7, currency)} a week · {money(perDay * 30, currency)} a month
+            {money(perDay, currency)} a day · {money(perDay * 7, currency)} a week · {money(perDay * month, currency)} this month
           </div>
         </div>
       </div>
@@ -443,6 +501,14 @@ interface PeriodSheetProps {
 export function PeriodSheet({ period, today, onClose, onSave, onDelete }: PeriodSheetProps) {
   const [start, setStart] = useState(period?.start ?? today);
   const [end, setEnd] = useState(period?.end ?? '');
+  const wrong = !start ? 'when did it start?'
+    : start > today ? 'the start is still to come'
+    : end && end < start ? 'the end is before the start'
+    : end && end > today ? 'the end is still to come. leave it blank for now'
+    : end && daysBetween(start, end) > 20 ? 'that is over three weeks. are the dates right?'
+    : null;
+  // The last one is a question, not a mistake.
+  const ok = !wrong || wrong.endsWith('right?');
 
   return (
     <Sheet
@@ -459,18 +525,18 @@ export function PeriodSheet({ period, today, onClose, onSave, onDelete }: Period
         </div>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div style={fieldLabel}>ended</div>
-          <input type="date" value={end} min={start} onChange={e => setEnd(e.target.value)} aria-label="end date" style={fieldInputCompact} />
+          <input type="date" value={end} min={start} max={today} onChange={e => setEnd(e.target.value)} aria-label="end date" style={fieldInputCompact} />
         </div>
       </div>
 
-      <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15.5, color: '#b5597e', marginBottom: 15 }}>
-        {end ? `${prettyFull(start)} → ${prettyFull(end)}` : 'leave the end blank if it is still going'}
+      <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15.5, color: '#a34269', marginBottom: 15 }}>
+        {wrong ?? (end ? `${prettyFull(start)} → ${prettyFull(end)}` : 'leave the end blank if it is still going')}
       </div>
 
       <div style={{ display: 'flex', gap: 10 }}>
         {period && onDelete ? <DeleteButton label="delete this period" onClick={onDelete} /> : null}
         <button type="button" onClick={onClose} style={cancelBtnStyle}>cancel</button>
-        <button type="button" onClick={() => onSave(start, end || null)} style={primaryBtnStyle('#ef7a9b', '#4d112c')}>save</button>
+        <button type="button" onClick={() => onSave(start, end || null)} disabled={!ok} style={{ ...primaryBtnStyle('#ef7a9b', '#4d112c'), opacity: ok ? 1 : 0.5 }}>save</button>
       </div>
     </Sheet>
   );
@@ -483,7 +549,7 @@ function kindBtn(on: boolean): React.CSSProperties {
     padding: '11px 12px', borderRadius: 16, textAlign: 'left',
     background: on ? '#ffe6b3' : '#fffdfa',
     border: `3px solid ${INK}`,
-    color: on ? '#7a5312' : '#a8776c',
+    color: on ? '#7a5312' : '#7d5347',
     boxShadow: on ? '2px 3px 0 rgba(80,26,18,.4)' : 'none',
     fontFamily: FONT.display, fontWeight: 700,
   };

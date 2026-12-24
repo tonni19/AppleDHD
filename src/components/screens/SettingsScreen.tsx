@@ -1,17 +1,19 @@
 'use client';
 
 import { useEffect, useState, type CSSProperties } from 'react';
-import { FONT, INK } from '@/lib/constants';
+import { useLayout } from '@/hooks/useLayout';
+import { FONT, INK, RED } from '@/lib/constants';
 import { DOW_LONG } from '@/lib/date';
 import type { StreakInfo } from '@/lib/logic';
 import { allowExactReminders, exactRemindersAllowed, onAppResume } from '@/lib/native';
-import { canScheduleReminders, canVibrate } from '@/lib/platform';
+import { canScheduleReminders, canVibrate, hasFinePointer } from '@/lib/platform';
 import { storageIsEphemeral } from '@/lib/storage';
 import { chipStyle, fieldInputCompact, panel } from '@/lib/style';
 import { SECTION_KEYS, SECTION_LABEL, type PersistedData, type SectionKey, type Settings, type WeekStart } from '@/lib/types';
-import { Icon } from '../icons/Icon';
+import { Icon, type IconName } from '../icons/Icon';
+import { Key } from '../SideNav';
 import { Flame, flameStateOf } from '../streak/Flame';
-import { Dropdown, IconButton, SectionLabel, SettingRow, Switch } from '../ui/primitives';
+import { Dropdown, RowBadge, SectionLabel, SettingGroup, SettingRow, Switch } from '../ui/primitives';
 
 /** The transparency slider tops out here, matching the least-opaque a card is allowed to go. */
 const MAX_TRANSPARENCY = 60;
@@ -35,12 +37,15 @@ interface Props {
   onLoadSample: () => void;
   onResetAll: () => void;
   onStartTour: () => void;
+  onShowShortcuts: () => void;
   streak: StreakInfo;
 }
 
 const CURRENCIES = ['৳', '₹', '$', '€', '£', '¥', '₦', '₨'];
 
-export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImport, onLoadSample, onResetAll, onStartTour, streak }: Props) {
+export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImport, onLoadSample, onResetAll, onStartTour, onShowShortcuts, streak }: Props) {
+  const { side } = useLayout();
+  const full = data.tasks.length + data.goals.length + data.lists.length + data.periods.length + data.spends.length + data.budgetNotes.length > 0;
   const s = data.settings;
   // Framed as transparency, not solidity: dragging the slider up makes cards
   // MORE see-through, so the displayed number is the inverse of the stored
@@ -57,34 +62,11 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
   }, []);
   const fixExact = () => { void allowExactReminders().then(setExactOk); };
 
-  return (
+  const about = (
     <>
-      <div style={{ marginBottom: 20 }}>
-        <SettingRow
-          title="take the tour again"
-          hint="a quick walk around the app, one step at a time"
-          onClick={onStartTour}
-          trailing={<IconButton icon="info" label="take the tour again" onClick={onStartTour} bg="#ffe0c2" color="#8a3f31" size={38} iconSize={17} />}
-        />
-      </div>
-
-      <SectionLabel>streak</SectionLabel>
-      <div style={{ marginBottom: 20 }}>
-        <SettingRow
-          title="daily streak"
-          hint={data.settings.streak
-            ? `${streak.current} ${streak.current === 1 ? 'day' : 'days'} in a row · best ${streak.best}`
-            : 'hidden from home — your days are still counted'}
-          leading={<Flame size={20} state={data.settings.streak ? flameStateOf(streak.current, streak.activeToday) : 'out'} strokeWidth={4.2} />}
-          trailing={<Switch on={data.settings.streak} onChange={v => onSet({ streak: v })} label="daily streak" />}
-        />
-      </div>
-
-      <SectionLabel>sections</SectionLabel>
-      <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15.5, color: '#a8776c', marginTop: -4, marginBottom: 10 }}>
-        hide what you do not use — it disappears from home and from the tab bar.
-      </div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 20 }}>
+      <SectionLabel>what you use</SectionLabel>
+      <p style={note}>hide what you do not use. it leaves home and the menu, and nothing in it is deleted.</p>
+      <SettingGroup>
         {SECTION_KEYS.map(key => (
           <SettingRow
             key={key}
@@ -92,33 +74,59 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
             trailing={<Switch on={s.sections[key]} onChange={() => onToggleSection(key)} label={`show ${SECTION_LABEL[key]}`} />}
           />
         ))}
-      </div>
-
-      <SectionLabel>look</SectionLabel>
-      <div style={{ ...panel('#fffdfa'), marginBottom: 10 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 15, color: '#4a251f' }}>transparency</div>
-            <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 14.5, color: '#a8776c' }}>
-              higher shows more of the artwork through your cards
-            </div>
-          </div>
-          <span style={chipStyle('#f1e2d8', '#7d4d41')}>{transparencyPct}%</span>
-        </div>
-        <input
-          type="range"
-          className="ap-slider"
-          min={0}
-          max={MAX_TRANSPARENCY}
-          step={2}
-          value={transparencyPct}
-          onChange={e => onSet({ cardOpacity: 1 - Number(e.target.value) / 100 })}
-          aria-label="transparency"
-          style={{ '--pct': `${(transparencyPct / MAX_TRANSPARENCY) * 100}%` } as CSSProperties}
+        <SettingRow
+          title="daily streak"
+          hint={s.streak
+            ? `${streak.current} ${streak.current === 1 ? 'day' : 'days'} in a row · best ${streak.best}`
+            : 'your days are still counted'}
+          leading={<Flame size={20} state={s.streak ? flameStateOf(streak.current, streak.activeToday) : 'out'} strokeWidth={4.2} />}
+          trailing={<Switch on={s.streak} onChange={v => onSet({ streak: v })} label="daily streak" />}
         />
-      </div>
+      </SettingGroup>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 20 }}>
+      <SectionLabel>help</SectionLabel>
+      <SettingGroup>
+        <SettingRow
+          title="take the tour again"
+          hint="a quick walk around the app, one step at a time"
+          onClick={onStartTour}
+          trailing={<RowBadge icon="info" bg="#ffe0c2" color="#8a3f31" />}
+        />
+        {side && hasFinePointer() && (
+          <SettingRow
+            title="keyboard shortcuts"
+            hint="press ? anywhere to see them"
+            onClick={onShowShortcuts}
+            trailing={<Key>?</Key>}
+          />
+        )}
+      </SettingGroup>
+    </>
+  );
+  const rest = (
+    <>
+      <SectionLabel>look</SectionLabel>
+      <SettingGroup>
+        <div style={{ padding: '11px 13px 9px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={rowTitle}>see-through cards</div>
+              <div style={{ ...note, fontSize: 14.5, margin: 0 }}>higher lets more of the wall show through</div>
+            </div>
+            <span style={chipStyle('#f1e2d8', '#6d4136')}>{transparencyPct}%</span>
+          </div>
+          <input
+            type="range"
+            className="ap-slider"
+            min={0}
+            max={MAX_TRANSPARENCY}
+            step={2}
+            value={transparencyPct}
+            onChange={e => onSet({ cardOpacity: 1 - Number(e.target.value) / 100 })}
+            aria-label="transparency"
+            style={{ '--pct': `${(transparencyPct / MAX_TRANSPARENCY) * 100}%` } as CSSProperties}
+          />
+        </div>
         <SettingRow
           title="show artwork"
           hint="turn off for a plain painted background"
@@ -126,7 +134,7 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
         />
         <SettingRow
           title="week starts on"
-          hint="calendars and weekly totals both follow this"
+          hint="calendars and weekly totals follow this"
           trailing={
             <Dropdown
               value={s.weekStart}
@@ -136,12 +144,12 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
             />
           }
         />
-      </div>
+      </SettingGroup>
 
       <SectionLabel>upcoming</SectionLabel>
       <div style={{ ...panel('#fffdfa'), marginBottom: 20 }}>
         <div style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 15, color: '#4a251f' }}>show tasks due within</div>
-        <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 14.5, color: '#a8776c', marginBottom: 9 }}>
+        <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 14.5, color: '#7d5347', marginBottom: 9 }}>
           how far ahead the upcoming list on home looks
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
@@ -151,7 +159,7 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
               type="button"
               onClick={() => onSet({ upcomingDays: opt.value })}
               aria-pressed={s.upcomingDays === opt.value}
-              style={chipStyle(s.upcomingDays === opt.value ? '#ffe6b3' : '#f1e2d8', s.upcomingDays === opt.value ? '#7a5312' : '#7d4d41')}
+              style={{ ...chipStyle(s.upcomingDays === opt.value ? '#ffe6b3' : '#f1e2d8', s.upcomingDays === opt.value ? '#7a5312' : '#7d4d41'), height: 42, padding: '0 14px', fontSize: 13.5 }}
             >
               {opt.label}
             </button>
@@ -192,7 +200,7 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
       {(canScheduleReminders() || canVibrate()) && (
         <>
           <SectionLabel>alerts</SectionLabel>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 20 }}>
+          <SettingGroup>
             {canScheduleReminders() && (
               <SettingRow
                 title="task reminders"
@@ -205,7 +213,7 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
                 title="reminders on the dot"
                 hint="android is letting reminders run a few minutes late. tap to allow exact timing."
                 onClick={fixExact}
-                trailing={<IconButton icon="clock" label="allow exact timing" onClick={fixExact} bg="#ffe6b3" color="#7a5312" size={38} iconSize={17} />}
+                trailing={<RowBadge icon="clock" bg="#ffe6b3" color="#7a5312" />}
               />
             )}
             {canVibrate() && (
@@ -215,13 +223,17 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
                 trailing={<Switch on={s.haptics} onChange={v => onSet({ haptics: v })} label="haptics" />}
               />
             )}
-          </div>
+          </SettingGroup>
         </>
       )}
 
+    </>
+  );
+  const safety = (
+    <>
       <SectionLabel>your data</SectionLabel>
-      <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15.5, color: '#a8776c', marginTop: -4, marginBottom: 10 }}>
-        everything lives on this device only. keep a backup somewhere safe.
+      <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15.5, color: '#7d5347', marginTop: -4, marginBottom: 10 }}>
+        appledhd keeps everything on this device and sends it nowhere. keep a backup somewhere safe.
       </div>
 
       {/* Private browsing and blocked site data mean nothing survives the tab
@@ -235,47 +247,95 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
               this device is not saving anything
             </div>
             <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, lineHeight: 1.3, color: '#8f2c20' }}>
-              private browsing, or site data is blocked. everything will be gone when you close the app — back it up first.
+              private browsing, or site data is blocked. everything will be gone when you close the app, so back it up first.
             </div>
           </div>
         </div>
       )}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 20 }}>
+      <SettingGroup>
         <SettingRow
           title="back up to a file"
           hint="saves every task, goal, note and record"
           onClick={onExport}
-          trailing={<IconButton icon="download" label="back up" onClick={onExport} bg="#dcecc9" color="#3a5a29" size={38} iconSize={17} />}
+          trailing={<RowBadge icon="download" bg="#dcecc9" color="#3a5a29" />}
         />
-        <SettingRow
+        <ConfirmRow
           title="restore from a backup"
           hint="replaces what is on this device"
-          onClick={onImport}
-          trailing={<IconButton icon="upload" label="restore" onClick={onImport} bg="#e2dcf2" color="#463668" size={38} iconSize={17} />}
+          ask={full}
+          onConfirm={onImport}
+          badge={{ icon: 'upload', bg: '#e2dcf2', color: '#463668' }}
         />
-        <SettingRow
+        <ConfirmRow
           title="load sample data"
           hint="fills the app with an example week to explore"
-          onClick={onLoadSample}
-          trailing={<IconButton icon="refresh" label="load sample data" onClick={onLoadSample} bg="#ffe6b3" color="#7a5312" size={38} iconSize={17} />}
+          ask={full}
+          onConfirm={onLoadSample}
+          badge={{ icon: 'refresh', bg: '#ffe6b3', color: '#7a5312' }}
         />
-      </div>
+      </SettingGroup>
 
-      <button
-        type="button"
-        onClick={onResetAll}
-        style={{
-          display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-          width: '100%', height: 52, borderRadius: 18,
-          background: '#ffd2cb', border: `3px solid ${INK}`, boxShadow: '3px 4px 0 rgba(80,26,18,.4)',
-          fontFamily: FONT.display, fontWeight: 700, fontSize: 15, color: '#8f2c20',
-        }}
-      >
-        <Icon name="trash" size={16} strokeWidth={2.8} />erase everything
-      </button>
-      <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 14.5, color: '#a8776c', textAlign: 'center', marginTop: 10 }}>
+      <EraseButton onConfirm={onResetAll} />
+      <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 14.5, color: '#7d5347', textAlign: 'center', marginTop: 10 }}>
         appledhd · your planner, on your device
       </div>
     </>
+  );
+
+  if (!side) return <>{about}{rest}{safety}</>;
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 28, alignItems: 'start', maxWidth: 1040, margin: '0 auto' }}>
+      <div>{about}</div>
+      <div>{rest}{safety}</div>
+    </div>
+  );
+}
+
+const note: CSSProperties = { margin: '-4px 0 10px', fontFamily: FONT.hand, fontSize: 15.5, lineHeight: 1.3, color: '#7d5347' };
+const rowTitle: CSSProperties = { fontFamily: FONT.body, fontWeight: 800, fontSize: 15, lineHeight: 1.3, color: '#4a251f' };
+
+/** Asks once more before going ahead, in place: the second tap has to come within a few seconds. */
+function useSecondTap(ask: boolean, run: () => void) {
+  const [armed, setArmed] = useState(false);
+  useEffect(() => {
+    if (!armed) return;
+    const t = window.setTimeout(() => setArmed(false), 5000);
+    return () => window.clearTimeout(t);
+  }, [armed]);
+  const tap = () => {
+    if (ask && !armed) { setArmed(true); return; }
+    setArmed(false);
+    run();
+  };
+  return { armed, tap };
+}
+
+function ConfirmRow({ title, hint, ask, onConfirm, badge }: { title: string; hint: string; ask: boolean; onConfirm: () => void; badge: { icon: IconName; bg: string; color: string } }) {
+  const { armed, tap } = useSecondTap(ask, onConfirm);
+  return (
+    <SettingRow
+      title={armed ? 'tap again to go ahead' : title}
+      hint={armed ? 'it takes the place of everything you have now' : hint}
+      onClick={tap}
+      trailing={<RowBadge {...badge} />}
+    />
+  );
+}
+
+function EraseButton({ onConfirm }: { onConfirm: () => void }) {
+  const { armed, tap } = useSecondTap(true, onConfirm);
+  return (
+    <button
+      type="button"
+      onClick={tap}
+      style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
+        width: '100%', height: 52, borderRadius: 18,
+        background: armed ? RED : '#ffd2cb', border: `3px solid ${INK}`, boxShadow: '3px 4px 0 rgba(80,26,18,.4)',
+        fontFamily: FONT.display, fontWeight: 700, fontSize: 15, color: armed ? '#fff6f0' : '#8f2c20',
+      }}
+    >
+      <Icon name="trash" size={16} strokeWidth={2.8} />{armed ? 'tap again to erase it all' : 'erase everything'}
+    </button>
   );
 }

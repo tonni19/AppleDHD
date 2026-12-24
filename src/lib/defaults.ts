@@ -1,8 +1,6 @@
 import type { Budget, PersistedData, Settings } from './types';
 
 export const DEFAULT_ARTWORK = '/artwork/home_bg.png';
-/** Earlier default. Saved settings still point at it and are moved to the new one. */
-export const LEGACY_ARTWORK = '/artwork/tomato-stamp.jpg';
 
 export const DEFAULT_SETTINGS: Settings = {
   currency: '৳',
@@ -41,5 +39,6 @@ export function emptyData(): PersistedData {
       sections: { ...DEFAULT_SETTINGS.sections },
       collapsed: { ...DEFAULT_SETTINGS.collapsed },
     },
+    timer: null,
   };
 }

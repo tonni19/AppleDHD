@@ -70,7 +70,7 @@ export const hand: CSSProperties = {
   fontFamily: FONT.hand,
   fontWeight: 400,
   fontSize: 17,
-  color: '#8a5f56',
+  color: '#74483d',
 };
 
 export function dashedFooterStyle(color = '#7d5347', marginTop = 0): CSSProperties {
@@ -135,7 +135,6 @@ export const fieldInput: CSSProperties = {
   fontWeight: 800,
   fontSize: 16,
   color: '#4a251f',
-  outline: 'none',
   marginBottom: 15,
 };
 
@@ -150,7 +149,6 @@ export const fieldInputCompact: CSSProperties = {
   fontWeight: 800,
   fontSize: 16,
   color: '#4a251f',
-  outline: 'none',
 };
 
 export const fieldLabel: CSSProperties = {

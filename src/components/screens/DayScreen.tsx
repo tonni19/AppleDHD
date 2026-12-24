@@ -1,16 +1,21 @@
 'use client';
 
-import { FONT, INK } from '@/lib/constants';
-import { addDays } from '@/lib/date';
-import { money, perDayBudget, spentOn, tasksForDate, type CycleMark } from '@/lib/logic';
-import { chipStyle, dashedFooterStyle, rowShell, shadowRow } from '@/lib/style';
-import type { PersistedData } from '@/lib/types';
+import { useState } from 'react';
+import { FONT, INK, TONE } from '@/lib/constants';
+import { addDays, DOW_LONG, MONTHS, parseISO, relativeDay } from '@/lib/date';
+import { money, openFirst, perDayBudget, periodEndingOn, spentOn, tasksForDate, type CycleMark } from '@/lib/logic';
+import type { QuickAdd as Read } from '@/lib/quickAdd';
+import { cardShell, chipStyle, hexRgb, rowShell, shadowRow } from '@/lib/style';
+import type { PersistedData, Task } from '@/lib/types';
 import { Icon } from '../icons/Icon';
 import { SectionIcon } from '../icons/SectionIcon';
+import { QuickAdd } from '../QuickAdd';
 import { TaskRow } from '../TaskRow';
 import { DeleteButton, EmptyState, IconButton, SectionLabel } from '../ui/primitives';
 
 interface Props {
+  /** A card beside the calendar rather than a page of its own, so it carries its own heading. */
+  embedded?: boolean;
   data: PersistedData;
   date: string;
   today: string;
@@ -23,94 +28,129 @@ interface Props {
   onMoveTask: (id: string, dir: -1 | 1) => void;
   onChangeDate: (date: string) => void;
   onAddTask: () => void;
+  onQuickAdd: (read: Read) => void;
   onStartPeriod: () => void;
   onEndPeriod: () => void;
-  onClearPeriod: () => void;
   onDeleteSpend: (id: string) => void;
 }
 
 export function DayScreen(props: Props) {
   const { data, date, mark } = props;
-  const dayTasks = tasksForDate(data.tasks, date);
+  const dayTasks = openFirst(tasksForDate(data.tasks, date));
+  const [sorting, setSorting] = useState(false);
   const daySpends = data.spends.filter(s => s.date === date);
   const spent = spentOn(data.spends, date);
-  const perDay = perDayBudget(data.budget);
+  const perDay = perDayBudget(data.budget, date);
   const dayNotes = data.budgetNotes.filter(n => n.date === date);
   const currency = data.settings.currency;
   // This screen shows the artwork behind it, unlike the paper tab screens, so its cards follow the transparency setting too.
   const alpha = data.settings.cardOpacity;
 
+  const future = date > props.today;
   const isStart = data.periods.some(p => p.start === date);
   const isEnd = data.periods.some(p => p.end === date);
+  // Only offered where it could be true: some period has to have been running.
+  const canEnd = isEnd || (!future && !!periodEndingOn(data.periods, date));
+  const toGo = dayTasks.filter(t => !t.done).length;
+  const d = parseISO(date);
+  const near = relativeDay(date, props.today);
+  const word = /^(today|tomorrow|yesterday)$/.test(near) ? near : DOW_LONG[d.getDay()];
+  const row = (t: Task, i: number) => (
+    <TaskRow
+      key={t.id}
+      task={t}
+      alpha={alpha}
+      focused={t.id === props.focusTaskId}
+      onToggle={props.onToggleTask}
+      onEdit={props.onEditTask}
+      onDelete={sorting && !t.done ? undefined : props.onDeleteTask}
+      onMove={sorting && !t.done ? props.onMoveTask : undefined}
+      canMoveUp={i > 0}
+      canMoveDown={i < toGo - 1}
+      draggable={props.embedded}
+      compact={props.embedded}
+    />
+  );
 
-  return (
+  const step = (dir: 1 | -1) => (
+    <IconButton icon={dir === 1 ? 'chevronRight' : 'chevronLeft'} label={dir === 1 ? 'next day' : 'previous day'} onClick={() => props.onChangeDate(addDays(date, dir))} bg="#ffe0c2" color="#8a3f31" size={42} iconSize={18} />
+  );
+
+  const body = (
     <>
-      {/* Step through days without going back to the calendar first. The date
-          field doubles as a jump to anywhere, using the OS picker. */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-        <IconButton icon="chevronLeft" label="previous day" onClick={() => props.onChangeDate(addDays(date, -1))} bg="#ffe0c2" color="#8a3f31" size={42} iconSize={18} />
-        <div style={{ flex: 1, minWidth: 0, position: 'relative' }}>
+      {props.embedded ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
+          {step(-1)}
+          <div style={{ flex: 1, minWidth: 0, textAlign: 'center' }}>
+            <h2 aria-live="polite" style={{ margin: 0, fontFamily: FONT.display, fontWeight: 700, fontSize: 25, lineHeight: 1.1, color: '#5a2f28' }}>{word}</h2>
+            <div style={{ fontFamily: FONT.hand, fontSize: 16.5, lineHeight: 1.25, color: '#7d5347' }}>
+              {word === DOW_LONG[d.getDay()] ? '' : `${DOW_LONG[d.getDay()]}, `}{d.getDate()} {MONTHS[d.getMonth()]}{date.slice(0, 4) === props.today.slice(0, 4) ? '' : ` ${d.getFullYear()}`}
+            </div>
+          </div>
+          {step(1)}
+        </div>
+      ) : (
+        // Step through days without going back to the calendar first. The date
+        // field doubles as a jump to anywhere, using the OS picker.
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
+          {step(-1)}
           <input
             type="date"
             value={date}
             onChange={e => { if (e.target.value) props.onChangeDate(e.target.value); }}
             aria-label="jump to a date"
             style={{
-              width: '100%', height: 42, borderRadius: 15, border: `3px solid ${INK}`,
+              flex: 1, minWidth: 0, height: 42, borderRadius: 15, border: `3px solid ${INK}`,
               background: '#fffdfa', padding: '0 10px', textAlign: 'center',
-              fontFamily: FONT.body, fontWeight: 800, fontSize: 14, color: '#5a2f28', outline: 'none',
+              fontFamily: FONT.body, fontWeight: 800, fontSize: 14, color: '#5a2f28',
             }}
           />
+          {step(1)}
         </div>
-        <IconButton icon="chevronRight" label="next day" onClick={() => props.onChangeDate(addDays(date, 1))} bg="#ffe0c2" color="#8a3f31" size={42} iconSize={18} />
-      </div>
+      )}
 
-      {date !== props.today && (
+      {date !== props.today && !props.embedded && (
         <button
           type="button"
           onClick={() => props.onChangeDate(props.today)}
-          style={{ ...chipStyle('#ffd2cb', '#8f2c20'), height: 34, padding: '0 12px', marginBottom: 14 }}
+          style={{ ...chipStyle('#ffd2cb', '#8f2c20'), height: 42, padding: '0 14px', fontSize: 13.5, marginBottom: 14 }}
         >
           back to today
         </button>
       )}
 
-      <SectionLabel>things on this day</SectionLabel>
-      {dayTasks.length > 1 && (
-        <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, color: '#a8776c', marginTop: -4, marginBottom: 8 }}>
-          the one on top gives this day its colour in the calendar
+      <QuickAdd today={props.today} onAdd={props.onQuickAdd} onOpenForm={props.onAddTask} />
+
+      {dayTasks.length > 0 && (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 42, marginBottom: 4 }}>
+          <h3 style={{ flex: 1, margin: 0, fontFamily: FONT.display, fontWeight: 700, fontSize: 17, color: '#5a2f28' }}>{toGo ? `${toGo} to go` : 'all done'}</h3>
+          {toGo > 1 && (
+            <button type="button" onClick={() => setSorting(v => !v)} aria-pressed={sorting} className="ap-quiet" style={{ display: 'flex', alignItems: 'center', gap: 6, height: 42, padding: '0 10px', marginRight: -4, borderRadius: 14, background: sorting ? '#dcecc9' : undefined, fontFamily: FONT.display, fontWeight: 600, fontSize: 14.5, color: sorting ? '#3a5a29' : '#7a3a2e' }}>
+              <Icon name={sorting ? 'check' : 'sort'} size={15} strokeWidth={2.8} />{sorting ? 'done sorting' : 'reorder'}
+            </button>
+          )}
         </div>
       )}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginBottom: 8 }}>
-        {dayTasks.map((t, i) => (
-          <TaskRow
-            key={t.id}
-            task={t}
-            alpha={alpha}
-            focused={t.id === props.focusTaskId}
-            onToggle={props.onToggleTask}
-            onEdit={props.onEditTask}
-            onDelete={props.onDeleteTask}
-            onMove={dayTasks.length > 1 ? props.onMoveTask : undefined}
-            canMoveUp={i > 0}
-            canMoveDown={i < dayTasks.length - 1}
-          />
-        ))}
-        {dayTasks.length === 0 && <EmptyState title="nothing here yet" hint="add something to this day" />}
+      {sorting && toGo > 1 && (
+        <div style={{ fontFamily: FONT.hand, fontSize: 15.5, lineHeight: 1.25, color: '#7d5347', margin: '-4px 0 9px' }}>the one on top gives this day its colour in the calendar</div>
+      )}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 9, marginBottom: 18 }}>
+        {dayTasks.slice(0, toGo).map(row)}
+        {toGo < dayTasks.length && toGo > 0 && (
+          <h3 style={{ margin: '7px 0 0', fontFamily: FONT.display, fontWeight: 600, fontSize: 15, color: '#7d5347' }}>{dayTasks.length - toGo} done</h3>
+        )}
+        {dayTasks.slice(toGo).map(row)}
+        {dayTasks.length === 0 && <EmptyState title="nothing here yet" hint="type it above, or press + for every option" />}
       </div>
-
-      <button type="button" onClick={props.onAddTask} style={dashedFooterStyle('#8a4032', 8)}>
-        <Icon name="plus" size={17} strokeWidth={3} />add to this day
-      </button>
 
       {data.settings.sections.budget && perDay > 0 && (
         <>
-          <SectionLabel color="#6b5a8f">spending</SectionLabel>
+          <SectionLabel as="h3" color="#403060">spending</SectionLabel>
           <div style={{ borderRadius: 22, padding: 14, ...rowShell(alpha, '247,245,255'), border: `3px solid ${INK}`, boxShadow: shadowRow, marginBottom: 10 }}>
             <div style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 17, lineHeight: 1.2, color: '#403060' }}>
               {spent > 0 ? `${money(spent, currency)} spent` : 'nothing logged'}
             </div>
-            <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, lineHeight: 1.25, color: '#7a6a9c' }}>
+            <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, lineHeight: 1.25, color: '#64548a' }}>
               {spent > 0
                 ? spent > perDay
                   ? `${money(spent - perDay, currency)} over your daily pace`
@@ -146,32 +186,38 @@ export function DayScreen(props: Props) {
 
       {data.settings.sections.cycle && (
         <>
-          <SectionLabel color="#b5597e">cycle on this day</SectionLabel>
+          <SectionLabel as="h3" color="#98305a">cycle on this day</SectionLabel>
           <div style={{ display: 'flex', gap: 9, marginBottom: 10 }}>
-            <button type="button" onClick={props.onStartPeriod} aria-pressed={isStart} style={periodBtn(isStart)}>
-              <SectionIcon slot="cycle" size={14} strokeWidth={2.6} />started here
+            <button type="button" onClick={props.onStartPeriod} disabled={future} aria-pressed={isStart} style={periodBtn(isStart, future)}>
+              <SectionIcon slot="cycle" size={16} strokeWidth={2.6} />started here
             </button>
-            <button type="button" onClick={props.onEndPeriod} aria-pressed={isEnd} style={periodBtn(isEnd)}>
+            <button type="button" onClick={props.onEndPeriod} disabled={!canEnd} aria-pressed={isEnd} style={periodBtn(isEnd, !canEnd)}>
               <Icon name="check" size={14} strokeWidth={2.8} />ended here
             </button>
           </div>
-          {mark === 'logged' && (
-            <button type="button" onClick={props.onClearPeriod} style={{ ...chipStyle('#f1e2d8', '#8f2c20'), height: 38, padding: '0 13px' }}>
-              <Icon name="trash" size={13} strokeWidth={2.6} />remove this period
-            </button>
+          {(isStart || isEnd) && (
+            <div style={{ fontFamily: FONT.hand, fontSize: 15, color: '#a34269' }}>tap it again if that was not right</div>
+          )}
+          {mark === 'logged' && !isStart && !isEnd && (
+            <div style={{ fontFamily: FONT.hand, fontSize: 15, color: '#a34269' }}>a cycle day</div>
           )}
           {mark === 'predicted' && (
-            <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, color: '#b5597e' }}>
-              predicted — log it to confirm
+            <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, color: '#a34269' }}>
+              expected around now. log it when it starts
             </div>
           )}
         </>
       )}
     </>
   );
+
+  if (!props.embedded) return body;
+  return (
+    <section data-tour="today" aria-label="the day" style={{ ...cardShell(alpha, hexRgb(TONE.today.bg)), padding: '15px 15px 16px' }}>{body}</section>
+  );
 }
 
-function periodBtn(on: boolean): React.CSSProperties {
+function periodBtn(on: boolean, off: boolean): React.CSSProperties {
   return {
     flex: 1,
     height: 50,
@@ -186,6 +232,7 @@ function periodBtn(on: boolean): React.CSSProperties {
     fontFamily: FONT.display,
     fontWeight: 700,
     fontSize: 14,
-    boxShadow: '3px 4px 0 rgba(80,26,18,.4)',
+    boxShadow: off ? 'none' : '3px 4px 0 rgba(80,26,18,.4)',
+    opacity: off ? 0.5 : 1,
   };
 }

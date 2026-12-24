@@ -1,142 +1,140 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { activeScreen, activeSheets, sameLayer, screen, type Layer, type ScreenName, type SheetName, type TabName } from '@/lib/routes';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { activeScreen, activeSheets, activeTab, sameLayer, screen, withoutSheets, type Layer, type ScreenName, type SheetName, type TabName } from '@/lib/routes';
 
 export interface Nav {
-  stack: Layer[];
   screen: { name: ScreenName; param?: string };
+  /** The screen the current one was opened from, for layouts that show both. */
+  under: { name: ScreenName; param?: string };
   sheets: { name: SheetName; param?: string }[];
-  /** Which tab is highlighted — the root of the current stack. */
+  /** Which tab the current screen belongs to. */
   tab: TabName;
   canPop: boolean;
-  /** Direction of the last transition, so screens animate in the right way. */
-  dir: 'push' | 'pop' | 'tab';
   push: (layer: Layer) => void;
   pop: () => void;
-  popTo: (depth: number) => void;
+  /** Swaps the top layer, leaving nothing behind to go back to. */
   replace: (layer: Layer) => void;
   selectTab: (tab: TabName) => void;
-  closeSheets: () => void;
 }
 
 const ROOT: Layer[] = [screen('home')];
 
+interface Entry { appledhd: Layer[]; at: number }
+
+function entryOf(state: unknown): Entry | null {
+  const e = state as Partial<Entry> | null;
+  return e && Array.isArray(e.appledhd) && e.appledhd.length > 0 && typeof e.at === 'number' ? e as Entry : null;
+}
+
+/**
+ * The navigation stack, kept in the browser's own history.
+ *
+ * Every history entry carries the whole stack it stands for, so wherever the
+ * browser lands (back, forward, several steps at once, a reload) the app reads
+ * where it is instead of guessing how many layers to remove.
+ */
 export function useNav(): Nav {
   const [stack, setStack] = useState<Layer[]>(ROOT);
-  const [dir, setDir] = useState<'push' | 'pop' | 'tab'>('tab');
-  // Mirrors stack.length so the popstate listener can tell a back from a forward.
-  const depth = useRef(1);
-  const suppress = useRef(false);
+  const now = useRef<Entry>({ appledhd: ROOT, at: 0 });
+  /** Set while a requested step back is still on its way; anything asked meanwhile waits for it. */
+  const leaving = useRef(false);
+  const waiting = useRef<(() => void)[]>([]);
 
-  const sync = useCallback((next: Layer[], how: 'push' | 'pop' | 'tab') => {
-    setStack(next);
-    setDir(how);
-    depth.current = next.length;
+  const show = useCallback((entry: Entry) => {
+    now.current = entry;
+    setStack(entry.appledhd);
   }, []);
 
-  const push = useCallback((layer: Layer) => {
-    setStack(prev => {
-      const top = prev[prev.length - 1];
-      // Guard against double-taps pushing the same destination twice.
-      if (top && sameLayer(top, layer)) return prev;
-      const next = prev.concat(layer);
-      depth.current = next.length;
-      suppress.current = true;
-      try {
-        window.history.pushState({ d: next.length }, '');
-      } catch {
-        // History unavailable (some webview configurations) — navigation still works.
-      }
-      suppress.current = false;
-      return next;
-    });
-    setDir('push');
+  /** Shows a stack and records it as a new history entry, or in place of this one. */
+  const go = useCallback((next: Layer[], how: 'push' | 'replace') => {
+    const entry: Entry = { appledhd: next, at: now.current.at + (how === 'push' ? 1 : 0) };
+    try {
+      if (how === 'push') window.history.pushState(entry, '');
+      else window.history.replaceState(entry, '');
+    } catch {
+      // History unavailable (some webview configurations) — navigation still works.
+    }
+    show(entry);
+  }, [show]);
+
+  const whenSettled = useCallback((run: () => void) => {
+    if (leaving.current) waiting.current.push(run);
+    else run();
+  }, []);
+
+  const push = useCallback((layer: Layer) => whenSettled(() => {
+    const cur = now.current.appledhd;
+    // Guard against double-taps pushing the same destination twice.
+    if (sameLayer(cur[cur.length - 1], layer)) return;
+    go(cur.concat(layer), 'push');
+  }), [go, whenSettled]);
+
+  const replace = useCallback((layer: Layer) => whenSettled(() => {
+    go(now.current.appledhd.slice(0, -1).concat(layer), 'replace');
+  }), [go, whenSettled]);
+
+  const settle = useCallback(() => {
+    leaving.current = false;
+    const queue = waiting.current;
+    waiting.current = [];
+    queue.forEach(run => run());
   }, []);
 
   const pop = useCallback(() => {
-    // Let the browser/OS drive the pop so the history entry is consumed too;
-    // the popstate handler below trims the stack.
-    if (depth.current > 1) {
-      try {
-        window.history.back();
-        return;
-      } catch {
-        // fall through to a manual pop
-      }
+    const cur = now.current;
+    // A second tap before the first has landed must not close two things.
+    if (leaving.current || cur.appledhd.length < 2) return;
+    if (cur.at === 0) {
+      go(cur.appledhd.slice(0, -1), 'replace');
+      return;
     }
-    setStack(prev => (prev.length > 1 ? prev.slice(0, -1) : prev));
-    setDir('pop');
-  }, []);
+    leaving.current = true;
+    window.history.back();
+    // If the browser never answers, step back without it.
+    window.setTimeout(() => {
+      if (!leaving.current) return;
+      if (now.current === cur) go(cur.appledhd.slice(0, -1), 'replace');
+      settle();
+    }, 600);
+  }, [go, settle]);
 
-  const popTo = useCallback((target: number) => {
-    const back = depth.current - Math.max(1, target);
-    if (back > 0) {
-      try {
-        window.history.go(-back);
-        return;
-      } catch {
-        // fall through
-      }
-    }
-    sync(stack.slice(0, Math.max(1, target)), 'pop');
-  }, [stack, sync]);
-
-  const replace = useCallback((layer: Layer) => {
-    setStack(prev => prev.slice(0, -1).concat(layer));
-    setDir('push');
-  }, []);
-
-  const closeSheets = useCallback(() => {
-    let sheetCount = 0;
-    for (let i = stack.length - 1; i >= 0; i--) {
-      if (stack[i].t === 'sheet') sheetCount++;
-      else break;
-    }
-    if (sheetCount > 0) popTo(stack.length - sheetCount);
-  }, [stack, popTo]);
-
-  const selectTab = useCallback((tab: TabName) => {
-    // Tabs reset to a single-entry stack: a tab is a root, never something you
-    // go "back" into. Collapse any history so back from a tab root exits cleanly.
-    const back = depth.current - 1;
-    if (back > 0) {
-      try {
-        window.history.go(-back);
-      } catch {
-        // ignore
-      }
-    }
-    sync([screen(tab)], 'tab');
-  }, [sync]);
+  // A tab is a fresh start, never something stacked on the last one, but it is a
+  // place you went: the browser's back button returns to where you were.
+  const selectTab = useCallback((tab: TabName) => whenSettled(() => {
+    const cur = now.current.appledhd;
+    if (cur.length === 1 && sameLayer(cur[0], screen(tab))) return;
+    go([screen(tab)], 'push');
+  }), [go, whenSettled]);
 
   useEffect(() => {
-    const onPop = () => {
-      if (suppress.current) return;
-      setStack(prev => (prev.length > 1 ? prev.slice(0, -1) : prev));
-      setDir('pop');
-      depth.current = Math.max(1, depth.current - 1);
+    // After a reload the entry is still here, so you stay on the page you were
+    // on. A sheet is not reopened: what was typed in it is gone.
+    const saved = entryOf(window.history.state);
+    const start: Entry = saved ? { appledhd: withoutSheets(saved.appledhd), at: saved.at } : { appledhd: ROOT, at: 0 };
+    try { window.history.replaceState(start, ''); } catch { /* as above */ }
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- history exists only in the browser, after the first render
+    show(start);
+
+    const onPop = (e: PopStateEvent) => {
+      const entry = entryOf(e.state);
+      show(entry ?? { appledhd: ROOT, at: 0 });
+      settle();
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
-  }, []);
+  }, [show, settle]);
 
-  const current = activeScreen(stack);
-  const root = stack[0];
-  const tab = (root && root.t === 'screen' ? root.name : 'home') as TabName;
-
-  return {
-    stack,
-    screen: current,
-    sheets: activeSheets(stack),
-    tab,
-    canPop: stack.length > 1,
-    dir,
-    push,
-    pop,
-    popTo,
-    replace,
-    selectTab,
-    closeSheets,
-  };
+  return useMemo(() => {
+    const current = activeScreen(stack);
+    const screens = withoutSheets(stack);
+    return {
+      screen: current,
+      under: activeScreen(screens.slice(0, -1)),
+      sheets: activeSheets(stack),
+      tab: activeTab(stack),
+      canPop: stack.length > 1,
+      push, pop, replace, selectTab,
+    };
+  }, [stack, push, pop, replace, selectTab]);
 }

@@ -1,5 +1,7 @@
 'use client';
 
+import { useState } from 'react';
+import { useLayout } from '@/hooks/useLayout';
 import { FONT, INK } from '@/lib/constants';
 import { relativeDay } from '@/lib/date';
 import { calcTotal, elapsedInRange, money, perDayBudget, scopeRange, spentIn } from '@/lib/logic';
@@ -35,12 +37,16 @@ interface Props {
 const SCOPES: [Scope, string][] = [['day', 'today'], ['week', 'this week'], ['month', 'this month']];
 const KEYS = ['7', '8', '9', 'C', '4', '5', '6', '+', '1', '2', '3', '−', '0', '.', '00', '⌫'];
 
+const RECENT = 6;
+
 export function BudgetScreen(props: Props) {
+  const { side, mode } = useLayout();
+  const [all, setAll] = useState(false);
   const { data, today, viewScope, calc, spendLabel, noteDraft } = props;
   const { settings, budget, spends, budgetNotes } = data;
   const currency = settings.currency;
 
-  const perDay = perDayBudget(budget);
+  const perDay = perDayBudget(budget, today);
   const range = scopeRange(viewScope, today, settings.weekStart);
   const scopeBudget = perDay * range.days;
   const scopeSpent = spentIn(spends, range);
@@ -54,25 +60,28 @@ export function BudgetScreen(props: Props) {
   const paceTarget = perDay * elapsed;
   const underPace = paceTarget - scopeSpent;
 
-  const recent = spends.slice().sort((a, b) => b.date.localeCompare(a.date) || b.id.localeCompare(a.id)).slice(0, 8);
+  // Newest first; the list is stored in the order things were logged.
+  const sorted = spends.slice().reverse().sort((a, b) => b.date.localeCompare(a.date));
+  const recent = all ? sorted : sorted.slice(0, RECENT);
   const notes = budgetNotes.slice().sort((a, b) => b.date.localeCompare(a.date));
 
-  if (scopeBudget <= 0) {
-    return (
+  const setUp = scopeBudget <= 0;
+
+  const overview = setUp ? (
+    // Spending and notes work without a budget, so this asks instead of blocking the page.
+    <div style={{ marginBottom: 16 }}>
       <EmptyState
         icon={<SectionIcon slot="budget" size={44} />}
         title="no budget set"
-        hint="tell appledhd how much you plan to spend and it will track the rest."
+        hint="say how much you plan to spend and appledhd tracks the rest. you can log spending without one too."
         action={
           <button type="button" onClick={props.onOpenSettings} style={{ ...chipStyle('#b9a9e0', '#2f2350'), height: 44, padding: '0 16px', fontSize: 15 }}>
             <Icon name="plus" size={15} strokeWidth={3} />set a budget
           </button>
         }
       />
-    );
-  }
-
-  return (
+    </div>
+  ) : (
     <>
       <div style={{ display: 'flex', gap: 7, marginBottom: 13 }}>
         {SCOPES.map(([k, label]) => (
@@ -94,31 +103,40 @@ export function BudgetScreen(props: Props) {
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
           <span style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 12.5, color: '#5b4a80' }}>spent {money(scopeSpent, currency)}</span>
-          <span style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, color: '#7a6a9c' }}>of {money(scopeBudget, currency)}</span>
+          <span style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, color: '#64548a' }}>of {money(scopeBudget, currency)}</span>
         </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '11px -4px -4px', padding: '8px 10px', borderRadius: 14, background: underPace >= 0 ? '#dcecc9' : '#ffe6b3', color: underPace >= 0 ? '#2f4a22' : '#6b4710' }}>
+          <Icon name={underPace >= 0 ? 'leaf' : 'info'} size={16} strokeWidth={2.6} />
+          <span style={{ flex: 1, minWidth: 0, fontFamily: FONT.body, fontWeight: 800, fontSize: 13.5, lineHeight: 1.3 }}>
+            {money(Math.abs(underPace), currency)} {underPace >= 0 ? 'under' : 'ahead of'} your pace
+          </span>
+          {range.days > 1 && <span style={{ fontFamily: FONT.hand, fontSize: 15 }}>day {elapsed} of {range.days}</span>}
+        </div>
+        {budget.saving > 0 && <div style={{ margin: '11px 0 -3px', fontFamily: FONT.hand, fontSize: 15, color: '#64548a' }}>saving goal {money(budget.saving, currency)}</div>}
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 11, padding: '12px 13px', borderRadius: 20, background: underPace >= 0 ? '#dcecc9' : '#ffe6b3', border: `3px solid ${INK}`, marginBottom: 14 }}>
-        <span style={{ width: 32, height: 32, flex: 'none', borderRadius: '50%', background: '#fffdfa', border: `3px solid ${INK}`, display: 'flex', alignItems: 'center', justifyContent: 'center', color: underPace >= 0 ? '#3a5a29' : '#7a5312' }}>
-          <Icon name={underPace >= 0 ? 'leaf' : 'info'} size={15} strokeWidth={2.6} />
-        </span>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 16, lineHeight: 1.2, color: underPace >= 0 ? '#3a5a29' : '#7a5312' }}>
-            {elapsed} of {range.days} days in
-          </div>
-          <div style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 14, lineHeight: 1.35, color: underPace >= 0 ? '#2f4a22' : '#6b4710' }}>
-            {underPace >= 0
-              ? `${money(underPace, currency)} under your pace`
-              : `${money(-underPace, currency)} ahead of your pace`}
-            {budget.saving > 0 ? ` · saving goal ${money(budget.saving, currency)}` : ''}
-          </div>
-        </div>
-      </div>
+    </>
+  );
 
-      <SectionLabel color="#6b5a8f">what did you spend?</SectionLabel>
+  const keypad = (
+    // With a keyboard, digits typed anywhere in here go to the sum.
+    <div
+      role="group"
+      aria-label="log spending"
+      onKeyDown={e => {
+        if (e.target instanceof HTMLInputElement || e.ctrlKey || e.metaKey || e.altKey) return;
+        if (/^[0-9.+-]$/.test(e.key)) props.onPressCalc(e.key);
+        else if (e.key === 'Backspace') props.onBackspaceCalc();
+        else if (e.key === 'Delete') props.onClearCalc();
+        else return;
+        e.preventDefault();
+        e.stopPropagation();
+      }}
+    >
+      <SectionLabel color="#403060">what did you spend?</SectionLabel>
       <div style={{ padding: '12px 13px', borderRadius: 20, background: '#fffdfa', border: `3px solid ${INK}`, marginBottom: 10 }}>
-        <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, lineHeight: 1.3, color: '#7a6a9c', minHeight: 20, wordBreak: 'break-all' }}>
-          {calc ? calc.replace(/-/g, ' − ').replace(/\+/g, ' + ') : 'tap the numbers — 40+25+15'}
+        <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, lineHeight: 1.3, color: '#64548a', minHeight: 20, wordBreak: 'break-all' }}>
+          {calc ? calc.replace(/-/g, ' − ').replace(/\+/g, ' + ') : 'tap the numbers, like 40+25+15'}
         </div>
         <div style={{ fontFamily: FONT.display, fontWeight: 700, fontSize: 26, lineHeight: 1.2, color: '#403060' }}>{money(calcVal, currency)}</div>
       </div>
@@ -148,7 +166,7 @@ export function BudgetScreen(props: Props) {
         style={{
           width: '100%', height: 48, borderRadius: 18, border: `3px solid ${INK}`,
           background: '#fffdfa', padding: '0 14px', marginBottom: 10,
-          fontFamily: FONT.body, fontWeight: 700, fontSize: 15, color: '#4a251f', outline: 'none',
+          fontFamily: FONT.body, fontWeight: 700, fontSize: 15, color: '#4a251f',
         }}
       />
 
@@ -159,26 +177,31 @@ export function BudgetScreen(props: Props) {
         style={{
           width: '100%', height: 52, borderRadius: 18, background: calcVal > 0 ? '#b9a9e0' : '#ece7f6',
           border: `3px solid ${INK}`, boxShadow: '3px 4px 0 rgba(80,26,18,.45)',
-          fontFamily: FONT.display, fontWeight: 700, fontSize: 16, color: calcVal > 0 ? '#2f2350' : '#9b8fb8', marginBottom: 16,
+          fontFamily: FONT.display, fontWeight: 700, fontSize: 16, color: calcVal > 0 ? '#2f2350' : '#64548a', marginBottom: 16,
         }}
       >
         {calcVal > 0 ? `log ${money(calcVal, currency)} for today` : 'log spending'}
       </button>
 
-      <SectionLabel color="#6b5a8f">recent spending</SectionLabel>
+    </div>
+  );
+
+  const recentList = (
+    <>
+      <SectionLabel color="#403060">recent spending</SectionLabel>
       {recent.length === 0 ? (
         <EmptyState title="nothing logged yet" />
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {recent.map(sp => {
-            const ratio = perDay > 0 ? sp.amount / perDay : 1;
+            const ratio = perDay > 0 ? sp.amount / perDay : 0;
             const col = ratio <= 0.7 ? '#6ea45f' : ratio <= 1 ? '#e8b13a' : '#e0503a';
             return (
               <div key={sp.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 18, background: '#fffdfa', border: `3px solid ${INK}`, boxShadow: shadowInner }}>
                 <span aria-hidden="true" style={{ width: 12, height: 12, flex: 'none', borderRadius: '50%', background: col, boxShadow: `0 0 0 2.5px ${INK}` }} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 14.5, color: '#4a3a26' }}>{money(sp.amount, currency)}</div>
-                  <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 14, color: '#a8776c' }}>
+                  <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 14, color: '#7d5347' }}>
                     {relativeDay(sp.date, today)}{sp.label ? ` · ${sp.label}` : ''}
                   </div>
                 </div>
@@ -188,8 +211,19 @@ export function BudgetScreen(props: Props) {
           })}
         </div>
       )}
+      {sorted.length > RECENT && (
+        <button type="button" onClick={() => setAll(v => !v)} style={{ ...chipStyle('#e2dcf2', '#463668'), height: 42, padding: '0 14px', fontSize: 13.5, marginTop: 10 }}>
+          {all ? 'show fewer' : `show all ${sorted.length}`}
+        </button>
+      )}
+      <div style={{ height: 14 }} />
 
-      <SectionLabel color="#6b5a8f">notes · to buy, bought, remember</SectionLabel>
+    </>
+  );
+
+  const noteList = (
+    <>
+      <SectionLabel color="#403060">notes · to buy, bought, remember</SectionLabel>
       <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
         <input
           value={noteDraft}
@@ -197,27 +231,28 @@ export function BudgetScreen(props: Props) {
           onKeyDown={e => { if (e.key === 'Enter') props.onAddNote(); }}
           placeholder="e.g. bought bazar"
           aria-label="new budget note"
-          style={{ flex: 1, minWidth: 0, height: 50, borderRadius: 18, border: `3px solid ${INK}`, background: '#fffdfa', padding: '0 14px', fontFamily: FONT.body, fontWeight: 700, fontSize: 15, color: '#4a251f', outline: 'none' }}
+          style={{ flex: 1, minWidth: 0, height: 50, borderRadius: 18, border: `3px solid ${INK}`, background: '#fffdfa', padding: '0 14px', fontFamily: FONT.body, fontWeight: 700, fontSize: 15, color: '#4a251f' }}
         />
         <IconButton icon="plus" label="add note" onClick={props.onAddNote} size={50} iconSize={20} bg="#b9a9e0" color="#2f2350" radius={18} />
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 14 }}>
         {notes.map(n => (
-          <div key={n.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 18, background: n.done ? '#f1edfa' : '#fffdfa', border: `3px solid ${INK}`, boxShadow: shadowInner, opacity: n.done ? 0.75 : 1 }}>
+          <div key={n.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 18, background: n.done ? '#f1edfa' : '#fffdfa', border: `3px solid ${INK}`, boxShadow: shadowInner }}>
             <button
               type="button"
               onClick={() => props.onToggleNote(n.id)}
               role="checkbox"
               aria-checked={n.done}
               aria-label={`mark ${n.text} as ${n.done ? 'not done' : 'done'}`}
-              style={{ width: 30, height: 30, flex: 'none', borderRadius: 10, border: `3px solid ${INK}`, background: n.done ? '#b9a9e0' : '#fffdfa', color: '#2f2350', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              className="ap-hit"
+              style={{ position: 'relative', width: 30, height: 30, flex: 'none', borderRadius: 10, border: `3px solid ${INK}`, background: n.done ? '#b9a9e0' : '#fffdfa', color: '#2f2350', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
             >
               {n.done && <Icon name="check" size={14} strokeWidth={3.2} />}
             </button>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div data-selectable style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 14.5, lineHeight: 1.3, color: '#4a3a26', overflowWrap: 'anywhere', textDecoration: n.done ? 'line-through' : 'none' }}>{n.text}</div>
-              <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 14, color: '#a8776c' }}>{n.date ? relativeDay(n.date, today) : ''}</div>
+              <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 14, color: '#7d5347' }}>{n.date ? relativeDay(n.date, today) : ''}</div>
             </div>
             <DeleteButton label={`delete note ${n.text}`} onClick={() => props.onDeleteNote(n.id)} />
           </div>
@@ -229,19 +264,43 @@ export function BudgetScreen(props: Props) {
         <button
           type="button"
           onClick={props.onClearDoneNotes}
-          style={{ ...chipStyle('#f1e2d8', '#7d4d41'), height: 38, padding: '0 13px', marginBottom: 14 }}
+          style={{ ...chipStyle('#f1e2d8', '#7d4d41'), height: 42, padding: '0 14px', fontSize: 13.5, marginBottom: 14 }}
         >
           <Icon name="trash" size={13} strokeWidth={2.6} />clear the {notes.filter(n => n.done).length} finished
         </button>
       )}
 
+    </>
+  );
+
+  const footer = (
+    <>
       <button type="button" onClick={props.onOpenSettings} style={dashedFooterStyle('#5c4a80')}>
         <Icon name="pencil" size={16} strokeWidth={2.8} />budget &amp; saving goal
       </button>
-      <button type="button" onClick={props.onReset} style={{ ...dashedFooterStyle('#8f2c20', 10), borderColor: 'rgba(143,44,32,.45)' }}>
+      {scopeSpent > 0 && <button type="button" onClick={props.onReset} style={{ ...dashedFooterStyle('#8f2c20', 10), borderColor: 'rgba(143,44,32,.45)' }}>
         <Icon name="refresh" size={16} strokeWidth={2.8} />
         clear {viewScope === 'day' ? "today's" : viewScope === 'week' ? "this week's" : "this month's"} spending
-      </button>
+      </button>}
     </>
   );
+
+  if (!side) return <>{overview}{keypad}{recentList}{noteList}{footer}</>;
+  if (mode === 'tablet' || mode === 'landscape' || mode === 'tabletWide') {
+    return (
+      <div style={{ ...cols, gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)' }}>
+        <div>{overview}{keypad}</div>
+        <div>{recentList}{noteList}{footer}</div>
+      </div>
+    );
+  }
+  return (
+    <div style={{ ...cols, gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr) minmax(0,1fr)' }}>
+      <div>{overview}{footer}</div>
+      <div>{keypad}</div>
+      <div>{recentList}{noteList}</div>
+    </div>
+  );
 }
+
+const cols = { display: 'grid', gap: 26, alignItems: 'start', maxWidth: 1320, margin: '0 auto' } as const;

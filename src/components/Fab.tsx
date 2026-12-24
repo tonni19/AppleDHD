@@ -1,10 +1,10 @@
 'use client';
 
-import { INK } from '@/lib/constants';
+import { INK, RED } from '@/lib/constants';
 import { Icon } from './icons/Icon';
 import { SectionIcon } from './icons/SectionIcon';
 
-/** The add button: the drawn apple, at the end of the tab row. */
+/** The add button: the drawn apple, at the end of the bar. */
 export function Fab({ onClick, label = 'add a task' }: { onClick: () => void; label?: string }) {
   return (
     <button
@@ -15,10 +15,12 @@ export function Fab({ onClick, label = 'add a task' }: { onClick: () => void; la
       data-tour="add"
       style={{
         position: 'relative',
-        // Larger than a tab — it is the one thing on this row that makes something.
-        flex: '0 1 74px',
-        minWidth: 0,
-        aspectRatio: '1 / 1',
+        flex: 'none',
+        width: 72,
+        height: 72,
+        // Stands proud of the bar: the one thing down here that is not a place.
+        marginTop: -20,
+        marginLeft: 3,
         padding: 0,
         background: 'transparent',
         border: 'none',
@@ -28,13 +30,13 @@ export function Fab({ onClick, label = 'add a task' }: { onClick: () => void; la
       }}
     >
       {/* A drop shadow follows the apple's outline, matching the sticker shadows elsewhere. */}
-      <SectionIcon slot="brand" size={74} style={{ width: '100%', height: '100%', filter: 'drop-shadow(3px 4px 0 rgba(80,26,18,.45))' }} />
+      <SectionIcon slot="brand" size={72} style={{ width: '100%', height: '100%', filter: 'drop-shadow(3px 4px 0 rgba(80,26,18,.45))' }} />
       {/* A + badge on the corner says what the apple does, without covering its face. */}
       <span
         aria-hidden="true"
         style={{
           position: 'absolute', right: -3, bottom: -1, width: 28, height: 28,
-          borderRadius: '50%', background: '#e0503a', border: `3px solid ${INK}`,
+          borderRadius: '50%', background: RED, border: `3px solid ${INK}`,
           boxShadow: '2px 3px 0 rgba(80,26,18,.45)', color: '#fff6f0',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}

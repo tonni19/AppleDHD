@@ -1,6 +1,5 @@
 import { addDays, todayISO } from './date';
-import { DEFAULT_SETTINGS } from './defaults';
-import type { PersistedData } from './types';
+import type { PersistedData, Settings } from './types';
 import { uid } from './uid';
 
 /**
@@ -10,7 +9,7 @@ import { uid } from './uid';
  * to someone else's exams, art commissions, logged period and budget. It now has
  * to be asked for.
  */
-export function sampleData(): PersistedData {
+export function sampleData(settings: Settings): PersistedData {
   const today = todayISO();
   const now = Date.now();
 
@@ -80,12 +79,9 @@ export function sampleData(): PersistedData {
     // Six days running, ending yesterday — the streak is alive and waiting for today.
     activeDays: [-6, -5, -4, -3, -2, -1].map(n => addDays(today, n)).concat([-12, -11, -10].map(n => addDays(today, n))),
 
-    settings: {
-      ...DEFAULT_SETTINGS,
-      sections: { ...DEFAULT_SETTINGS.sections },
-      collapsed: { ...DEFAULT_SETTINGS.collapsed },
-      guideSeen: true,
-    },
+    // The planner's own preferences stay: loading an example must not change how the app looks.
+    settings: { ...settings, pinnedNote: null, guideSeen: true },
+    timer: null,
   };
 }
 

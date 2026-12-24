@@ -1,19 +1,25 @@
 export const INK = '#6b3226';
 
+/** The artwork's own wall colour, sampled from the drawing, so anything it does not cover blends in. */
+export const WALL = '#f9ab8a';
+
 export type CatKey = 'mild' | 'important' | 'vimp';
 
 export interface CatInfo {
   color: string;
   soft: string;
   ink: string;
+  /** The full-strength colour and the ink that reads on it, for when it is the chosen one. */
+  solid: string;
+  onSolid: string;
   label: string;
   full: string;
 }
 
 export const CATS: Record<CatKey, CatInfo> = {
-  mild: { color: '#6ea45f', soft: '#dcecc9', ink: '#3a5a29', label: 'mild', full: 'mild' },
-  important: { color: '#e8b13a', soft: '#ffe6b3', ink: '#7a5312', label: 'important', full: 'important' },
-  vimp: { color: '#e0503a', soft: '#ffd2cb', ink: '#8f2c20', label: 'very imp', full: 'very important' },
+  mild: { color: '#6ea45f', soft: '#dcecc9', ink: '#3a5a29', solid: '#8bbf7c', onSolid: '#1f3514', label: 'mild', full: 'mild' },
+  important: { color: '#e8b13a', soft: '#ffe6b3', ink: '#7a5312', solid: '#e8b13a', onSolid: '#432c05', label: 'important', full: 'important' },
+  vimp: { color: '#e0503a', soft: '#ffd2cb', ink: '#8f2c20', solid: '#c93d2b', onSolid: '#fff6f0', label: 'very imp', full: 'very important' },
 };
 
 export const CAT_KEYS: CatKey[] = ['mild', 'important', 'vimp'];
@@ -39,6 +45,12 @@ export const TONE = {
 export type ToneKey = keyof typeof TONE;
 
 export const PIN = ['#e8b13a', '#f4aec0', '#8fae74', '#b9a9e0'];
+
+/** The app's red, one step deeper, for anything with words on it: the plain red is too light for white text. */
+export const RED = '#c93d2b';
+
+/** Finished things: the colour drains out instead of the whole row fading, so they can still be read. */
+export const DONE = { bg: '#f1e8df', ink: '#6b4a3f' };
 
 /** Sticky note colours, paired with an ink that stays readable on them. */
 export const STICKY_TINT = ['#ffe9a8', '#ffc9d6', '#d3e9be', '#dcd4f2', '#ffd9bd', '#c9e6ea'];

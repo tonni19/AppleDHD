@@ -21,6 +21,13 @@ export function parseISO(s: string): Date {
   return new Date(p[0], p[1] - 1, p[2]);
 }
 
+const ISO = /^\d{4}-\d{2}-\d{2}$/;
+
+/** A real calendar date: `2026-02-31` has the right shape but does not exist. */
+export function isISO(v: unknown): v is string {
+  return typeof v === 'string' && ISO.test(v) && iso(parseISO(v)) === v;
+}
+
 export function addDays(s: string, n: number): string {
   const d = parseISO(s);
   d.setDate(d.getDate() + n);
@@ -106,6 +113,21 @@ export function atTime(date: string, time: string | null): number {
     d.setHours(h, mi, 0, 0);
   }
   return d.getTime();
+}
+
+export function daysInMonth(s: string): number {
+  const d = parseISO(s);
+  return new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+}
+
+/**
+ * Countdown for something on a date. An all-day item has no hour to count down
+ * to, so it counts in days; counting to midnight called tomorrow "9 hrs left".
+ */
+export function dueIn(date: string, time: string | null, nowMs: number, today: string): string {
+  if (time) return countdown(atTime(date, time), nowMs);
+  const days = daysBetween(today, date);
+  return days <= 0 ? 'today' : days + (days === 1 ? ' day left' : ' days left');
 }
 
 /** Coarse countdown text for a future timestamp. */

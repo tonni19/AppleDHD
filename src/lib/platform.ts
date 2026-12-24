@@ -38,6 +38,12 @@ export function isTouch(): boolean {
   return window.matchMedia('(hover: none) and (pointer: coarse)').matches;
 }
 
+/** A mouse or trackpad, which on every device that has one comes with a keyboard. */
+export function hasFinePointer(): boolean {
+  if (typeof window === 'undefined' || !window.matchMedia) return false;
+  return window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+}
+
 /**
  * Firing a notification at a set time, with the app closed, needs the operating
  * system. The web alternatives do not qualify: the Notifications API only runs
@@ -55,4 +61,3 @@ export function canVibrate(): boolean {
   if (typeof navigator === 'undefined') return false;
   return typeof navigator.vibrate === 'function' && isTouch();
 }
-

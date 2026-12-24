@@ -1,0 +1,160 @@
+'use client';
+
+import type { ReactNode } from 'react';
+import { useLayout } from '@/hooks/useLayout';
+import { FONT, INK, RED } from '@/lib/constants';
+import type { StreakInfo } from '@/lib/logic';
+import { TAB_LABEL, type TabName } from '@/lib/routes';
+import { Scene } from './ArtworkLayer';
+import { Icon } from './icons/Icon';
+import { SectionIcon, type ArtSlot } from './icons/SectionIcon';
+import { StreakBadge } from './streak/StreakBadge';
+import { TAB_ART } from './TabBar';
+
+interface Props {
+  tabs: TabName[];
+  active: TabName | 'settings' | 'search';
+  streak: StreakInfo | null;
+  artwork: boolean;
+  /** The running goal timer, when there is one. */
+  timer: ReactNode;
+  onSelect: (tab: TabName) => void;
+  onAdd: () => void;
+  onSearch: () => void;
+  onSettings: () => void;
+}
+
+/**
+ * Navigation for anything wider than a phone.
+ *
+ * A rail of labelled drawings on tablets, a sidebar with room for words on
+ * desktops. On a desktop the café from the phone's backdrop sits at the foot of
+ * it, whole, where no card ever covers it.
+ */
+export function SideNav({ tabs, active, streak, artwork, timer, onSelect, onAdd, onSearch, onSettings }: Props) {
+  const { labels, mode } = useLayout();
+  const slim = mode === 'landscape';
+
+  const item = (key: string, slot: ArtSlot, label: string, onClick: () => void, hint?: string, tour?: string) => {
+    const on = active === key;
+    return (
+      <button
+        key={key}
+        type="button"
+        onClick={onClick}
+        aria-current={on ? 'page' : undefined}
+        aria-label={label}
+        title={labels ? undefined : label}
+        data-tour={tour}
+        className="ap-side-item"
+        data-on={on || undefined}
+        style={labels ? {
+          display: 'flex', alignItems: 'center', gap: 11, width: '100%', height: 50, padding: '0 12px', borderRadius: 17,
+          fontFamily: FONT.display, fontWeight: 600, fontSize: 16, color: '#5a2f28', textAlign: 'left',
+        } : {
+          display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2,
+          width: slim ? 48 : 72, height: slim ? 44 : 64, flex: 'none', borderRadius: slim ? 15 : 20,
+          fontFamily: FONT.display, fontWeight: 600, fontSize: 12.5, lineHeight: 1.1, color: '#5a2f28',
+        }}
+      >
+        <SectionIcon slot={slot} size={slim ? 28 : 32} strokeWidth={2.6} />
+        {!slim && <span style={labels ? { flex: 1 } : undefined}>{label}</span>}
+        {labels && hint && <Key>{hint}</Key>}
+      </button>
+    );
+  };
+
+  return (
+    <nav
+      aria-label="sections"
+      className="ap-scroll"
+      style={{
+        position: 'relative',
+        flex: 'none',
+        boxSizing: 'border-box',
+        width: labels ? 256 : slim ? 'calc(68px + var(--sa-left))' : 'calc(96px + var(--sa-left))',
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: labels ? 'stretch' : 'center',
+        gap: labels ? 5 : slim ? 3 : 6,
+        overflowY: 'auto',
+        overflowX: 'hidden',
+        padding: labels
+          ? 'calc(var(--sa-top) + 20px) 18px 0 22px'
+          : `calc(var(--sa-top) + ${slim ? 8 : 16}px) 8px calc(var(--sa-bottom) + ${slim ? 8 : 16}px) calc(var(--sa-left) + 10px)`,
+      }}
+    >
+      {labels ? (
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14, minHeight: 56 }}>
+          <span style={{ fontFamily: FONT.display, fontWeight: 700, fontSize: 25, lineHeight: 1, color: '#5a2f28', flex: 1 }}>appledhd</span>
+          {streak && <span data-tour="streak" style={{ display: 'contents' }}><StreakBadge info={streak} /></span>}
+        </div>
+      ) : null}
+
+      <AddButton onClick={onAdd} labels={labels} slim={slim} />
+
+      <div data-tour="tabs" style={{ display: 'flex', flexDirection: 'column', gap: 'inherit', alignItems: 'inherit' }}>
+        {tabs.map((t, i) => item(t, TAB_ART[t], TAB_LABEL[t], () => onSelect(t), String(i + 1)))}
+      </div>
+
+      <div aria-hidden="true" style={{ flex: 'none', alignSelf: 'stretch', margin: labels ? '8px 6px' : '4px 10px', borderTop: '3px dotted rgba(107,50,38,.45)' }} />
+
+      {item('search', 'search', 'search', onSearch, '/')}
+      {item('settings', 'settings', 'settings', onSettings, undefined, 'settings')}
+
+      {timer && <div style={{ flex: 'none', marginTop: 8 }}>{timer}</div>}
+
+      {labels && artwork && (
+        // Edge to edge: the drawing's wall is the app's wall, so it needs no frame.
+        <Scene className="ap-side-scene" style={{ flex: 'none', margin: 'auto -18px 0 -22px' }} />
+      )}
+    </nav>
+  );
+}
+
+function AddButton({ onClick, labels, slim }: { onClick: () => void; labels: boolean; slim: boolean }) {
+  const apple = labels ? 46 : slim ? 46 : 68;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label="add a task"
+      title={labels ? undefined : 'add a task'}
+      data-tour="add"
+      style={{
+        flex: 'none', display: 'flex', alignItems: 'center', gap: 10, marginBottom: labels ? 14 : slim ? 4 : 10,
+        ...(labels ? {
+          height: 62, padding: '0 14px 0 9px', borderRadius: 22, background: RED, border: `3px solid ${INK}`, boxShadow: '4px 5px 0 rgba(80,26,18,.5)',
+          fontFamily: FONT.display, fontWeight: 700, fontSize: 17, color: '#fff6f0', textAlign: 'left',
+        } : {}),
+      }}
+    >
+      <span style={{ position: 'relative', flex: 'none', width: apple, height: apple }}>
+        <SectionIcon slot="brand" size={apple} style={{ filter: `drop-shadow(${labels ? '2px 2px' : '3px 4px'} 0 rgba(80,26,18,.45))` }} />
+        {!labels && (
+          <span aria-hidden="true" style={{ position: 'absolute', right: -4, bottom: -2, width: slim ? 20 : 26, height: slim ? 20 : 26, borderRadius: '50%', background: '#e0503a', border: `${slim ? 2.5 : 3}px solid ${INK}`, color: '#fff6f0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name="plus" size={slim ? 11 : 14} strokeWidth={3.4} />
+          </span>
+        )}
+      </span>
+      {labels && <><span style={{ flex: 1, whiteSpace: 'nowrap' }}>add a task</span><Key onDark>N</Key></>}
+    </button>
+  );
+}
+
+/** A small key cap, for the shortcuts a keyboard can use. Hidden where there is no mouse, so likely no keyboard. */
+export function Key({ children, onDark = false }: { children: ReactNode; onDark?: boolean }) {
+  return (
+    <kbd
+      className="ap-key"
+      style={{
+        minWidth: 24, height: 24, padding: '0 6px', boxSizing: 'border-box', borderRadius: 8, alignItems: 'center', justifyContent: 'center',
+        border: `2px solid ${onDark ? 'rgba(255,246,240,.75)' : 'rgba(107,50,38,.5)'}`, color: onDark ? '#fff6f0' : '#5a2f28',
+        fontFamily: FONT.body, fontWeight: 800, fontSize: 12.5, lineHeight: 1,
+      }}
+    >
+      {children}
+    </kbd>
+  );
+}

@@ -1,4 +1,5 @@
-import { compareTasks, round1 } from './logic';
+import { addDays, daysBetween, iso } from './date';
+import { cycleInfo, occursOn, openFirst, periodEndingOn, periodOn, round2, tasksForDate } from './logic';
 /*
  * A note on purity.
  *
@@ -20,12 +21,15 @@ type D = PersistedData;
 
 // ---------------------------------------------------------------- tasks
 
+/** A repeat that stops before it starts would never happen at all, so it runs at least once. */
+function sensibleRepeat(repeat: Draft['repeat'], start: string): Draft['repeat'] {
+  return repeat && repeat.until && repeat.until < start ? { ...repeat, until: start } : repeat;
+}
+
 export function addTask(d: D, id: string, draft: Draft, fallbackDate: string): D {
   const title = draft.title.trim();
   if (!title) return d;
   const date = draft.date || fallbackDate;
-  // Land at the end of whatever order the day already has.
-  const last = d.tasks.filter(t => t.date === date).reduce((n, t) => Math.max(n, t.order), 0);
   const task: Task = {
     id,
     title,
@@ -35,37 +39,42 @@ export function addTask(d: D, id: string, draft: Draft, fallbackDate: string): D
     done: false,
     note: draft.note.trim() || undefined,
     remind: draft.remind,
-    repeat: draft.repeat,
+    repeat: sensibleRepeat(draft.repeat, date),
     doneDates: [],
     skipDates: [],
-    order: last + 1,
+    // Unplaced: it finds its spot by time, or goes last on a day arranged by hand.
+    order: 0,
     createdAt: Date.now(),
   };
   return { ...d, tasks: d.tasks.concat(task) };
 }
 
 /**
- * Moves a task up or down within its day.
+ * Moves a task up or down within one day.
  *
- * Every task on the day is renumbered from its current displayed order, so a
- * day that has never been rearranged (all orders at 0) gets a stable sequence
- * on the first move rather than collapsing back to the time sort.
+ * Finished tasks are listed after the open ones, so a move only ever trades
+ * places with a neighbour that is on screen next to it.
+ *
+ * Everything on that day is numbered from its current displayed order, repeating
+ * tasks included. A repeating task keeps its place per date, so arranging this
+ * Tuesday does not rearrange every other one.
  */
-export function moveTask(d: D, id: string, dir: -1 | 1): D {
-  const task = d.tasks.find(t => t.id === id);
-  if (!task) return d;
-
-  const day = d.tasks.filter(t => t.date === task.date).sort(compareTasks);
+export function moveTask(d: D, id: string, dir: -1 | 1, date: string): D {
+  const day = openFirst(tasksForDate(d.tasks, date));
   const from = day.findIndex(t => t.id === id);
   const to = from + dir;
-  if (from < 0 || to < 0 || to >= day.length) return d;
+  if (from < 0 || to < 0 || to >= day.length || day[to].done !== day[from].done) return d;
 
   day.splice(to, 0, day.splice(from, 1)[0]);
-  const position = new Map(day.map((t, i) => [t.id, i]));
+  const position = new Map(day.map((t, i) => [t.id, i + 1]));
 
   return {
     ...d,
-    tasks: d.tasks.map(t => (position.has(t.id) ? { ...t, order: position.get(t.id) as number } : t)),
+    tasks: d.tasks.map(t => {
+      const order = position.get(t.id);
+      if (order === undefined) return t;
+      return t.repeat ? { ...t, dayOrder: { ...t.dayOrder, [date]: order } } : { ...t, order };
+    }),
   };
 }
 
@@ -74,20 +83,52 @@ export function updateTask(d: D, id: string, draft: Draft): D {
   if (!title) return d;
   return {
     ...d,
-    tasks: d.tasks.map(t => (t.id !== id ? t : {
-      ...t,
-      title,
-      cat: draft.cat,
-      date: draft.date,
-      time: draft.time,
-      note: draft.note.trim() || undefined,
-      remind: draft.remind,
-      repeat: draft.repeat,
-      // Turning a repeat off leaves per-occurrence state meaningless.
-      doneDates: draft.repeat ? t.doneDates : [],
-      skipDates: draft.repeat ? t.skipDates : [],
-    })),
+    tasks: d.tasks.map(t => {
+      if (t.id !== id) return t;
+      // A cleared date field means "leave it where it was", never "nowhere".
+      const date = draft.date || t.date;
+      return {
+        ...t,
+        title,
+        cat: draft.cat,
+        date,
+        time: draft.time,
+        note: draft.note.trim() || undefined,
+        remind: draft.remind,
+        repeat: sensibleRepeat(draft.repeat, date),
+        // A tick survives the switch between once and repeating, in the form each one uses.
+        done: draft.repeat ? false : t.repeat ? t.doneDates.includes(date) : t.done,
+        doneDates: !draft.repeat ? [] : !t.repeat && t.done ? [date] : t.doneDates,
+        skipDates: draft.repeat ? t.skipDates : [],
+        // Its place was among the old day's tasks.
+        order: date === t.date ? t.order : 0,
+      };
+    }),
   };
+}
+
+/**
+ * Puts a task on another day. One occurrence of a repeating task moves alone: it
+ * is taken out of the series and becomes a task of its own.
+ */
+export function moveTaskToDay(d: D, id: string, from: string, to: string, newId: string): D {
+  const task = d.tasks.find(t => t.id === id);
+  if (!task || from === to) return d;
+  if (!task.repeat) {
+    return { ...d, tasks: d.tasks.map(t => (t.id === id ? { ...t, date: to, order: 0 } : t)) };
+  }
+  const skipped = skipOccurrence(d, id, from);
+  if (occursOn(task, to)) return skipped;
+  const { dayOrder: _dayOrder, ...rest } = task;
+  void _dayOrder;
+  const single: Task = { ...rest, id: newId, date: to, repeat: null, done: task.doneDates.includes(from), doneDates: [], skipDates: [], order: 0 };
+  return { ...skipped, tasks: skipped.tasks.concat(single) };
+}
+
+/** Brings tasks whose day has passed to a new day, all at once. */
+export function bringTasksTo(d: D, ids: string[], date: string): D {
+  const set = new Set(ids);
+  return { ...d, tasks: d.tasks.map(t => (set.has(t.id) && !t.repeat ? { ...t, date, order: 0 } : t)) };
 }
 
 export function deleteTask(d: D, id: string): D {
@@ -151,7 +192,7 @@ export function updateGoal(d: D, id: string, patch: Partial<Pick<Goal, 'name' | 
 }
 
 export function deleteGoal(d: D, id: string): D {
-  return { ...d, goals: d.goals.filter(g => g.id !== id) };
+  return { ...d, goals: d.goals.filter(g => g.id !== id), timer: d.timer?.goalId === id ? null : d.timer };
 }
 
 export function archiveGoal(d: D, id: string, archived: boolean): D {
@@ -165,7 +206,7 @@ export function setGoalHours(d: D, id: string, date: string, hours: number): D {
     goals: d.goals.map(g => {
       if (g.id !== id) return g;
       const log = { ...g.log };
-      const v = round1(Math.max(0, Math.min(24, hours)));
+      const v = round2(Math.max(0, Math.min(24, hours)));
       if (v <= 0) delete log[date];
       else log[date] = v;
       return { ...g, log };
@@ -180,44 +221,87 @@ export function addGoalHours(d: D, id: string, date: string, delta: number): D {
   return setGoalHours(d, id, date, (goal.log[date] ?? 0) + delta);
 }
 
-// ---------------------------------------------------------------- cycle
-
-/** Starts a new period, closing any still-open one the day before. */
-export function startPeriod(d: D, id: string, date: string): D {
-  const periods = d.periods
-    .filter(p => p.start !== date)
-    .map(p => (p.end === null && p.start < date ? { ...p, end: date } : p));
-  const entry: PeriodEntry = { id, start: date, end: null };
-  return { ...d, periods: periods.concat(entry).sort((a, b) => a.start.localeCompare(b.start)) };
+/** Starts timing a goal. Whatever was already being timed is logged first. */
+export function startTimer(d: D, goalId: string, nowMs: number): D {
+  const settled = stopTimer(d, nowMs);
+  return { ...settled, timer: { goalId, startedAt: nowMs } };
 }
 
-/** Closes the most recent period that starts on or before `date`. */
+/** A timer left running is forgotten rather than worked, so only this much of it counts. */
+export const LONGEST_SESSION_MS = 8 * 3600000;
+
+/** Stops the timer and logs its time, giving each side of midnight its own day. */
+export function stopTimer(d: D, nowMs: number): D {
+  if (!d.timer) return d;
+  const { goalId, startedAt } = d.timer;
+  let out: D = { ...d, timer: null };
+  const end = Math.min(nowMs, startedAt + LONGEST_SESSION_MS);
+  let from = startedAt;
+  // Under a minute is a mis-tap, not a session.
+  while (end - startedAt >= 60000 && from < end) {
+    const midnight = new Date(from);
+    midnight.setHours(24, 0, 0, 0);
+    const to = Math.min(end, midnight.getTime());
+    out = addGoalHours(out, goalId, iso(new Date(from)), (to - from) / 3600000);
+    from = to;
+  }
+  return out;
+}
+
+export function cancelTimer(d: D): D {
+  return d.timer ? { ...d, timer: null } : d;
+}
+
+// ---------------------------------------------------------------- cycle
+
+const byStart = (a: PeriodEntry, b: PeriodEntry) => a.start.localeCompare(b.start);
+
+/**
+ * Logs a period, open or closed.
+ *
+ * Only the newest one can still be going. An older entry left open is given an
+ * end: the usual length, and never reaching into the period after it.
+ */
+export function logPeriod(d: D, id: string, start: string, end: string | null, today: string): D {
+  const duration = cycleInfo(d.periods, null, today).duration;
+  const entry: PeriodEntry = { id, start, end: end && end >= start ? end : null };
+  const sorted = d.periods.filter(p => p.start !== start && p.id !== id).concat(entry).sort(byStart);
+  const periods = sorted.map((p, i) => {
+    const next = sorted[i + 1];
+    if (!next) return p;
+    const dayBefore = addDays(next.start, -1);
+    const usual = addDays(p.start, duration - 1);
+    const last = p.end ?? usual;
+    const closed = last < next.start ? last : dayBefore;
+    return closed === p.end ? p : { ...p, end: closed };
+  });
+  return { ...d, periods };
+}
+
+/**
+ * "It started on this day." Correcting a period that is already logged moves its
+ * start; anything else begins a new one.
+ */
+export function startPeriod(d: D, id: string, date: string, today: string): D {
+  if (d.periods.some(p => p.start === date)) return d;
+  const duration = cycleInfo(d.periods, null, today).duration;
+  const inside = periodOn(d.periods, date, duration, today);
+  // Two periods cannot begin within days of each other, so an earlier date is a correction too.
+  const soonAfter = d.periods.find(p => p.start > date && daysBetween(date, p.start) <= 10);
+  const target = inside ?? soonAfter;
+  if (target) return logPeriod(d, target.id, date, target.end, today);
+  return logPeriod(d, id, date, null, today);
+}
+
+/** "It ended on this day." Does nothing when no period could have been running then. */
 export function endPeriod(d: D, date: string): D {
-  const candidates = d.periods.filter(p => p.start <= date).sort((a, b) => a.start.localeCompare(b.start));
-  const target = candidates[candidates.length - 1];
+  const target = periodEndingOn(d.periods, date);
   if (!target) return d;
   return { ...d, periods: d.periods.map(p => (p.id === target.id ? { ...p, end: date } : p)) };
 }
 
-export function updatePeriod(d: D, id: string, patch: Partial<Pick<PeriodEntry, 'start' | 'end'>>): D {
-  return {
-    ...d,
-    periods: d.periods
-      .map(p => (p.id === id ? { ...p, ...patch } : p))
-      // An end before its start is meaningless; drop the end rather than keep it.
-      .map(p => (p.end && p.end < p.start ? { ...p, end: null } : p))
-      .sort((a, b) => a.start.localeCompare(b.start)),
-  };
-}
-
 export function deletePeriod(d: D, id: string): D {
   return { ...d, periods: d.periods.filter(p => p.id !== id) };
-}
-
-/** Removes whichever period covers a date — the calendar's "not actually a period day". */
-export function clearPeriodOn(d: D, date: string, fallbackEnd: string): D {
-  const hit = d.periods.find(p => date >= p.start && date <= (p.end ?? fallbackEnd));
-  return hit ? deletePeriod(d, hit.id) : d;
 }
 
 // ---------------------------------------------------------------- budget
@@ -402,10 +486,4 @@ export function toggleSection(d: D, key: keyof Settings['sections']): D {
     ...d,
     settings: { ...d.settings, sections: { ...d.settings.sections, [key]: !d.settings.sections[key] } },
   };
-}
-
-/** Applies an end date to the newest period when the sheet supplied one. */
-export function endPeriodIfNeeded(d: D, end: string | null): D {
-  if (!end) return d;
-  return endPeriod(d, end);
 }

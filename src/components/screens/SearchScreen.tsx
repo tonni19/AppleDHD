@@ -1,9 +1,10 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type KeyboardEvent } from 'react';
 import { catOf, FONT, INK } from '@/lib/constants';
 import { dayHeading, relativeDay } from '@/lib/date';
 import { chipStyle, shadowRow } from '@/lib/style';
+import { hrs, money, nextOccurrences } from '@/lib/logic';
 import type { PersistedData } from '@/lib/types';
 import { Icon } from '../icons/Icon';
 import { SectionIcon, type ArtSlot } from '../icons/SectionIcon';
@@ -13,9 +14,10 @@ interface Props {
   data: PersistedData;
   today: string;
   onOpenDay: (date: string) => void;
-  onEditTask: (id: string) => void;
+  onEditTask: (id: string, date: string) => void;
   onOpenNote: (id: string) => void;
   onGoGoals: () => void;
+  onGoBudget: () => void;
 }
 
 interface Hit {
@@ -29,7 +31,7 @@ interface Hit {
   onOpen: () => void;
 }
 
-export function SearchScreen({ data, today, onOpenDay, onEditTask, onOpenNote, onGoGoals }: Props) {
+export function SearchScreen({ data, today, onOpenDay, onEditTask, onOpenNote, onGoGoals, onGoBudget }: Props) {
   const [q, setQ] = useState('');
   const term = q.trim().toLowerCase();
 
@@ -43,28 +45,30 @@ export function SearchScreen({ data, today, onOpenDay, onEditTask, onOpenNote, o
       .slice(0, 20)
       .forEach(t => {
         const c = catOf(t.cat);
+        // A repeating task is found at its next turn, not at the day it began.
+        const when = t.repeat ? nextOccurrences(t, Date.parse(`${today}T00:00:00`) - 1, 1, 400)[0]?.date ?? t.date : t.date;
         out.push({
           id: 'task-' + t.id,
           slot: 'today',
           kind: t.done ? 'done' : 'task',
           title: t.title,
-          sub: dayHeading(t.date, today),
+          sub: t.repeat ? `every ${t.repeat.every} · next ${relativeDay(when, today)}` : dayHeading(t.date, today),
           tint: c.soft,
           ink: c.ink,
-          onOpen: () => onEditTask(t.id),
+          onOpen: () => onEditTask(t.id, when),
         });
       });
 
     data.lists
-      .filter(l => l.title.toLowerCase().includes(term) || l.text.toLowerCase().includes(term))
+      .filter(l => l.title.toLowerCase().includes(term) || l.text.toLowerCase().includes(term) || l.stickies.some(x => x.text.toLowerCase().includes(term)))
       .slice(0, 12)
       .forEach(l => {
         // Show the matching line, not just the note title.
-        const line = l.text.split('\n').find(x => x.toLowerCase().includes(term));
+        const line = [...l.text.split('\n'), ...l.stickies.map(x => x.text)].find(x => x.toLowerCase().includes(term));
         out.push({
           id: 'note-' + l.id,
           slot: 'notes',
-          kind: 'note',
+          kind: l.kind === 'board' ? 'board' : 'note',
           title: l.title,
           sub: line ? line.trim().slice(0, 60) : 'matches the title',
           tint: '#ffe6b3',
@@ -82,7 +86,7 @@ export function SearchScreen({ data, today, onOpenDay, onEditTask, onOpenNote, o
           slot: 'goals',
           kind: 'goal',
           title: g.name,
-          sub: `${g.perDay} hrs a day × ${g.targetD} days`,
+          sub: `${hrs(g.perDay)} a day × ${g.targetD} days`,
           tint: '#dcecc9',
           ink: '#3a5a29',
           onOpen: onGoGoals,
@@ -101,30 +105,57 @@ export function SearchScreen({ data, today, onOpenDay, onEditTask, onOpenNote, o
           sub: n.date ? relativeDay(n.date, today) : '',
           tint: '#e2dcf2',
           ink: '#463668',
-          onOpen: () => { if (n.date) onOpenDay(n.date); },
+          onOpen: () => { if (n.date) onOpenDay(n.date); else onGoBudget(); },
+        });
+      });
+
+    data.spends
+      .filter(x => (x.label ?? '').toLowerCase().includes(term))
+      .slice(-8)
+      .reverse()
+      .forEach(x => {
+        out.push({
+          id: 'spend-' + x.id,
+          slot: 'budget',
+          kind: 'spent',
+          title: `${x.label} · ${money(x.amount, data.settings.currency)}`,
+          sub: relativeDay(x.date, today),
+          tint: '#e2dcf2',
+          ink: '#463668',
+          onOpen: () => onOpenDay(x.date),
         });
       });
 
     return out;
-  }, [term, data, today, onEditTask, onOpenNote, onGoGoals, onOpenDay]);
+  }, [term, data, today, onEditTask, onOpenNote, onGoGoals, onGoBudget, onOpenDay]);
+
+  /** Arrows walk the results, so finding something never needs the mouse. */
+  const walk = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+    const stops = Array.from(e.currentTarget.querySelectorAll<HTMLElement>('input, [data-hit]'));
+    const to = stops.indexOf(document.activeElement as HTMLElement) + (e.key === 'ArrowDown' ? 1 : -1);
+    e.preventDefault();
+    stops[Math.max(0, Math.min(stops.length - 1, to))]?.focus();
+  };
 
   return (
-    <>
+    <div data-arrows onKeyDown={walk}>
       {/* The magnifier sits inside the field, where people look for it. */}
       <div style={{ position: 'relative', marginBottom: 14 }}>
-        <span aria-hidden="true" style={{ position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)', display: 'flex', color: '#a8776c', pointerEvents: 'none' }}>
+        <span aria-hidden="true" style={{ position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)', display: 'flex', color: '#7d5347', pointerEvents: 'none' }}>
           <Icon name="search" size={19} strokeWidth={2.6} />
         </span>
         <input
           value={q}
           onChange={e => setQ(e.target.value)}
-          placeholder="search tasks, notes, goals…"
+          onKeyDown={e => { if (e.key === 'Enter') hits[0]?.onOpen(); }}
+          placeholder="search tasks, notes, goals, spending"
           aria-label="search"
           autoFocus
           style={{
             width: '100%', height: 52, borderRadius: 18, border: `3px solid ${INK}`,
             background: '#fffdfa', padding: '0 15px 0 44px',
-            fontFamily: FONT.body, fontWeight: 800, fontSize: 16, color: '#4a251f', outline: 'none',
+            fontFamily: FONT.body, fontWeight: 800, fontSize: 16, color: '#4a251f',
           }}
         />
       </div>
@@ -142,7 +173,7 @@ export function SearchScreen({ data, today, onOpenDay, onEditTask, onOpenNote, o
               />
             }
             title="search everything"
-            hint="tasks, notepad pages, goals and budget notes — all at once."
+            hint="tasks, notes, stickies, goals and spending, all at once."
           />
         </div>
       )}
@@ -155,7 +186,7 @@ export function SearchScreen({ data, today, onOpenDay, onEditTask, onOpenNote, o
 
       {hits.length > 0 && (
         <div style={{ animation: 'apFade .2s ease both' }}>
-          <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 16, color: '#a8776c', marginBottom: 9 }}>
+          <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 16, color: '#7d5347', marginBottom: 9 }}>
             {hits.length} {hits.length === 1 ? 'result' : 'results'}
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
@@ -163,13 +194,14 @@ export function SearchScreen({ data, today, onOpenDay, onEditTask, onOpenNote, o
               <button
                 type="button"
                 key={h.id}
+                data-hit
                 onClick={h.onOpen}
                 style={{ display: 'flex', alignItems: 'center', gap: 11, width: '100%', padding: '11px 12px', borderRadius: 18, background: '#fffdfa', border: `3px solid ${INK}`, boxShadow: shadowRow, textAlign: 'left' }}
               >
                 <SectionIcon slot={h.slot} size={30} strokeWidth={2.6} style={{ flex: 'none', filter: 'drop-shadow(1px 1px 0 rgba(80,26,18,.3))' }} />
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span style={{ display: 'block', fontFamily: FONT.body, fontWeight: 800, fontSize: 15, lineHeight: 1.25, color: '#4a251f', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{h.title}</span>
-                  <span style={{ display: 'block', fontFamily: FONT.hand, fontWeight: 400, fontSize: 14.5, lineHeight: 1.25, color: '#a8776c', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{h.sub}</span>
+                  <span style={{ display: 'block', fontFamily: FONT.hand, fontWeight: 400, fontSize: 14.5, lineHeight: 1.25, color: '#7d5347', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{h.sub}</span>
                 </span>
                 <span style={chipStyle(h.tint, h.ink)}>{h.kind}</span>
               </button>
@@ -177,6 +209,6 @@ export function SearchScreen({ data, today, onOpenDay, onEditTask, onOpenNote, o
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 }

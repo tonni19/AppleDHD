@@ -39,6 +39,14 @@ export interface NotePng {
  * the packaged app, where a webview blocks `<a download>` outright.
  */
 export async function renderListPng(list: ListNote, today: string): Promise<NotePng | null> {
+  // Before anything is measured: a line wrapped against a stand-in font is the
+  // wrong length once the real one is drawn.
+  try {
+    await document.fonts?.ready;
+  } catch {
+    // Fonts API unavailable — measure and draw with whatever is loaded.
+  }
+
   const W = 840, pad = 26, inner = 52;
   const lineH = 44;
   const cv = document.createElement('canvas');
@@ -47,33 +55,26 @@ export async function renderListPng(list: ListNote, today: string): Promise<Note
   const bodyFont = family('--font-body', 'sans-serif');
   const titleFont = family('--font-display', 'system-ui, sans-serif');
   probe.font = `700 30px ${bodyFont}`;
-  const maxW = W - pad * 2 - inner * 2;
   // Each wrapped line remembers whether it belongs to a ticked item, so the card
   // crosses items out exactly as the note does on screen.
   const lines: { text: string; done: boolean }[] = [];
 
-  parseLines(String(list.text || ''), list.checked).forEach(({ raw: para, isItem, checked }) => {
-    const done = isItem && checked;
-    const push = (text: string) => lines.push({ text, done });
-    if (!para.trim()) {
-      push('');
-      return;
-    }
+  const wrap = (para: string, maxW: number, push: (text: string) => void) => {
     let cur = '';
     para.split(/\s+/).forEach(word => {
       let w = word;
       // a single token longer than the line gets broken character by character
-      while (probe.measureText(w).width > maxW) {
+      while ([...w].length > 1 && probe.measureText(w).width > maxW) {
         if (cur) {
           push(cur);
           cur = '';
         }
         let cut = '';
-        for (let i = 0; i < w.length; i++) {
-          if (probe.measureText(cut + w[i]).width > maxW) break;
-          cut += w[i];
+        // By character rather than by code unit, so an emoji or a Bangla letter is never split in half.
+        for (const ch of w) {
+          if (cut && probe.measureText(cut + ch).width > maxW) break;
+          cut += ch;
         }
-        if (!cut) cut = w[0];
         push(cut);
         w = w.slice(cut.length);
       }
@@ -86,22 +87,28 @@ export async function renderListPng(list: ListNote, today: string): Promise<Note
       }
     });
     push(cur);
-  });
-  if (!lines.length) lines.push({ text: '', done: false });
+  };
 
-  const H = pad * 2 + 150 + lineH * lines.length + 50;
-  const dpr = 2;
+  parseLines(String(list.text || ''), list.checked).forEach(({ raw: para, isItem, checked }) => {
+    const done = isItem && checked;
+    if (para.trim()) wrap(para, W - pad * 2 - inner * 2, text => lines.push({ text, done }));
+    else lines.push({ text: '', done });
+  });
+
+  probe.font = `700 40px ${titleFont}`;
+  const title: string[] = [];
+  wrap(list.title, W - pad * 2 - inner * 2 - 28, text => title.push(text));
+  const titleExtra = (title.length - 1) * 46;
+
+  const H = pad * 2 + 150 + titleExtra + lineH * lines.length + 50;
+  // Phones refuse a canvas past a certain size and hand back a blank image, so a
+  // very long note is drawn at a lower resolution instead.
+  const dpr = Math.min(2, 16000 / H, Math.sqrt(16_000_000 / (W * H)));
   cv.width = W * dpr;
   cv.height = H * dpr;
   const x = cv.getContext('2d');
   if (!x) return null;
   x.scale(dpr, dpr);
-
-  try {
-    if (document.fonts && document.fonts.ready) await document.fonts.ready;
-  } catch {
-    // fonts API unavailable — draw with whatever is loaded
-  }
 
   const ink = '#6b3226';
   // The exported card wears the note's own colour, the same way the page does
@@ -136,9 +143,10 @@ export async function renderListPng(list: ListNote, today: string): Promise<Note
 
   x.fillStyle = '#5a2f28';
   x.font = `700 40px ${titleFont}`;
-  x.fillText(list.title, bx + inner + 28, y);
+  title.forEach((text, i) => x.fillText(text, bx + inner + 28, y + i * 46));
+  y += titleExtra;
 
-  x.fillStyle = '#a8776c';
+  x.fillStyle = '#7d5347';
   x.font = `400 24px ${bodyFont}`;
   x.fillText('appledhd · ' + prettyFull(today), bx + inner + 28, y + 34);
 
@@ -192,7 +200,8 @@ export async function renderListPng(list: ListNote, today: string): Promise<Note
     String(d.getSeconds()).padStart(2, '0'),
   ].join('');
 
-  const slug = String(list.title || 'note').replace(/[^a-z0-9]+/gi, '-').toLowerCase();
+  // Letters of any alphabet: keeping only a to z left a Bangla title with no name at all.
+  const slug = String(list.title || '').replace(/[^\p{L}\p{M}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '').slice(0, 60).toLowerCase() || 'note';
 
   return {
     fileName: `appledhd-${slug}-${stamp}.png`,

@@ -45,8 +45,13 @@ export interface Task {
   doneDates: string[];
   /** Occurrence dates deleted individually. Repeating tasks only. */
   skipDates: string[];
-  /** Manual position within its day. Lower sorts first; ties fall back to time. */
+  /**
+   * Manual position within its day, counted from 1. Zero means nobody has placed
+   * it, so it sorts by time (and after anything that was placed by hand).
+   */
   order: number;
+  /** The same, per occurrence date. Repeating tasks only: one day's order is not every day's. */
+  dayOrder?: Record<string, number>;
   createdAt: number;
 }
 
@@ -164,6 +169,14 @@ export interface PersistedData {
   /** Local ISO dates on which the user did something. Drives the streak. */
   activeDays: string[];
   settings: Settings;
+  /** A running goal timer. Stored, so closing the app does not lose the time. */
+  timer: GoalTimer | null;
+}
+
+export interface GoalTimer {
+  goalId: string;
+  /** Epoch ms. The elapsed time is always worked out from this, never counted. */
+  startedAt: number;
 }
 
 // ---------------------------------------------------------------- drafts
@@ -178,17 +191,4 @@ export interface Draft {
   time: string | null;
   note: string;
   remind: number | null;
-}
-
-export interface GoalDraft {
-  id: string | null;
-  name: string;
-  hours: number | string;
-  days: number | string;
-}
-
-export interface BudgetDraft {
-  scope: Scope;
-  amount: number | string;
-  saving: number | string;
 }

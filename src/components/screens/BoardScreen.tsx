@@ -14,11 +14,13 @@ interface Props {
   onSetText: (stickyId: string, text: string) => void;
   onSetColor: (stickyId: string, color: number) => void;
   onDelete: (stickyId: string) => void;
+  /** Takes back a sticky nothing was ever written on, without a word about it. */
+  onDiscard: (stickyId: string) => void;
   onMove: (stickyId: string, toIndex: number) => void;
   onTick: () => void;
 }
 
-export function BoardScreen({ note, onAdd, onSetText, onSetColor, onDelete, onMove, onTick }: Props) {
+export function BoardScreen({ note, onAdd, onSetText, onSetColor, onDelete, onDiscard, onMove, onTick }: Props) {
   const stickies = note.stickies.slice().sort((a, b) => a.order - b.order);
   const [editing, setEditing] = useState<string | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
@@ -35,8 +37,8 @@ export function BoardScreen({ note, onAdd, onSetText, onSetColor, onDelete, onMo
   /** A sticky left blank was never really created; take it back off the board. */
   const finishEditing = useCallback((sticky: Sticky) => {
     setEditing(null);
-    if (!sticky.text.trim()) onDelete(sticky.id);
-  }, [onDelete]);
+    if (!sticky.text.trim()) onDiscard(sticky.id);
+  }, [onDiscard]);
 
   /** Which slot the pointer is currently over, by hit-testing the live layout. */
   const slotAt = useCallback((x: number, y: number): number => {
@@ -87,7 +89,7 @@ export function BoardScreen({ note, onAdd, onSetText, onSetColor, onDelete, onMo
         <EmptyState
           icon={<Icon name="board" size={42} strokeWidth={2} />}
           title="an empty board"
-          hint="stick anything here — ideas, reminders, things to look up."
+          hint="stick anything here: ideas, reminders, things to look up."
           action={(
             <button type="button" onClick={addSticky} style={{ ...chipStyle('#e8b13a', '#5a2f28'), height: 44, padding: '0 16px', fontSize: 15 }}>
               <Icon name="plus" size={15} strokeWidth={3} />add a sticky
@@ -96,12 +98,12 @@ export function BoardScreen({ note, onAdd, onSetText, onSetColor, onDelete, onMo
         />
       ) : (
         <>
-          <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15.5, color: '#a8776c', marginBottom: 10 }}>
+          <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15.5, color: '#7d5347', marginBottom: 10 }}>
             tap a sticky to write on it · drag the dots to move it
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0,1fr))', gap: 10, marginBottom: 14 }}>
-            {stickies.map(s => (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(46%, 190px), 1fr))', gap: 10, marginBottom: 14 }}>
+            {stickies.map((s, i) => (
               <StickyCard
                 key={s.id}
                 sticky={s}
@@ -116,6 +118,7 @@ export function BoardScreen({ note, onAdd, onSetText, onSetColor, onDelete, onMo
                 onHandleDown={e => onHandleDown(e, s.id)}
                 onHandleMove={e => onHandleMove(e, s.id)}
                 onHandleUp={endDrag}
+                onNudge={dir => { const to = i + dir; if (to >= 0 && to < stickies.length) onMove(s.id, to); }}
               />
             ))}
           </div>
@@ -151,9 +154,11 @@ interface CardProps {
   onHandleDown: (e: React.PointerEvent) => void;
   onHandleMove: (e: React.PointerEvent) => void;
   onHandleUp: (e: React.PointerEvent) => void;
+  /** The same move, one place at a time, from the keyboard. */
+  onNudge: (dir: 1 | -1) => void;
 }
 
-function StickyCard({ sticky, dragging, editing, onRef, onEdit, onDone, onSetText, onSetColor, onDelete, onHandleDown, onHandleMove, onHandleUp }: CardProps) {
+function StickyCard({ sticky, dragging, editing, onRef, onEdit, onDone, onSetText, onSetColor, onDelete, onHandleDown, onHandleMove, onHandleUp, onNudge }: CardProps) {
   const tint = STICKY_TINT[sticky.color % STICKY_TINT.length];
   const ink = STICKY_INK[sticky.color % STICKY_INK.length];
   const name = sticky.text.trim() || 'this sticky';
@@ -183,21 +188,27 @@ function StickyCard({ sticky, dragging, editing, onRef, onEdit, onDone, onSetTex
         <div
           role="button"
           tabIndex={0}
-          aria-label={`move ${name}`}
+          aria-label={`move ${name}, arrow keys work too`}
+          data-arrows
+          className="ap-hit"
+          onKeyDown={e => {
+            const dir = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : 0;
+            if (dir) { e.preventDefault(); onNudge(dir); }
+          }}
           onPointerDown={onHandleDown}
           onPointerMove={onHandleMove}
           onPointerUp={onHandleUp}
           onPointerCancel={onHandleUp}
           style={{
-            width: 28, height: 24, flex: 'none', borderRadius: 7,
+            position: 'relative', width: 34, height: 32, flex: 'none', borderRadius: 7,
             display: 'flex', alignItems: 'center', justifyContent: 'center',
-            color: ink, opacity: 0.55, cursor: 'grab', touchAction: 'none',
+            color: ink, cursor: 'grab', touchAction: 'none',
           }}
         >
           <Icon name="drag" size={15} strokeWidth={3} />
         </div>
         <div style={{ flex: 1 }} />
-        <IconButton icon="trash" label={`delete ${name}`} onClick={onDelete} size={26} iconSize={12} bg="rgba(255,253,250,.75)" color={ink} radius={8} />
+        <IconButton icon="trash" label={`delete ${name}`} onClick={onDelete} size={42} iconSize={16} bg="transparent" color={ink} radius={12} style={{ border: 'none', boxShadow: 'none', margin: '-4px -6px -4px 0' }} />
       </div>
 
       {editing ? (
@@ -224,7 +235,7 @@ function StickyCard({ sticky, dragging, editing, onRef, onEdit, onDone, onSetTex
             data-selectable
             style={{
               fontFamily: FONT.body, fontWeight: 700, fontSize: 14, lineHeight: 1.35,
-              overflowWrap: 'anywhere', opacity: sticky.text ? 1 : 0.45,
+              overflowWrap: 'anywhere', opacity: sticky.text ? 1 : 0.75,
             }}
           >
             {sticky.text || 'write something…'}
@@ -233,7 +244,7 @@ function StickyCard({ sticky, dragging, editing, onRef, onEdit, onDone, onSetTex
       )}
 
       {editing && (
-        <div style={{ display: 'flex', gap: 5, marginTop: 8 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginTop: 8 }}>
           {STICKY_TINT.map((c, i) => (
             <button
               key={c}
@@ -243,7 +254,7 @@ function StickyCard({ sticky, dragging, editing, onRef, onEdit, onDone, onSetTex
               onPointerDown={e => { e.preventDefault(); onSetColor(i); }}
               aria-label={`colour ${i + 1}`}
               style={{
-                width: 18, height: 18, flex: 'none', borderRadius: '50%', background: c,
+                width: 24, height: 24, flex: 'none', borderRadius: '50%', background: c,
                 border: `2.5px solid ${i === sticky.color ? INK : 'rgba(107,50,38,.35)'}`,
               }}
             />

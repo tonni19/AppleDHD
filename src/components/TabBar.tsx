@@ -1,11 +1,11 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { INK } from '@/lib/constants';
+import { FONT, INK } from '@/lib/constants';
 import { TAB_LABEL, type TabName } from '@/lib/routes';
 import { SectionIcon, type ArtSlot } from './icons/SectionIcon';
 
-const TAB_ART: Record<TabName, ArtSlot> = {
+export const TAB_ART: Record<TabName, ArtSlot> = {
   home: 'calendar',
   goals: 'goals',
   cycle: 'cycle',
@@ -22,16 +22,9 @@ interface Props {
 }
 
 /**
- * One row along the bottom: the tab icons, then the add button. No bar behind
- * them — each button wears the full ink outline and a solid shadow so it stands
- * apart from the cards it floats over.
- *
- * The add button sits in the same spread as the tabs rather than in a group of
- * its own, so hiding a section leaves the row evenly spaced instead of opening a
- * gap in the middle.
- *
- * The current tab keeps its icon exactly as drawn and is marked instead by a pink
- * fill and being lifted off the page, with a deeper shadow under it.
+ * One bar along the bottom: every section by picture and by name, then the add
+ * button. It is solid and keeps the page behind it out of sight, so nothing
+ * shows through between the buttons.
  */
 export function TabBar({ tabs, active, onSelect, trailing }: Props) {
   return (
@@ -44,11 +37,15 @@ export function TabBar({ tabs, active, onSelect, trailing }: Props) {
         right: 'calc(var(--sa-right) + 10px)',
         bottom: 'calc(var(--sa-bottom) + var(--tabbar-gap))',
         height: 'var(--tabbar-h)',
+        padding: '0 3px 0 5px',
         display: 'flex',
         alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: 4,
+        gap: 1,
         zIndex: 25,
+        borderRadius: 27,
+        background: '#fffaf5',
+        border: `3px solid ${INK}`,
+        boxShadow: '3px 5px 0 rgba(80,26,18,.5)',
       }}
     >
       {tabs.map(t => {
@@ -60,24 +57,22 @@ export function TabBar({ tabs, active, onSelect, trailing }: Props) {
             onClick={() => onSelect(t)}
             aria-current={on ? 'page' : undefined}
             aria-label={TAB_LABEL[t]}
-            title={TAB_LABEL[t]}
             style={{
-              // Up to 56px, shrinking evenly on narrow phones so the row always fits.
-              flex: '0 1 56px',
+              flex: '1 1 0',
               minWidth: 0,
-              aspectRatio: '1 / 1',
-              borderRadius: '50%',
+              height: 58,
+              borderRadius: 19,
               display: 'flex',
+              flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
-              background: on ? '#ffc9bf' : '#fffaf5',
-              border: `3.5px solid ${INK}`,
-              boxShadow: on ? '3px 7px 0 rgba(80,26,18,.6)' : '2px 3px 0 rgba(80,26,18,.5)',
-              transform: on ? 'translateY(-4px)' : undefined,
-              color: INK,
+              gap: 2,
+              background: on ? '#ffc9bf' : 'transparent',
+              color: on ? '#6d2318' : '#6b4a3f',
             }}
           >
-            <SectionIcon slot={TAB_ART[t]} size={27} strokeWidth={2.6} />
+            <SectionIcon slot={TAB_ART[t]} size={30} strokeWidth={2.6} />
+            <span aria-hidden="true" style={{ fontFamily: FONT.display, fontWeight: on ? 700 : 600, fontSize: 12, lineHeight: 1 }}>{TAB_LABEL[t]}</span>
           </button>
         );
       })}

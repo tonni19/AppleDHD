@@ -15,6 +15,8 @@ export interface StorageDriver {
   get(key: string): Promise<string | null>;
   set(key: string, value: string): Promise<void>;
   remove(key: string): Promise<void>;
+  /** False when no other window can write to the same place. */
+  shared?: boolean;
 }
 
 /** Last-resort driver so the app still runs (in-memory) where storage is blocked. */
@@ -67,7 +69,19 @@ export const storage = {
   remove: (key: string) => activeDriver().remove(key),
 };
 
+/**
+ * Another window of the web app saving the same planner. Browsers tell every tab
+ * but the one that wrote; the packaged app has only the one window.
+ */
+export function onSavedElsewhere(key: string, handler: (value: string | null) => void): () => void {
+  if (typeof window === 'undefined' || driver?.shared === false) return () => {};
+  const onStorage = (e: StorageEvent) => { if (e.key === key) handler(e.newValue); };
+  window.addEventListener('storage', onStorage);
+  return () => window.removeEventListener('storage', onStorage);
+}
+
 /** True when the current driver cannot outlive the session, so the UI can warn. */
 export function storageIsEphemeral(): boolean {
-  return typeof window === 'undefined' || !localStorageUsable();
+  if (typeof window === 'undefined') return true;
+  return activeDriver().shared !== false && !localStorageUsable();
 }

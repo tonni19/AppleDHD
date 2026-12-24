@@ -3,19 +3,33 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { emptyData } from '@/lib/defaults';
 import { initNative } from '@/lib/native';
-import { loadData, saveData } from '@/lib/persist';
+import { KEY, loadData, parseSaved, saveData } from '@/lib/persist';
+import { onSavedElsewhere } from '@/lib/storage';
 import type { PersistedData } from '@/lib/types';
+import { revert } from '@/lib/undo';
 
 export interface UndoEntry {
   label: string;
-  snapshot: PersistedData;
-  at: number;
+  run: (now: PersistedData) => PersistedData;
 }
+
+/** Something the owner has to know about their saved planner. */
+export type StoreProblem =
+  /** Storage did not answer. Nothing is saved until it does, so nothing is overwritten. */
+  | { kind: 'unavailable' }
+  /** The saved planner could not be read; `raw` is the untouched copy. */
+  | { kind: 'broken'; raw: string }
+  /** The last change did not reach storage, usually because it is full. */
+  | { kind: 'unsaved' };
 
 export interface Store {
   data: PersistedData;
   /** False until storage has been read, so the UI can hold back a flash of empty state. */
   ready: boolean;
+  problem: StoreProblem | null;
+  /** Tries reading storage again after it was unavailable. */
+  retry: () => void;
+  dismissProblem: () => void;
   /** Apply a change. Pass a label to make it undoable. */
   update: (fn: (d: PersistedData) => PersistedData, undoLabel?: string) => void;
   /** Replace everything — used by import and reset. */
@@ -26,82 +40,127 @@ export interface Store {
 }
 
 const UNDO_TTL = 7000;
+const SAVE_DELAY = 400;
 
 export function useStore(): Store {
   const [data, setData] = useState<PersistedData>(emptyData);
   const [ready, setReady] = useState(false);
+  const [problem, setProblem] = useState<StoreProblem | null>(null);
   const [undo, setUndo] = useState<UndoEntry | null>(null);
-  const undoTimer = useRef<number | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
-  // ---- load once -------------------------------------------------------
+  // The newest data, read by handlers. Every change is worked out from this once,
+  // outside React's state updaters, which may run twice for a single change.
+  const latest = useRef(data);
+  /** True while `latest` holds something storage does not. */
+  const dirty = useRef(false);
+  const saveTimer = useRef<number | undefined>(undefined);
+  const undoTimer = useRef<number | undefined>(undefined);
+
+  // ---- load ------------------------------------------------------------
   useEffect(() => {
     let cancelled = false;
     // The native storage driver has to be registered before the first read, or
     // the app would load from the webview's evictable localStorage instead.
     initNative().then(loadData).then(loaded => {
       if (cancelled) return;
-      setData(loaded);
+      latest.current = loaded.data;
+      setData(loaded.data);
+      setProblem(loaded.broken ? { kind: 'broken', raw: loaded.broken } : null);
       setReady(true);
+    }).catch(() => {
+      if (!cancelled) setProblem({ kind: 'unavailable' });
     });
     return () => { cancelled = true; };
+  }, [attempt]);
+
+  // ---- save ------------------------------------------------------------
+  const flush = useCallback(() => {
+    window.clearTimeout(saveTimer.current);
+    if (!dirty.current) return;
+    dirty.current = false;
+    saveData(latest.current).then(
+      () => setProblem(p => (p?.kind === 'unsaved' ? null : p)),
+      () => {
+        dirty.current = true;
+        setProblem({ kind: 'unsaved' });
+      },
+    );
   }, []);
 
-  // ---- persist (debounced) --------------------------------------------
-  useEffect(() => {
-    if (!ready) return;
-    const t = window.setTimeout(() => { void saveData(data); }, 400);
-    return () => window.clearTimeout(t);
-  }, [data, ready]);
+  const commit = useCallback((next: PersistedData) => {
+    latest.current = next;
+    dirty.current = true;
+    setData(next);
+    window.clearTimeout(saveTimer.current);
+    saveTimer.current = window.setTimeout(flush, SAVE_DELAY);
+  }, [flush]);
 
-  // A backgrounded app can be killed by the OS without warning; flush immediately
-  // rather than losing whatever the 400ms debounce was still holding.
+  // A backgrounded app can be killed by the OS without warning; save immediately
+  // rather than losing whatever the delay was still holding.
   useEffect(() => {
-    if (!ready) return;
-    const flush = () => { if (document.visibilityState === 'hidden') void saveData(data); };
-    document.addEventListener('visibilitychange', flush);
+    const onHide = () => { if (document.visibilityState === 'hidden') flush(); };
+    document.addEventListener('visibilitychange', onHide);
     window.addEventListener('pagehide', flush);
     return () => {
-      document.removeEventListener('visibilitychange', flush);
+      document.removeEventListener('visibilitychange', onHide);
       window.removeEventListener('pagehide', flush);
     };
-  }, [data, ready]);
+  }, [flush]);
 
-  const armUndo = useCallback((label: string, snapshot: PersistedData) => {
-    setUndo({ label, snapshot, at: Date.now() });
-    if (undoTimer.current) window.clearTimeout(undoTimer.current);
+  // Two windows of the web app used to save over each other: whichever wrote last
+  // won, with a copy of the planner from before the other's changes. Taking on
+  // what the other window saved keeps both working from the same one.
+  useEffect(() => {
+    if (!ready) return;
+    return onSavedElsewhere(KEY, raw => {
+      const theirs = parseSaved(raw);
+      if (!theirs) return;
+      window.clearTimeout(saveTimer.current);
+      dirty.current = false;
+      latest.current = theirs;
+      setData(theirs);
+    });
+  }, [ready]);
+
+  // ---- changes ---------------------------------------------------------
+  const armUndo = useCallback((entry: UndoEntry) => {
+    setUndo(entry);
+    window.clearTimeout(undoTimer.current);
     undoTimer.current = window.setTimeout(() => setUndo(null), UNDO_TTL);
   }, []);
 
   const update = useCallback((fn: (d: PersistedData) => PersistedData, undoLabel?: string) => {
-    setData(prev => {
-      const next = fn(prev);
-      if (next === prev) return prev;
-      if (undoLabel) armUndo(undoLabel, prev);
-      return next;
-    });
-  }, [armUndo]);
+    const before = latest.current;
+    const after = fn(before);
+    if (after === before) return;
+    commit(after);
+    if (undoLabel) armUndo({ label: undoLabel, run: now => revert(now, before, after) });
+  }, [armUndo, commit]);
 
   const replaceAll = useCallback((next: PersistedData, undoLabel?: string) => {
-    setData(prev => {
-      if (undoLabel) armUndo(undoLabel, prev);
-      return next;
-    });
-  }, [armUndo]);
-
-  const runUndo = useCallback(() => {
-    setUndo(current => {
-      if (current) setData(current.snapshot);
-      return null;
-    });
-    if (undoTimer.current) window.clearTimeout(undoTimer.current);
-  }, []);
+    const before = latest.current;
+    commit(next);
+    if (undoLabel) armUndo({ label: undoLabel, run: () => before });
+  }, [armUndo, commit]);
 
   const dismissUndo = useCallback(() => {
+    window.clearTimeout(undoTimer.current);
     setUndo(null);
-    if (undoTimer.current) window.clearTimeout(undoTimer.current);
   }, []);
 
-  useEffect(() => () => { if (undoTimer.current) window.clearTimeout(undoTimer.current); }, []);
+  const runUndo = useCallback(() => {
+    if (undo) commit(undo.run(latest.current));
+    dismissUndo();
+  }, [undo, commit, dismissUndo]);
 
-  return { data, ready, update, replaceAll, undo, runUndo, dismissUndo };
+  useEffect(() => () => {
+    window.clearTimeout(undoTimer.current);
+    window.clearTimeout(saveTimer.current);
+  }, []);
+
+  const retry = useCallback(() => { setProblem(null); setAttempt(n => n + 1); }, []);
+  const dismissProblem = useCallback(() => setProblem(null), []);
+
+  return { data, ready, problem, retry, dismissProblem, update, replaceAll, undo, runUndo, dismissUndo };
 }
