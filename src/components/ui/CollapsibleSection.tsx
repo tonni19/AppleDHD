@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { FONT, INK, TONE, type ToneKey } from '@/lib/constants';
+import { EDGE, FONT, TONE, type ToneKey } from '@/lib/constants';
 import { cardShell } from '@/lib/style';
 import { Icon } from '../icons/Icon';
 import { SectionIcon, type ArtSlot } from '../icons/SectionIcon';
@@ -39,11 +39,11 @@ export function CollapsibleSection({ slot, tone, title, summary, open, fixed, on
   const t = TONE[tone];
   const label = (
     <>
-      <SectionIcon slot={slot} size={32} strokeWidth={2.6} style={{ flex: 'none', filter: 'drop-shadow(1px 2px 0 rgba(80,26,18,.3))' }} />
+      <SectionIcon slot={slot} size={32} strokeWidth={2.6} style={{ flex: 'none', filter: 'drop-shadow(1px 2px 0 var(--shade))' }} />
       <span style={{ flex: 1, minWidth: 0 }}>
-        <span style={{ display: 'block', fontFamily: FONT.display, fontWeight: 700, fontSize: 18, lineHeight: 1.2, color: '#5a2f28', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</span>
+        <span style={{ display: 'block', fontFamily: FONT.display, fontWeight: 700, fontSize: 18, lineHeight: 1.2, color: 'var(--title)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{title}</span>
         {summary && (
-          <span style={{ display: 'block', fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, lineHeight: 1.25, color: '#7d5347', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <span style={{ display: 'block', fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, lineHeight: 1.25, color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {summary}
           </span>
         )}
@@ -59,7 +59,7 @@ export function CollapsibleSection({ slot, tone, title, summary, open, fixed, on
           : (
             <button type="button" data-still onClick={onToggle} aria-expanded={open} style={bar}>
               {label}
-              <span aria-hidden="true" style={{ color: '#74483d', flex: 'none' }}>
+              <span aria-hidden="true" style={{ color: 'var(--muted)', flex: 'none' }}>
                 <Icon name={open ? 'chevronUp' : 'chevronDown'} size={17} strokeWidth={2.8} />
               </span>
             </button>
@@ -79,7 +79,7 @@ export function CollapsibleSection({ slot, tone, title, summary, open, fixed, on
             style={{
               position: 'relative', flex: 'none', width: 36, height: 36, borderRadius: 12,
               display: 'flex', alignItems: 'center', justifyContent: 'center',
-              background: t.bg, border: `2.5px solid ${INK}`, color: t.ink,
+              background: t.bg, border: `2px solid ${EDGE}`, color: t.ink,
             }}
           >
             <Icon name="chevronRight" size={15} strokeWidth={3} />

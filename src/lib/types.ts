@@ -165,7 +165,11 @@ export interface ListNote {
 /** The day a week starts on: 0 = Sunday … 6 = Saturday, matching Date#getDay(). */
 export type WeekStart = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
+/** A set of colours for the whole app. */
+export type Look = 'peach' | 'matcha' | 'blueberry';
+
 export interface Settings {
+  look: Look;
   currency: string;
   weekStart: WeekStart;
   /** How far ahead the home "upcoming" list looks, in days. */

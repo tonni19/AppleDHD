@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import * as A from '@/lib/actions';
-import { FONT, INK, RED, STICKY_TINT, TONE, WALL, type ToneKey } from '@/lib/constants';
+import { EDGE, FONT, RED, STICKY_TINT, TONE, WALL, type ToneKey } from '@/lib/constants';
 import { addDays, endOfMonth, hhmm, howLong, prettyFull, relativeDay, startOfMonth } from '@/lib/date';
 import { haptic } from '@/lib/feedback';
 import { toggleChecked } from '@/lib/checklist';
@@ -23,12 +23,12 @@ import { uid } from '@/lib/uid';
 import { emptyData } from '@/lib/defaults';
 import type { Draft, ListNote, Scope, SectionKey, Settings, Task } from '@/lib/types';
 import { LayoutContext, useWindowLayout } from '@/hooks/useLayout';
+import { PickerContext } from './ui/pickers';
 import { useNav } from '@/hooks/useNav';
 import { useNow } from '@/hooks/useNow';
 import { useOffline } from '@/hooks/useOffline';
 import { useShortcuts, type Shortcut } from '@/hooks/useShortcuts';
 import { useStore, type Store } from '@/hooks/useStore';
-import { ArtworkLayer } from './ArtworkLayer';
 import type { CalendarMode } from './cards/CalendarBoard';
 import { MonthArrows, monthName } from './cards/CalendarCard';
 import type { GridActions } from './cards/TimeGrid';
@@ -93,8 +93,8 @@ const draftOf = (t: Task): Draft => ({
   due: !!t.due, effort: t.effort ?? null, fixed: !!t.fixed, someday: !!t.someday, steps: t.steps ?? [], only: null,
 });
 
-const paper = (tone: ToneKey) => `color-mix(in srgb, ${TONE[tone].bg} 38%, #fffdf7)`;
-const headerArt = (slot: ArtSlot) => <SectionIcon slot={slot} size={32} strokeWidth={2.6} style={{ flex: 'none', filter: 'drop-shadow(1px 2px 0 rgba(80,26,18,.3))' }} />;
+const paper = (tone: ToneKey) => `color-mix(in srgb, ${TONE[tone].bg} 38%, var(--paper))`;
+const headerArt = (slot: ArtSlot) => <SectionIcon slot={slot} size={32} strokeWidth={2.6} style={{ flex: 'none', filter: 'drop-shadow(1px 2px 0 var(--shade))' }} />;
 
 const PAGE_TITLE: Partial<Record<ScreenName, string>> = { goals: 'goals', cycle: 'cycle', budget: 'budget', notes: 'notepad', settings: 'settings', search: 'search', calendar: 'calendar', more: 'more', focus: 'one thing' };
 
@@ -483,17 +483,27 @@ export function AppShell() {
   const pageTitle = dayParam ? prettyFull(dayParam) : openNoteTitle ?? PAGE_TITLE[nav.screen.name];
   useEffect(() => { document.title = pageTitle ? `${pageTitle} · appledhd` : 'appledhd'; }, [pageTitle]);
 
+  const { look, weekStart } = data.settings;
+  const picking = useMemo(() => ({ today, weekStart }), [today, weekStart]);
+  useEffect(() => {
+    if (!store.ready) return;
+    const root = document.documentElement;
+    root.dataset.look = look;
+    // The browser's own bar goes with the wall.
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', getComputedStyle(root).getPropertyValue('--wall').trim());
+  }, [store.ready, look]);
+
   // ---- loading ---------------------------------------------------------
   if (!store.ready) {
     return (
       <div style={{ position: 'absolute', inset: 0, background: WALL, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
         {store.problem?.kind === 'unavailable' && (
-          <div role="alert" style={{ maxWidth: 380, padding: 20, borderRadius: 28, background: '#fff7f2', border: `3px solid ${INK}`, boxShadow: '5px 6px 0 rgba(80,26,18,.45)' }}>
-            <h1 style={{ margin: '0 0 8px', fontFamily: FONT.display, fontWeight: 700, fontSize: 21, color: '#5a2f28' }}>your planner did not open</h1>
-            <p style={{ margin: '0 0 14px', fontFamily: FONT.body, fontWeight: 700, fontSize: 15, lineHeight: 1.45, color: '#5a3f35' }}>
+          <div role="alert" style={{ maxWidth: 380, padding: 20, borderRadius: 28, background: 'var(--card)', border: `2px solid ${EDGE}`, boxShadow: 'var(--lift-card)' }}>
+            <h1 style={{ margin: '0 0 8px', fontFamily: FONT.display, fontWeight: 700, fontSize: 21, color: 'var(--title)' }}>your planner did not open</h1>
+            <p style={{ margin: '0 0 14px', fontFamily: FONT.body, fontWeight: 700, fontSize: 15, lineHeight: 1.45, color: 'var(--title)' }}>
               this device did not answer when asked for your saved things. nothing has been changed or lost, so it is safe to try again.
             </p>
-            <button type="button" onClick={store.retry} style={{ ...chipStyle(RED, '#fff6f0'), height: 46, padding: '0 18px', fontSize: 15 }}>try again</button>
+            <button type="button" onClick={store.retry} style={{ ...chipStyle(RED, 'var(--on-accent)'), height: 46, padding: '0 18px', fontSize: 15 }}>try again</button>
           </div>
         )}
       </div>
@@ -587,7 +597,7 @@ export function AppShell() {
   // text, and a saturated sheet would fight it.
   const noteColor = (id: string | undefined) => {
     const note = noteOf(id);
-    return note ? `color-mix(in srgb, ${STICKY_TINT[note.color % STICKY_TINT.length]} 38%, #fffdf7)` : undefined;
+    return note ? `color-mix(in srgb, ${STICKY_TINT[note.color % STICKY_TINT.length]} 38%, var(--paper))` : undefined;
   };
 
   const noteHeader = (id: string | undefined, onBack: (() => void) | undefined) => {
@@ -605,14 +615,14 @@ export function AppShell() {
                       icon={data.settings.pinnedNote === note.id ? 'pinOff' : 'pin'}
                       label={data.settings.pinnedNote === note.id ? 'unpin from home' : 'pin to home'}
                       onClick={() => { buzz(); update(d => A.togglePinnedNote(d, note.id)); }}
-                      bg={data.settings.pinnedNote === note.id ? TONE.notes.bg : '#fffdfa'}
+                      bg={data.settings.pinnedNote === note.id ? TONE.notes.bg : 'var(--paper)'}
                       color={TONE.notes.ink}
                     />
                     <IconButton icon="pencil" label={`rename ${note.title}`} onClick={() => push(sheet('renameNote', note.id))} bg={TONE.notes.bg} color={TONE.notes.ink} />
                     {note.kind === 'page' && (
                       <IconButton icon="download" label="save as image" onClick={() => exportNotePng(note)} bg={TONE.goals.bg} color={TONE.goals.ink} />
                     )}
-                    <IconButton icon="trash" label={`delete ${note.title}`} onClick={() => { update(d => A.deleteList(d, note.id), 'note deleted'); if (nav.screen.name === 'note') pop(); }} bg="#ffd2cb" color="#8f2c20" />
+                    <IconButton icon="trash" label={`delete ${note.title}`} onClick={() => { update(d => A.deleteList(d, note.id), 'note deleted'); if (nav.screen.name === 'note') pop(); }} bg="var(--accent-soft)" color="var(--accent-ink)" />
                   </>
         )}
       />
@@ -727,22 +737,22 @@ export function AppShell() {
     if (rest('goals')) {
       const active = data.goals.filter(g => !g.archived);
       const logged = active.filter(g => goalStats(g, today).todayHours > 0).length;
-      items.push({ key: 'goals', slot: 'goals', tone: 'goals', title: 'goals', says: active.length ? `${logged} of ${active.length} logged today` : 'hours you want to put in', onOpen: () => push(screen('goals')) });
+      items.push({ key: 'goals', slot: 'goals', title: 'goals', says: active.length ? `${logged} of ${active.length} logged today` : 'hours you want to put in', onOpen: () => push(screen('goals')) });
     }
-    if (rest('notes')) items.push({ key: 'notes', slot: 'notes', tone: 'notes', title: 'notepad', says: data.lists.length ? `${data.lists.length} ${data.lists.length === 1 ? 'note' : 'notes'}` : 'lists, boards and quick notes', onOpen: () => push(screen('notes')) });
+    if (rest('notes')) items.push({ key: 'notes', slot: 'notes', title: 'notepad', says: data.lists.length ? `${data.lists.length} ${data.lists.length === 1 ? 'note' : 'notes'}` : 'lists, boards and quick notes', onOpen: () => push(screen('notes')) });
     if (rest('budget')) {
       const range = scopeRange(data.budget.scope, today, data.settings.weekStart);
       const left = perDayBudget(data.budget, today) * range.days - spentIn(data.spends, range);
-      items.push({ key: 'budget', slot: 'budget', tone: 'budget', title: 'budget', says: data.budget.amount > 0 ? `${money(Math.abs(left), currency)} ${left < 0 ? 'over' : 'left'} this ${data.budget.scope}` : 'spend within what you set', onOpen: () => push(screen('budget')) });
+      items.push({ key: 'budget', slot: 'budget', title: 'budget', says: data.budget.amount > 0 ? `${money(Math.abs(left), currency)} ${left < 0 ? 'over' : 'left'} this ${data.budget.scope}` : 'spend within what you set', onOpen: () => push(screen('budget')) });
     }
     if (rest('cycle')) {
       const until = cycle.daysUntilNext;
-      items.push({ key: 'cycle', slot: 'cycle', tone: 'cycle', title: 'cycle', says: cycle.ongoing ? `day ${cycle.dayOfCycle}, ongoing` : until === null ? 'log a period to start' : until < 0 ? `expected ${-until} ${until === -1 ? 'day' : 'days'} ago` : until === 0 ? 'expected today' : `${until} ${until === 1 ? 'day' : 'days'} to next`, onOpen: () => push(screen('cycle')) });
+      items.push({ key: 'cycle', slot: 'cycle', title: 'cycle', says: cycle.ongoing ? `day ${cycle.dayOfCycle}, ongoing` : until === null ? 'log a period to start' : until < 0 ? `expected ${-until} ${until === -1 ? 'day' : 'days'} ago` : until === 0 ? 'expected today' : `${until} ${until === 1 ? 'day' : 'days'} to next`, onOpen: () => push(screen('cycle')) });
     }
     items.push(
-      { key: 'wrap', slot: 'today', tone: 'today', title: 'close the day', says: 'what you did, and a place for the rest', onOpen: () => push(sheet('wrapUp')) },
-      { key: 'search', slot: 'search', tone: 'neutral', title: 'search', says: 'tasks, notes, goals and spending', onOpen: () => push(screen('search')) },
-      { key: 'settings', slot: 'settings', tone: 'neutral', title: 'settings', says: 'your day, reminders, look and backups', onOpen: () => push(screen('settings')) },
+      { key: 'wrap', slot: 'today', title: 'close the day', says: 'what you did, and a place for the rest', onOpen: () => push(sheet('wrapUp')) },
+      { key: 'search', slot: 'search', title: 'search', says: 'tasks, notes, goals and spending', onOpen: () => push(screen('search')) },
+      { key: 'settings', slot: 'settings', title: 'settings', says: 'your day, reminders, look and backups', onOpen: () => push(screen('settings')) },
     );
     return items;
   };
@@ -881,7 +891,7 @@ export function AppShell() {
 
       case 'focus':
         return timed && timer ? (
-          <Screen paper paperColor="#fff3dc" header={<ScreenHeader title="one thing" tone="notes" onBack={pop} />}>
+          <Screen paper paperColor="var(--paper)" header={<ScreenHeader title="one thing" tone="notes" onBack={pop} />}>
             <FocusScreen
               task={timed}
               timer={timer}
@@ -937,8 +947,8 @@ export function AppShell() {
 
   return (
     <LayoutContext.Provider value={layout}>
+    <PickerContext.Provider value={picking}>
       <div data-side={side || undefined} data-layout={layout.mode} style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden', background: WALL, display: 'flex' }}>
-        <ArtworkLayer artworkUrl={data.settings.artworkUrl} enabled={data.settings.artworkEnabled} />
 
         {side && (
           <SideNav
@@ -1142,6 +1152,7 @@ export function AppShell() {
         tabIndex={-1}
       />
       </div>
+    </PickerContext.Provider>
     </LayoutContext.Provider>
   );
 }
@@ -1149,8 +1160,8 @@ export function AppShell() {
 function WeekArrows({ onStep }: { onStep: (days: number) => void }) {
   return (
     <>
-      <IconButton icon="chevronLeft" label="previous week" onClick={() => onStep(-7)} color="#8a3f31" size={42} iconSize={17} />
-      <IconButton icon="chevronRight" label="next week" onClick={() => onStep(7)} color="#8a3f31" size={42} iconSize={17} />
+      <IconButton icon="chevronLeft" label="previous week" onClick={() => onStep(-7)} color="var(--muted)" size={42} iconSize={17} />
+      <IconButton icon="chevronRight" label="next week" onClick={() => onStep(7)} color="var(--muted)" size={42} iconSize={17} />
     </>
   );
 }

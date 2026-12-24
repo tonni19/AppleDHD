@@ -18,7 +18,7 @@ self.addEventListener('install', event => {
     await cache.put('/', page);
     const built = new Set(html.match(/\/_next\/static\/[^"'\\)\s]+/g) ?? []);
     // One missing picture must not stop the rest from being kept.
-    await Promise.allSettled([...built, ...ART, '/artwork/home_bg.png', '/manifest.webmanifest'].map(url => cache.add(url)));
+    await Promise.allSettled([...built, ...ART, '/artwork/cafe.png', '/manifest.webmanifest'].map(url => cache.add(url)));
     await self.skipWaiting();
   })());
 });

@@ -1,7 +1,20 @@
-export const INK = '#6b3226';
+/*
+ * Every colour in the app has a name here and its value in globals.css, once for
+ * each look. A screen says what a colour is for, never what it is, so a look can
+ * change without touching a screen.
+ */
 
-/** The artwork's own wall colour, sampled from the drawing, so anything it does not cover blends in. */
-export const WALL = '#f9ab8a';
+/** The drawn outline. Only for what stands on the wall by itself: cards, pages, the main button. */
+export const INK = 'var(--ink)';
+
+/** The quieter outline, for everything inside a card. If all of it is outlined in ink, none of it stands out. */
+export const EDGE = 'var(--edge)';
+
+/** The wall behind it all. */
+export const WALL = 'var(--wall)';
+
+/** What every card is made of. Sections are told apart by their drawing, not by painting whole cards. */
+export const CARD = 'var(--card)';
 
 export type CatKey = 'mild' | 'important' | 'vimp';
 
@@ -16,10 +29,14 @@ export interface CatInfo {
   full: string;
 }
 
+const cat = (key: string, label: string, full: string): CatInfo => ({
+  color: `var(--${key})`, soft: `var(--${key}-soft)`, ink: `var(--${key}-ink)`, solid: `var(--${key}-solid)`, onSolid: `var(--${key}-on)`, label, full,
+});
+
 export const CATS: Record<CatKey, CatInfo> = {
-  mild: { color: '#6ea45f', soft: '#dcecc9', ink: '#3a5a29', solid: '#8bbf7c', onSolid: '#1f3514', label: 'mild', full: 'mild' },
-  important: { color: '#e8b13a', soft: '#ffe6b3', ink: '#7a5312', solid: '#e8b13a', onSolid: '#432c05', label: 'important', full: 'important' },
-  vimp: { color: '#e0503a', soft: '#ffd2cb', ink: '#8f2c20', solid: '#c93d2b', onSolid: '#fff6f0', label: 'very imp', full: 'very important' },
+  mild: cat('mild', 'mild', 'mild'),
+  important: cat('imp', 'important', 'important'),
+  vimp: cat('vimp', 'very imp', 'very important'),
 };
 
 export const CAT_KEYS: CatKey[] = ['mild', 'important', 'vimp'];
@@ -33,24 +50,24 @@ export function catOf(k: string): CatInfo {
 
 /** Per-section accents, so each screen keeps its own identity. */
 export const TONE = {
-  brand: { bg: '#ffe0c2', ink: '#8a3f31', solid: '#e0503a' },
-  today: { bg: '#ffe0c2', ink: '#8a4032', solid: '#e8913a' },
-  goals: { bg: '#dcecc9', ink: '#3a5a29', solid: '#8fae74' },
-  cycle: { bg: '#ffd6e3', ink: '#98305a', solid: '#ef7a9b' },
-  budget: { bg: '#e2dcf2', ink: '#463668', solid: '#b9a9e0' },
-  notes: { bg: '#ffe6b3', ink: '#7a5312', solid: '#e8b13a' },
-  neutral: { bg: '#f1e2d8', ink: '#7d4d41', solid: '#c9a394' },
+  brand: { bg: 'var(--card)', ink: 'var(--muted)', solid: 'var(--accent)' },
+  today: { bg: 'var(--card)', ink: 'var(--muted)', solid: 'var(--accent)' },
+  goals: { bg: 'var(--mild-soft)', ink: 'var(--mild-ink)', solid: 'var(--mild)' },
+  cycle: { bg: 'var(--cycle-soft)', ink: 'var(--cycle-ink)', solid: 'var(--cycle)' },
+  budget: { bg: 'var(--budget-soft)', ink: 'var(--budget-ink)', solid: 'var(--budget)' },
+  notes: { bg: 'var(--imp-soft)', ink: 'var(--imp-ink)', solid: 'var(--imp)' },
+  neutral: { bg: 'var(--sunk)', ink: 'var(--muted)', solid: 'var(--faint)' },
 } as const;
 
 export type ToneKey = keyof typeof TONE;
 
-export const PIN = ['#e8b13a', '#f4aec0', '#8fae74', '#b9a9e0'];
+export const PIN = ['var(--imp)', 'var(--cycle)', 'var(--mild)', 'var(--budget)'];
 
-/** The app's red, one step deeper, for anything with words on it: the plain red is too light for white text. */
-export const RED = '#c93d2b';
+/** The one strong colour. It marks the thing to do next, so a screen has one of it, or two. */
+export const RED = 'var(--accent)';
 
 /** Finished things: the colour drains out instead of the whole row fading, so they can still be read. */
-export const DONE = { bg: '#f1e8df', ink: '#6b4a3f' };
+export const DONE = { bg: 'var(--sunk)', ink: 'var(--muted)' };
 
 /** Sticky note colours, paired with an ink that stays readable on them. */
 export const STICKY_TINT = ['#ffe9a8', '#ffc9d6', '#d3e9be', '#dcd4f2', '#ffd9bd', '#c9e6ea'];

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useLayout, type Layout as AppLayout } from '@/hooks/useLayout';
-import { FONT, INK, RED } from '@/lib/constants';
+import { EDGE, FONT, RED } from '@/lib/constants';
 import { SectionIcon } from './icons/SectionIcon';
 
 /**
@@ -231,7 +231,7 @@ export function Tour({ onClose, onAddFirst }: Props) {
             position: 'absolute',
             left: rect.x, top: rect.y, width: rect.w, height: rect.h,
             borderRadius: Math.min(step.radius ?? 24, rect.h / 2 + PAD),
-            boxShadow: '0 0 0 3px #ffd166, 0 0 0 9999px rgba(42,16,10,.62)',
+            boxShadow: '0 0 0 3px var(--glow), 0 0 0 9999px rgba(42,16,10,.62)',
             transition: 'left .3s ease, top .3s ease, width .3s ease, height .3s ease, border-radius .3s ease',
             pointerEvents: 'none',
           }}
@@ -253,28 +253,28 @@ export function Tour({ onClose, onAddFirst }: Props) {
           ...place,
           padding: '16px 16px 14px',
           borderRadius: 26,
-          background: '#fff7f2',
-          border: `3px solid ${INK}`,
-          boxShadow: '5px 6px 0 rgba(80,26,18,.5)',
+          background: 'var(--card)',
+          border: `2px solid ${EDGE}`,
+          boxShadow: 'var(--lift-card)',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
           {(first || last) && <SectionIcon slot="brand" size={42} />}
-          <div style={{ flex: 1, minWidth: 0, fontFamily: FONT.display, fontWeight: 700, fontSize: 20, lineHeight: 1.15, color: '#5a2f28' }}>
+          <div style={{ flex: 1, minWidth: 0, fontFamily: FONT.display, fontWeight: 700, fontSize: 20, lineHeight: 1.15, color: 'var(--title)' }}>
             {step.title}
           </div>
           {!last && (
             <button
               type="button"
               onClick={onClose}
-              style={{ flex: 'none', height: 42, padding: '0 12px', borderRadius: 12, background: 'transparent', border: 'none', fontFamily: FONT.body, fontWeight: 800, fontSize: 14, color: '#7d5347' }}
+              style={{ flex: 'none', height: 42, padding: '0 12px', borderRadius: 12, background: 'transparent', border: 'none', fontFamily: FONT.body, fontWeight: 800, fontSize: 14, color: 'var(--muted)' }}
             >
               skip
             </button>
           )}
         </div>
 
-        <p style={{ margin: '0 0 14px', fontFamily: FONT.body, fontWeight: 700, fontSize: 15, lineHeight: 1.45, color: '#5a3f35' }}>
+        <p style={{ margin: '0 0 14px', fontFamily: FONT.body, fontWeight: 700, fontSize: 15, lineHeight: 1.45, color: 'var(--title)' }}>
           {step.text}
         </p>
 
@@ -286,7 +286,7 @@ export function Tour({ onClose, onAddFirst }: Props) {
                 key={stepIndex}
                 style={{
                   width: stepIndex === index ? 18 : 8, height: 8, borderRadius: 4,
-                  background: i <= position ? '#e0503a' : '#ecd5ca',
+                  background: i <= position ? 'var(--accent)' : 'var(--sunk)',
                   transition: 'width .25s ease',
                 }}
               />
@@ -312,13 +312,13 @@ export function Tour({ onClose, onAddFirst }: Props) {
 
 const secondaryBtn: React.CSSProperties = {
   flex: 'none', height: 44, padding: '0 14px', borderRadius: 15,
-  background: '#fffdfa', border: `3px solid ${INK}`,
-  fontFamily: FONT.display, fontWeight: 700, fontSize: 14.5, color: '#7d4d41',
+  background: 'var(--paper)', border: `2px solid ${EDGE}`,
+  fontFamily: FONT.display, fontWeight: 700, fontSize: 14.5, color: 'var(--muted)',
 };
 
 const primaryBtn: React.CSSProperties = {
   flex: 'none', height: 44, padding: '0 18px', borderRadius: 15,
-  background: RED, border: `3px solid ${INK}`,
-  boxShadow: '3px 4px 0 rgba(80,26,18,.5)',
-  fontFamily: FONT.display, fontWeight: 700, fontSize: 15, color: '#fff6f0',
+  background: RED, border: `2px solid ${EDGE}`,
+  boxShadow: 'var(--lift)',
+  fontFamily: FONT.display, fontWeight: 700, fontSize: 15, color: 'var(--on-accent)',
 };

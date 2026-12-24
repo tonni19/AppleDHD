@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { FONT, INK } from '@/lib/constants';
+import { EDGE, FONT } from '@/lib/constants';
 import type { Timer } from '@/lib/types';
 import { Icon } from './icons/Icon';
 
@@ -21,18 +21,18 @@ export function Elapsed({ timer }: { timer: Timer }) {
 export function TimerChip({ timer, name, words, onStop, onOpen }: { timer: Timer; name: string; words: boolean; onStop: () => void; onOpen: () => void }) {
   if (!words) {
     return (
-      <button type="button" onClick={onOpen} aria-label={`timing ${name}, open goals`} title={`timing ${name}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, padding: '6px 8px', borderRadius: 14, background: '#dcecc9', border: `3px solid ${INK}`, color: '#2f4a22', fontFamily: FONT.display, fontWeight: 700, fontSize: 13, lineHeight: 1.1 }}>
+      <button type="button" onClick={onOpen} aria-label={`timing ${name}, open goals`} title={`timing ${name}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1, padding: '6px 8px', borderRadius: 14, background: 'var(--mild-soft)', border: `2px solid ${EDGE}`, color: 'var(--mild-ink)', fontFamily: FONT.display, fontWeight: 700, fontSize: 13, lineHeight: 1.1 }}>
         <Icon name="clock" size={15} strokeWidth={2.8} /><Elapsed timer={timer} />
       </button>
     );
   }
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 9px 8px 12px', borderRadius: 18, background: '#dcecc9', border: `3px solid ${INK}`, boxShadow: '3px 4px 0 rgba(80,26,18,.35)' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 9px 8px 12px', borderRadius: 18, background: 'var(--mild-soft)', border: `2px solid ${EDGE}`, boxShadow: 'var(--lift)' }}>
       <button type="button" data-still onClick={onOpen} style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
-        <span style={{ display: 'block', fontFamily: FONT.display, fontWeight: 700, fontSize: 19, lineHeight: 1.1, color: '#2f4a22' }}><Elapsed timer={timer} /></span>
-        <span style={{ display: 'block', fontFamily: FONT.hand, fontSize: 15, lineHeight: 1.2, color: '#3a5a29', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
+        <span style={{ display: 'block', fontFamily: FONT.display, fontWeight: 700, fontSize: 19, lineHeight: 1.1, color: 'var(--mild-ink)' }}><Elapsed timer={timer} /></span>
+        <span style={{ display: 'block', fontFamily: FONT.hand, fontSize: 15, lineHeight: 1.2, color: 'var(--mild-ink)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{name}</span>
       </button>
-      <button type="button" onClick={onStop} aria-label={`stop timing ${name} and log it`} style={{ flex: 'none', height: 38, padding: '0 12px', borderRadius: 13, background: '#fffdfa', border: `2.5px solid ${INK}`, fontFamily: FONT.display, fontWeight: 700, fontSize: 14, color: '#3a5a29' }}>stop</button>
+      <button type="button" onClick={onStop} aria-label={`stop timing ${name} and log it`} style={{ flex: 'none', height: 38, padding: '0 12px', borderRadius: 13, background: 'var(--paper)', border: `2px solid ${EDGE}`, fontFamily: FONT.display, fontWeight: 700, fontSize: 14, color: 'var(--mild-ink)' }}>stop</button>
     </div>
   );
 }

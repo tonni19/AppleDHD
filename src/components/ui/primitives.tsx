@@ -1,8 +1,8 @@
 'use client';
 
 import { createContext, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { FONT, INK } from '@/lib/constants';
-import { shadowBtn } from '@/lib/style';
+import { EDGE, FONT } from '@/lib/constants';
+import { shadowBtn, pressEdge } from '@/lib/style';
 import { Icon, type IconName } from '../icons/Icon';
 import { SectionIcon, type ArtSlot } from '../icons/SectionIcon';
 
@@ -21,7 +21,7 @@ export function ArtButton({ slot, label, onClick, size = 42 }: { slot: ArtSlot; 
       title={label}
       style={{ flex: 'none', width: size + 6, height: size + 6, padding: 0, background: 'transparent', border: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
     >
-      <SectionIcon slot={slot} size={size} style={{ filter: 'drop-shadow(2px 3px 0 rgba(80,26,18,.35))' }} />
+      <SectionIcon slot={slot} size={size} style={{ filter: 'drop-shadow(var(--lift))' }} />
     </button>
   );
 }
@@ -86,8 +86,8 @@ export function Dropdown({ value, options, onChange, label }: { value: number; o
         style={{
           display: 'flex', alignItems: 'center', gap: 8,
           height: 44, padding: '0 12px 0 14px', borderRadius: 15,
-          border: `3px solid ${INK}`, background: '#fffdfa',
-          fontFamily: FONT.body, fontWeight: 800, fontSize: 14, color: '#4a251f',
+          border: `2px solid ${EDGE}`, background: 'var(--paper)',
+          fontFamily: FONT.body, fontWeight: 800, fontSize: 14, color: 'var(--text)',
         }}
       >
         {current?.label}
@@ -102,8 +102,8 @@ export function Dropdown({ value, options, onChange, label }: { value: number; o
             position: 'absolute', top: 'calc(100% + 6px)', right: 0, zIndex: 40,
             minWidth: '100%', maxHeight: 260, overflowY: 'auto',
             padding: 6, borderRadius: 18,
-            background: '#fffdfa', border: `3px solid ${INK}`,
-            boxShadow: shadowBtn(0.4),
+            background: 'var(--paper)', border: `2px solid ${EDGE}`,
+            boxShadow: shadowBtn,
           }}
         >
           {options.map(o => {
@@ -118,9 +118,9 @@ export function Dropdown({ value, options, onChange, label }: { value: number; o
                 style={{
                   display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14,
                   width: '100%', height: 40, padding: '0 10px', borderRadius: 12,
-                  background: on ? '#ffd2cb' : 'transparent',
+                  background: on ? 'var(--accent-soft)' : 'transparent',
                   fontFamily: FONT.body, fontWeight: on ? 800 : 700, fontSize: 14,
-                  color: on ? '#8f2c20' : '#5b4a80', textAlign: 'left', whiteSpace: 'nowrap',
+                  color: on ? 'var(--accent-ink)' : 'var(--budget-ink)', textAlign: 'left', whiteSpace: 'nowrap',
                 }}
               >
                 {o.label}
@@ -151,7 +151,7 @@ interface IconButtonProps {
  * it always carries an accessible name — the old emoji buttons announced
  * themselves as "flower" or nothing at all.
  */
-export function IconButton({ icon, label, onClick, bg = '#fffdfa', color = '#7d4d41', size = 40, iconSize = 18, radius, style }: IconButtonProps) {
+export function IconButton({ icon, label, onClick, bg = 'var(--paper)', color = 'var(--muted)', size = 40, iconSize = 18, radius, style }: IconButtonProps) {
   return (
     <button
       type="button"
@@ -164,8 +164,8 @@ export function IconButton({ icon, label, onClick, bg = '#fffdfa', color = '#7d4
         flex: 'none',
         borderRadius: radius ?? size / 2.6,
         background: bg,
-        border: `3px solid ${INK}`,
-        boxShadow: shadowBtn(0.35),
+        border: pressEdge(bg),
+        boxShadow: shadowBtn,
         color,
         display: 'flex',
         alignItems: 'center',
@@ -192,7 +192,7 @@ export function DeleteButton({ label, onClick }: { label: string; onClick: () =>
       aria-label={label}
       title={label}
       className="ap-quiet"
-      style={{ width: 42, height: 42, flex: 'none', marginRight: -6, borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#7a3a2e' }}
+      style={{ width: 42, height: 42, flex: 'none', marginRight: -6, borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted)' }}
     >
       <Icon name="trash" size={18} strokeWidth={2.4} />
     </button>
@@ -222,14 +222,14 @@ export function EmptyState({ icon, art, title, hint, action }: EmptyProps) {
         gap: 8,
         padding: '24px 16px',
         borderRadius: 22,
-        border: '3px dashed rgba(107,50,38,.4)',
+        border: '3px dashed color-mix(in srgb, var(--ink) 40%, transparent)',
         textAlign: 'center',
       }}
     >
       {art && <div style={{ marginBottom: 2 }}>{art}</div>}
       {icon && <div style={{ opacity: 0.55, marginBottom: 2 }}>{icon}</div>}
-      <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 22, lineHeight: 1.1, color: '#8a5148' }}>{title}</div>
-      {hint && <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 16, lineHeight: 1.25, color: '#7d5347', maxWidth: 260 }}>{hint}</div>}
+      <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 22, lineHeight: 1.1, color: 'var(--muted)' }}>{title}</div>
+      {hint && <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 16, lineHeight: 1.25, color: 'var(--muted)', maxWidth: 260 }}>{hint}</div>}
       {action && <div style={{ marginTop: 6 }}>{action}</div>}
     </div>
   );
@@ -264,15 +264,15 @@ export function Toast({ message, actionLabel, onAction, onDismiss }: ToastProps)
         gap: 10,
         padding: '11px 12px',
         borderRadius: 20,
-        background: '#fff6f0',
-        border: `3px solid ${INK}`,
-        boxShadow: '4px 5px 0 rgba(80,26,18,.45)',
+        background: 'var(--on-accent)',
+        border: `2px solid ${EDGE}`,
+        boxShadow: '4px 5px 0 var(--shade)',
         animation: 'apToastIn .2s ease',
       }}
     >
       <div style={{
         flex: 1, minWidth: 0, fontFamily: FONT.body, fontWeight: 800, fontSize: 14,
-        lineHeight: 1.35, color: '#5a2f28',
+        lineHeight: 1.35, color: 'var(--title)',
         // Wraps rather than truncating: a clipped message is unreadable exactly
         // when it matters, which is when something has gone wrong.
         display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 4, overflow: 'hidden',
@@ -286,14 +286,14 @@ export function Toast({ message, actionLabel, onAction, onDismiss }: ToastProps)
           onClick={onAction}
           style={{
             display: 'flex', alignItems: 'center', gap: 6, height: 42, padding: '0 14px', borderRadius: 14, whiteSpace: 'nowrap',
-            background: '#dcecc9', border: `3px solid ${INK}`, color: '#3a5a29',
+            background: 'var(--mild-soft)', border: `2px solid ${EDGE}`, color: 'var(--mild-ink)',
             fontFamily: FONT.display, fontWeight: 700, fontSize: 14,
           }}
         >
           {actionLabel === 'undo' && <Icon name="undo" size={15} strokeWidth={2.8} />}{actionLabel}
         </button>
       )}
-      <IconButton icon="close" label="dismiss" onClick={onDismiss} size={42} iconSize={15} bg="#f1e2d8" />
+      <IconButton icon="close" label="dismiss" onClick={onDismiss} size={42} iconSize={15} bg="var(--sunk)" />
     </div>
   );
 }
@@ -303,9 +303,9 @@ export function Toast({ message, actionLabel, onAction, onDismiss }: ToastProps)
 /** Two or three ways to look at the same thing. */
 export function Segments<T extends string>({ label, value, options, onChange }: { label: string; value: T; options: readonly (readonly [T, string])[]; onChange: (v: T) => void }) {
   return (
-    <div role="group" aria-label={label} style={{ flex: 'none', display: 'flex', borderRadius: 15, border: `3px solid ${INK}`, overflow: 'hidden', background: '#fffdfa' }}>
+    <div role="group" aria-label={label} style={{ flex: 'none', display: 'flex', borderRadius: 15, border: `2px solid ${EDGE}`, overflow: 'hidden', background: 'var(--paper)' }}>
       {options.map(([k, name]) => (
-        <button key={k} type="button" data-still onClick={() => onChange(k)} aria-pressed={value === k} style={{ height: 42, padding: '0 13px', background: value === k ? '#ffc9bf' : 'transparent', fontFamily: FONT.display, fontWeight: 600, fontSize: 14, color: value === k ? '#8f2c20' : '#7d4a41' }}>{name}</button>
+        <button key={k} type="button" data-still onClick={() => onChange(k)} aria-pressed={value === k} style={{ height: 42, padding: '0 13px', background: value === k ? 'var(--accent-soft)' : 'transparent', fontFamily: FONT.display, fontWeight: 600, fontSize: 14, color: value === k ? 'var(--accent-ink)' : 'var(--muted)' }}>{name}</button>
       ))}
     </div>
   );
@@ -334,9 +334,9 @@ export function Switch({ on, onChange, label }: SwitchProps) {
         height: 34,
         flex: 'none',
         borderRadius: 18,
-        background: on ? '#8fae74' : '#f1e2d8',
-        border: `3px solid ${INK}`,
-        boxShadow: shadowBtn(0.3),
+        background: on ? 'var(--mild)' : 'var(--sunk)',
+        border: `2px solid ${EDGE}`,
+        boxShadow: shadowBtn,
         display: 'flex',
         alignItems: 'center',
         justifyContent: on ? 'flex-end' : 'flex-start',
@@ -349,12 +349,12 @@ export function Switch({ on, onChange, label }: SwitchProps) {
           width: 24,
           height: 24,
           borderRadius: '50%',
-          background: '#fffdfa',
-          border: `2.5px solid ${INK}`,
+          background: 'var(--paper)',
+          border: `2px solid ${EDGE}`,
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          color: '#3a5a29',
+          color: 'var(--mild-ink)',
           transition: 'transform .18s ease',
         }}
       >
@@ -372,7 +372,7 @@ const Grouped = createContext(false);
 export function SettingGroup({ children }: { children: ReactNode }) {
   return (
     <Grouped.Provider value>
-      <div className="ap-group" style={{ marginBottom: 22, borderRadius: 20, background: '#fffdfa', border: `3px solid ${INK}`, boxShadow: '2px 3px 0 rgba(80,26,18,.25)' }}>{children}</div>
+      <div className="ap-group" style={{ marginBottom: 22, borderRadius: 20, background: 'var(--paper)', border: `2px solid ${EDGE}`, boxShadow: 'var(--lift)' }}>{children}</div>
     </Grouped.Provider>
   );
 }
@@ -380,7 +380,7 @@ export function SettingGroup({ children }: { children: ReactNode }) {
 /** The badge at the end of a row that is itself the button. A drawing, not a second button. */
 export function RowBadge({ icon, bg, color }: { icon: IconName; bg: string; color: string }) {
   return (
-    <span aria-hidden="true" style={{ width: 38, height: 38, flex: 'none', borderRadius: 14, background: bg, border: `3px solid ${INK}`, color, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+    <span aria-hidden="true" style={{ width: 38, height: 38, flex: 'none', borderRadius: 14, background: bg, border: `2px solid ${EDGE}`, color, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
       <Icon name={icon} size={17} strokeWidth={2.6} />
     </span>
   );
@@ -392,8 +392,8 @@ export function SettingRow({ title, hint, leading, trailing, onClick }: { title:
     <>
       {leading}
       <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
-        <div style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 15, lineHeight: 1.3, color: '#4a251f' }}>{title}</div>
-        {hint && <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 14.5, lineHeight: 1.25, color: '#7d5347' }}>{hint}</div>}
+        <div style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 15, lineHeight: 1.3, color: 'var(--text)' }}>{title}</div>
+        {hint && <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 14.5, lineHeight: 1.25, color: 'var(--muted)' }}>{hint}</div>}
       </div>
       {trailing}
     </>
@@ -407,9 +407,9 @@ export function SettingRow({ title, hint, leading, trailing, onClick }: { title:
     width: '100%',
     padding: '12px 13px',
     borderRadius: 18,
-    background: '#fffdfa',
-    border: `3px solid ${INK}`,
-    boxShadow: '2px 3px 0 rgba(80,26,18,.25)',
+    background: 'var(--paper)',
+    border: `2px solid ${EDGE}`,
+    boxShadow: 'var(--lift)',
   };
 
   return onClick
@@ -417,7 +417,7 @@ export function SettingRow({ title, hint, leading, trailing, onClick }: { title:
     : <div style={style}>{inner}</div>;
 }
 
-export function SectionLabel({ children, color = '#5a2f28', as: H = 'h2' }: { children: ReactNode; color?: string; as?: 'h2' | 'h3' }) {
+export function SectionLabel({ children, color = 'var(--title)', as: H = 'h2' }: { children: ReactNode; color?: string; as?: 'h2' | 'h3' }) {
   return (
     <H style={{ fontFamily: FONT.display, fontWeight: 700, fontSize: 17, lineHeight: 1.25, color, margin: '2px 0 9px' }}>{children}</H>
   );

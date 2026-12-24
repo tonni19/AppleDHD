@@ -32,7 +32,7 @@ interface Props {
  * Escape and the scrim dismiss it, focus moves in and is put back on exit, and
  * Tab stays inside.
  */
-export function Sheet({ onClose, zIndex = 60, bg = '#fff7f2', title, badge, titleColor = '#5a2f28', padding = '16px 18px 20px', width = 520, top = false, footer, children }: Props) {
+export function Sheet({ onClose, zIndex = 60, bg = 'var(--card)', title, badge, titleColor = 'var(--title)', padding = '16px 18px 20px', width = 520, top = false, footer, children }: Props) {
   const { side: dialog } = useLayout();
   const cardRef = useRef<HTMLDivElement | null>(null);
   // Read while first rendering: by the time an effect runs, an autofocused field has already taken over.
@@ -94,7 +94,7 @@ export function Sheet({ onClose, zIndex = 60, bg = '#fff7f2', title, badge, titl
         tabIndex={-1}
         data-still
         style={{
-          position: 'absolute', inset: 0, background: 'rgba(70,16,10,.42)', cursor: 'default',
+          position: 'absolute', inset: 0, background: 'var(--veil)', cursor: 'default',
           backdropFilter: 'blur(3px)', WebkitBackdropFilter: 'blur(3px)', animation: 'apFade .18s ease',
         }}
       />
@@ -110,14 +110,14 @@ export function Sheet({ onClose, zIndex = 60, bg = '#fff7f2', title, badge, titl
           boxSizing: 'border-box',
           overflowY: 'auto',
           background: bg,
-          border: `4px solid ${INK}`,
+          border: `2.5px solid ${INK}`,
           outline: 'none',
           ...(dialog ? {
             width: `min(${width}px, 100%)`,
             maxHeight: '100%',
             borderRadius: 30,
             padding: '20px 22px 22px',
-            boxShadow: '8px 10px 0 rgba(70,16,10,.4)',
+            boxShadow: '0 18px 50px var(--shade)',
             animation: 'apSettle .22s cubic-bezier(.22,1,.36,1)',
           } : {
             margin: '0 8px',
@@ -125,13 +125,13 @@ export function Sheet({ onClose, zIndex = 60, bg = '#fff7f2', title, badge, titl
             maxHeight: 'calc(100% - var(--sa-top) - 24px)',
             borderRadius: 34,
             padding,
-            boxShadow: '0 -10px 40px rgba(70,16,10,.35)',
+            boxShadow: '0 -10px 40px var(--shade)',
             animation: 'apRise .26s cubic-bezier(.2,.9,.3,1)',
           }),
         }}
         className="ap-scroll"
       >
-        {!dialog && <div aria-hidden="true" style={{ width: 48, height: 6, borderRadius: 4, background: 'rgba(107,50,38,.35)', margin: '0 auto 12px' }} />}
+        {!dialog && <div aria-hidden="true" style={{ width: 48, height: 6, borderRadius: 4, background: 'color-mix(in srgb, var(--ink) 35%, transparent)', margin: '0 auto 12px' }} />}
 
         {title && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14 }}>
@@ -139,13 +139,13 @@ export function Sheet({ onClose, zIndex = 60, bg = '#fff7f2', title, badge, titl
             <h2 style={{ flex: 1, minWidth: 0, margin: 0, fontFamily: FONT.display, fontWeight: 700, fontSize: 20, lineHeight: 1.15, color: titleColor, overflowWrap: 'anywhere' }}>
               {title}
             </h2>
-            <IconButton icon="close" label="close" onClick={onClose} size={42} iconSize={16} bg="#f1e2d8" />
+            <IconButton icon="close" label="close" onClick={onClose} size={42} iconSize={16} bg="var(--sunk)" />
           </div>
         )}
 
         {children}
         {footer && (
-          <div style={{ position: 'sticky', bottom: dialog ? -22 : -20, zIndex: 5, display: 'flex', gap: 10, margin: dialog ? '0 -22px -22px' : '0 -18px -20px', padding: dialog ? '12px 22px 22px' : '12px 18px 20px', background: bg, borderTop: '2px dotted rgba(107,50,38,.3)' }}>{footer}</div>
+          <div style={{ position: 'sticky', bottom: dialog ? -22 : -20, zIndex: 5, display: 'flex', gap: 10, margin: dialog ? '0 -22px -22px' : '0 -18px -20px', padding: dialog ? '12px 22px 22px' : '12px 18px 20px', background: bg, borderTop: '2px dotted color-mix(in srgb, var(--ink) 30%, transparent)' }}>{footer}</div>
         )}
       </div>
     </div>

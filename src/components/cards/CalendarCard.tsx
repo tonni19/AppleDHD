@@ -1,11 +1,11 @@
 'use client';
 
 import { useMemo } from 'react';
-import { CATS, catOf, FONT, INK } from '@/lib/constants';
+import { catOf, CATS, EDGE, FONT, INK } from '@/lib/constants';
 import { dayHeading, daysBetween, MONTHS, prettyFull, weekdayLabels } from '@/lib/date';
 import { isOpen, isRoutine, leadTask, monthGrid, occurrencesInRange, openFirst, tasksForDate, type CycleMark } from '@/lib/logic';
 import { daysOf } from '@/lib/shape';
-import { chipStyle, rowShell } from '@/lib/style';
+import { chipStyle, rowShell, dayMark } from '@/lib/style';
 import type { Task, WeekStart } from '@/lib/types';
 import { Icon } from '../icons/Icon';
 import { TaskRow } from '../TaskRow';
@@ -47,14 +47,14 @@ export function CalendarCard(props: Props) {
   const viewingNow = today.startsWith(`${view.y}-${String(view.m + 1).padStart(2, '0')}`);
 
   const backToToday = (
-    <button type="button" onClick={props.onToday} style={{ ...chipStyle('#ffd2cb', '#8f2c20'), height: 42, padding: '0 14px', fontSize: 13.5 }}>back to today</button>
+    <button type="button" onClick={props.onToday} style={{ ...chipStyle('var(--accent-soft)', 'var(--accent-ink)'), height: 42, padding: '0 14px', fontSize: 13.5 }}>back to today</button>
   );
 
   return (
     <>
       {!props.headless && (
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-          <h2 style={{ flex: 1, minWidth: 0, margin: 0, fontFamily: FONT.display, fontWeight: 700, fontSize: 19, lineHeight: 1, color: '#5a2f28' }}>{monthName(view, today)}</h2>
+          <h2 style={{ flex: 1, minWidth: 0, margin: 0, fontFamily: FONT.display, fontWeight: 700, fontSize: 19, lineHeight: 1, color: 'var(--title)' }}>{monthName(view, today)}</h2>
           {!viewingNow && backToToday}
           <MonthArrows view={view} onChangeView={props.onChangeView} />
         </div>
@@ -62,7 +62,7 @@ export function CalendarCard(props: Props) {
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,1fr)', marginBottom: 4 }}>
         {weekdayLabels(weekStart).map(d => (
-          <div key={d} style={{ textAlign: 'center', fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, color: '#7d5347' }}>{d}</div>
+          <div key={d} style={{ textAlign: 'center', fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, color: 'var(--muted)' }}>{d}</div>
         ))}
       </div>
 
@@ -84,16 +84,13 @@ export function CalendarCard(props: Props) {
           const c = lead ? catOf(lead.cat) : null;
           const allDone = once.length > 0 && !lead;
 
-          const bg = isSel
-            ? '#c93d2b'
-            // Days of another month say how full they are with dots alone, and leave the colour to this one.
-            : !cell.inMonth ? 'transparent'
+          const bg = !cell.inMonth ? 'transparent'
             : c ? c.soft
-            : mark === 'logged' ? '#ffd6e3'
-            : allDone ? '#f0eae4'
+            : mark === 'logged' ? 'var(--cycle-soft)'
+            : allDone ? 'var(--sunk)'
             : 'transparent';
 
-          const fg = isSel ? '#fff6f0' : !cell.inMonth ? '#7d5347' : c ? c.ink : mark === 'logged' ? '#98305a' : '#5a3229';
+          const fg = !cell.inMonth ? 'var(--muted)' : c ? c.ink : mark === 'logged' ? 'var(--cycle-ink)' : 'var(--title)';
 
           return (
             <button
@@ -113,7 +110,9 @@ export function CalendarCard(props: Props) {
                 gap: 2,
                 borderRadius: 13,
                 background: bg,
-                border: isSel || (cell.inMonth && (c || mark === 'logged')) ? `2.5px solid ${INK}` : '2.5px solid transparent',
+                border: `2.5px solid ${isSel ? INK : 'transparent'}`,
+                // Coloured days stay apart from each other without a line round each.
+                backgroundClip: isSel ? undefined : 'padding-box',
               }}
             >
               {/* Cycle rides in the corner, never in the background: a day with
@@ -125,33 +124,20 @@ export function CalendarCard(props: Props) {
                   style={{
                     position: 'absolute', top: 3, right: 4,
                     width: 7, height: 7, borderRadius: '50%',
-                    background: mark === 'logged' ? '#ef7a9b' : 'transparent',
+                    background: mark === 'logged' ? 'var(--cycle)' : 'transparent',
                     border: mark === 'logged'
-                      ? `1.5px solid ${isSel ? '#fff6f0' : INK}`
-                      : `2px solid ${isSel ? '#fff6f0' : '#ef7a9b'}`,
+                      ? `1.5px solid ${INK}`
+                      : `2px solid ${'var(--cycle)'}`,
                   }}
                 />
               )}
 
-              {/* Today is ringed rather than filled — a solid brown disc sat
-                  like a blot over the pastel grid. */}
-              <span
-                style={isToday ? {
-                  width: 23, height: 23, borderRadius: '50%',
-                  background: '#fffdfa',
-                  border: `2.5px solid ${isSel ? '#fff6f0' : '#e0503a'}`,
-                  color: '#c0392b',
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontFamily: FONT.body, fontWeight: 800, fontSize: 13.5,
-                } : {
-                  fontFamily: FONT.body, fontWeight: cell.inMonth || isSel ? 800 : 600, fontSize: cell.inMonth ? 14.5 : 13.5, color: fg,
-                }}
-              >
+              <span style={{ fontFamily: FONT.body, fontWeight: cell.inMonth || isSel ? 800 : 600, fontSize: cell.inMonth ? 14.5 : 13.5, color: fg, ...dayMark(isSel, isToday, 25) }}>
                 {cell.day}
               </span>
               {long && (
                 // Something that takes days is one line under all of them.
-                <span aria-hidden="true" style={{ position: 'absolute', bottom: 1, height: 4, background: isSel ? '#fff6f0' : long.done ? 'rgba(107,50,38,.32)' : catOf(long.cat).color, left: long.date === cell.key ? 6 : -3, right: daysBetween(long.date, cell.key) === daysOf(long) - 1 ? 6 : -3, borderRadius: 2 }} />
+                <span aria-hidden="true" style={{ position: 'absolute', bottom: 1, height: 4, background: long.done ? 'color-mix(in srgb, var(--ink) 32%, transparent)' : catOf(long.cat).color, left: long.date === cell.key ? 6 : -3, right: daysBetween(long.date, cell.key) === daysOf(long) - 1 ? 6 : -3, borderRadius: 2 }} />
               )}
               <span aria-hidden="true" style={{ display: 'flex', gap: 2, height: 6, alignItems: 'center', opacity: cell.inMonth ? 1 : 0.5 }}>
                 {dayTasks.filter(t => daysOf(t) === 1).slice(0, 3).map(t => (
@@ -159,7 +145,7 @@ export function CalendarCard(props: Props) {
                     key={t.id}
                     style={{
                       width: 6, height: 6, borderRadius: '50%',
-                      background: isSel ? '#fff6f0' : t.done ? 'rgba(107,50,38,.32)' : catOf(t.cat).color,
+                      background: t.done ? 'color-mix(in srgb, var(--ink) 32%, transparent)' : catOf(t.cat).color,
                     }}
                   />
                 ))}
@@ -193,13 +179,13 @@ export function Legend({ showCycle }: { showCycle: boolean }) {
     [CATS.important.color, 'important'],
     [CATS.vimp.color, 'very important'],
   ];
-  if (showCycle) items.push(['#ef7a9b', 'cycle']);
+  if (showCycle) items.push(['var(--cycle)', 'cycle']);
 
   // A key, not a row of buttons, so it is only a dot and a word.
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '3px 13px', marginTop: 10 }}>
       {items.map(([dot, label]) => (
-        <span key={label} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: FONT.hand, fontSize: 15, lineHeight: 1.2, color: '#74483d' }}>
+        <span key={label} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontFamily: FONT.hand, fontSize: 15, lineHeight: 1.2, color: 'var(--muted)' }}>
           <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: dot, boxShadow: `0 0 0 1.5px ${INK}` }} />
           {label}
         </span>
@@ -220,8 +206,8 @@ export function MonthArrows({ view, onChangeView }: Pick<Props, 'view' | 'onChan
   };
   return (
     <span style={{ display: 'flex', gap: 7, flex: 'none' }}>
-      <IconButton icon="chevronLeft" label="previous month" onClick={() => go(-1)} color="#8a3f31" size={42} iconSize={17} />
-      <IconButton icon="chevronRight" label="next month" onClick={() => go(1)} color="#8a3f31" size={42} iconSize={17} />
+      <IconButton icon="chevronLeft" label="previous month" onClick={() => go(-1)} color="var(--muted)" size={42} iconSize={17} />
+      <IconButton icon="chevronRight" label="next month" onClick={() => go(1)} color="var(--muted)" size={42} iconSize={17} />
     </span>
   );
 }
@@ -243,21 +229,21 @@ function DayPanel({ date, tasks, mark, today, alpha, onSelectDate, onToggleTask,
         padding: 12,
         borderRadius: 22,
         ...rowShell(alpha),
-        border: `3px solid ${INK}`,
-        boxShadow: '3px 4px 0 rgba(80,26,18,.3)',
+        border: `2px solid ${EDGE}`,
+        boxShadow: 'var(--lift)',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: 9, marginBottom: tasks.length ? 10 : 6 }}>
         <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ fontFamily: FONT.display, fontWeight: 700, fontSize: 17, lineHeight: 1.15, color: '#5a2f28' }}>
+          <div style={{ fontFamily: FONT.display, fontWeight: 700, fontSize: 17, lineHeight: 1.15, color: 'var(--title)' }}>
             {dayHeading(date, today)}
           </div>
-          <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 14.5, lineHeight: 1.2, color: '#7d5347' }}>
+          <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 14.5, lineHeight: 1.2, color: 'var(--muted)' }}>
             {tasks.length ? (toGo ? `${toGo} still to do` : 'all done') : 'nothing planned'}
             {mark === 'logged' ? ' · cycle day' : mark === 'predicted' ? ' · cycle expected' : ''}
           </div>
         </div>
-        {date !== today && <IconButton icon="close" label="close this day" onClick={() => onSelectDate(null)} size={42} iconSize={15} bg="#f1e2d8" />}
+        {date !== today && <IconButton icon="close" label="close this day" onClick={() => onSelectDate(null)} size={42} iconSize={15} bg="var(--sunk)" />}
       </div>
 
       {tasks.length > 0 && (
@@ -266,7 +252,7 @@ function DayPanel({ date, tasks, mark, today, alpha, onSelectDate, onToggleTask,
             <TaskRow key={t.id} task={t} on={date} alpha={alpha} onToggle={onToggleTask} onEdit={id => onEditTask(id, date)} onDelete={onDeleteTask} />
           ))}
           {tasks.length > 4 && (
-            <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, color: '#7d5347', textAlign: 'center' }}>
+            <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, color: 'var(--muted)', textAlign: 'center' }}>
               +{tasks.length - 4} more
             </div>
           )}
@@ -277,14 +263,14 @@ function DayPanel({ date, tasks, mark, today, alpha, onSelectDate, onToggleTask,
         <button
           type="button"
           onClick={() => onAddTask(date)}
-          style={{ flex: 1, height: 44, borderRadius: 15, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, background: '#ffe0c2', border: `3px solid ${INK}`, boxShadow: '2px 3px 0 rgba(80,26,18,.35)', fontFamily: FONT.display, fontWeight: 700, fontSize: 14, color: '#8a3f31' }}
+          style={{ flex: 1, height: 44, borderRadius: 15, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, background: 'var(--soft)', border: `2px solid ${EDGE}`, boxShadow: 'var(--lift)', fontFamily: FONT.display, fontWeight: 700, fontSize: 14, color: 'var(--muted)' }}
         >
           <Icon name="plus" size={15} strokeWidth={3} />add
         </button>
         <button
           type="button"
           onClick={() => onOpenDay(date)}
-          style={{ flex: 1, height: 44, borderRadius: 15, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, background: '#fffdfa', border: `3px solid ${INK}`, boxShadow: '2px 3px 0 rgba(80,26,18,.25)', fontFamily: FONT.display, fontWeight: 700, fontSize: 14, color: '#7d4d41' }}
+          style={{ flex: 1, height: 44, borderRadius: 15, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 7, background: 'var(--paper)', border: `2px solid ${EDGE}`, boxShadow: 'var(--lift)', fontFamily: FONT.display, fontWeight: 700, fontSize: 14, color: 'var(--muted)' }}
         >
           open day<Icon name="chevronRight" size={15} strokeWidth={2.8} />
         </button>

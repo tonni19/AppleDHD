@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { FONT, INK, RED } from '@/lib/constants';
+import { EDGE, FONT, INK, RED } from '@/lib/constants';
 import { addDays, DOW_SHORT, howLong, parseISO, timeRange } from '@/lib/date';
 import { plannedOn, planWork, workLeft, type Slot } from '@/lib/plan';
 import { dayWord, whenOf } from '@/lib/say';
@@ -61,11 +61,11 @@ export function PlanSheet({ task, tasks, settings, today, nowMs, onClose, onUse,
     <Sheet
       onClose={onClose}
       title={`time for ${task.title}`}
-      badge={<SectionIcon slot="calendar" size={32} style={{ filter: 'drop-shadow(1px 2px 0 rgba(80,26,18,.3))' }} />}
+      badge={<SectionIcon slot="calendar" size={32} style={{ filter: 'drop-shadow(1px 2px 0 var(--shade))' }} />}
       footer={(
         <>
           <button type="button" onClick={onClose} style={cancelBtnStyle}>not now</button>
-          <button type="button" onClick={() => onUse(slots)} disabled={!slots.length} style={{ ...primaryBtnStyle(RED, '#fff6f0'), opacity: slots.length ? 1 : 0.5 }}>use this plan</button>
+          <button type="button" onClick={() => onUse(slots)} disabled={!slots.length} style={{ ...primaryBtnStyle(RED, 'var(--on-accent)'), opacity: slots.length ? 1 : 0.5 }}>use this plan</button>
         </>
       )}
     >
@@ -76,29 +76,29 @@ export function PlanSheet({ task, tasks, settings, today, nowMs, onClose, onUse,
       <div style={fieldLabel}>best time for you?</div>
       <div role="group" aria-label="best time" style={{ display: 'flex', gap: 6, marginBottom: 15 }}>
         {TIMES.map(([k, name]) => (
-          <button key={name} type="button" aria-pressed={best === k} onClick={() => again(() => setBest(k))} style={{ ...chipStyle(best === k ? '#dcecc9' : '#fffdfa', best === k ? '#2f4a22' : '#6b4a3f'), flex: '1 1 auto', justifyContent: 'center', height: 42, padding: '0 4px', fontSize: 13 }}>{name}</button>
+          <button key={name} type="button" aria-pressed={best === k} onClick={() => again(() => setBest(k))} style={{ ...chipStyle(best === k ? 'var(--mild-soft)' : 'var(--paper)', best === k ? 'var(--mild-ink)' : 'var(--muted)'), flex: '1 1 auto', justifyContent: 'center', height: 42, padding: '0 4px', fontSize: 13 }}>{name}</button>
         ))}
       </div>
 
       {slots.length > 0 ? (
         <ul style={{ listStyle: 'none', margin: '0 0 14px', padding: 0, display: 'flex', flexDirection: 'column', gap: 7 }}>
           {slots.map(s => (
-            <li key={keyOf(s)} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 52, padding: '4px 5px 4px 13px', borderRadius: 16, background: '#fffdfa', border: `2.5px dashed ${INK}` }}>
+            <li key={keyOf(s)} style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 52, padding: '4px 5px 4px 13px', borderRadius: 16, background: 'var(--paper)', border: `2px dashed ${EDGE}` }}>
               <span style={{ flex: 1, minWidth: 0 }}>
-                <span style={{ display: 'block', fontFamily: FONT.body, fontWeight: 800, fontSize: 15, lineHeight: 1.25, color: '#4a251f' }}>{dayWord(s.date, today)}</span>
-                <span style={{ display: 'block', fontFamily: FONT.body, fontWeight: 700, fontSize: 13.5, lineHeight: 1.3, color: '#6b3a2e' }}>{timeRange(s.time, toClock(toMin(s.time) + s.minutes))} · {howLong(s.minutes)}</span>
+                <span style={{ display: 'block', fontFamily: FONT.body, fontWeight: 800, fontSize: 15, lineHeight: 1.25, color: 'var(--text)' }}>{dayWord(s.date, today)}</span>
+                <span style={{ display: 'block', fontFamily: FONT.body, fontWeight: 700, fontSize: 13.5, lineHeight: 1.3, color: 'var(--muted)' }}>{timeRange(s.time, toClock(toMin(s.time) + s.minutes))} · {howLong(s.minutes)}</span>
               </span>
-              <button type="button" className="ap-quiet" onClick={() => setOut(prev => new Set([...prev, keyOf(s)]))} aria-label={`leave out ${dayWord(s.date, today)}`} title="leave this one out" style={{ width: 42, height: 42, borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#7a3a2e' }}><Icon name="close" size={15} strokeWidth={3} /></button>
+              <button type="button" className="ap-quiet" onClick={() => setOut(prev => new Set([...prev, keyOf(s)]))} aria-label={`leave out ${dayWord(s.date, today)}`} title="leave this one out" style={{ width: 42, height: 42, borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted)' }}><Icon name="close" size={15} strokeWidth={3} /></button>
             </li>
           ))}
         </ul>
       ) : <p style={{ ...hand, margin: '0 0 14px' }}>there is no free time left before then.</p>}
 
       {plan.short > 0 && (
-        <div role="note" style={{ marginBottom: 14, padding: '11px 13px', borderRadius: 16, background: '#ffe6b3', border: `2.5px solid ${INK}` }}>
-          <div style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 14.5, lineHeight: 1.35, color: '#5a3a0a', marginBottom: 9 }}>{howLong(plan.short)} does not fit yet. some ways to make it fit:</div>
+        <div role="note" style={{ marginBottom: 14, padding: '11px 13px', borderRadius: 16, background: 'var(--imp-soft)', border: `2px solid ${EDGE}` }}>
+          <div style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 14.5, lineHeight: 1.35, color: 'var(--imp-ink)', marginBottom: 9 }}>{howLong(plan.short)} does not fit yet. some ways to make it fit:</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
-            {ways.map(([name, run]) => <button key={name} type="button" onClick={() => again(run)} style={{ ...chipStyle('#fffdfa', '#5a3a0a'), height: 42, padding: '0 13px', fontSize: 13.5 }}>{name}</button>)}
+            {ways.map(([name, run]) => <button key={name} type="button" onClick={() => again(run)} style={{ ...chipStyle('var(--paper)', 'var(--imp-ink)'), height: 42, padding: '0 13px', fontSize: 13.5 }}>{name}</button>)}
           </div>
         </div>
       )}
@@ -111,16 +111,16 @@ export function PlanSheet({ task, tasks, settings, today, nowMs, onClose, onUse,
               const added = slots.reduce((n, s) => n + (s.date === d ? s.minutes : 0), 0);
               return (
                 <div key={d} style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', height: '100%' }}>
-                  {added > 0 && <span style={{ height: `${(added / top) * 100}%`, background: '#e0503a', border: `2px solid ${INK}`, borderRadius: before ? '6px 6px 0 0' : 6 }} />}
-                  {before > 0 && <span style={{ height: `${(before / top) * 100}%`, background: '#f1d9c9', border: `2px solid ${INK}`, borderTop: added ? 'none' : `2px solid ${INK}`, borderRadius: added ? '0 0 6px 6px' : 6 }} />}
-                  {!before && !added && <span style={{ height: 4, borderRadius: 2, background: 'rgba(107,50,38,.18)' }} />}
+                  {added > 0 && <span style={{ height: `${(added / top) * 100}%`, background: 'var(--accent)', border: `2px solid ${INK}`, borderRadius: before ? '6px 6px 0 0' : 6 }} />}
+                  {before > 0 && <span style={{ height: `${(before / top) * 100}%`, background: 'var(--sunk)', border: `2px solid ${INK}`, borderTop: added ? 'none' : `2px solid ${INK}`, borderRadius: added ? '0 0 6px 6px' : 6 }} />}
+                  {!before && !added && <span style={{ height: 4, borderRadius: 2, background: 'color-mix(in srgb, var(--ink) 18%, transparent)' }} />}
                 </div>
               );
             })}
-            <span aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: `${(limit / top) * 100}%`, borderTop: '2px dashed rgba(107,50,38,.5)' }} />
+            <span aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: `${(limit / top) * 100}%`, borderTop: '2px dashed color-mix(in srgb, var(--ink) 50%, transparent)' }} />
           </div>
           <div aria-hidden="true" style={{ display: 'flex', gap: 4, marginTop: 3 }}>
-            {days.map(d => <span key={d} style={{ flex: 1, textAlign: 'center', fontFamily: FONT.hand, fontSize: 13.5, lineHeight: 1.1, color: rest.includes(parseISO(d).getDay()) ? '#a98a7d' : '#7d5347' }}>{DOW_SHORT[parseISO(d).getDay()].slice(0, days.length > 9 ? 2 : 3)}</span>)}
+            {days.map(d => <span key={d} style={{ flex: 1, textAlign: 'center', fontFamily: FONT.hand, fontSize: 13.5, lineHeight: 1.1, color: rest.includes(parseISO(d).getDay()) ? 'var(--faint)' : 'var(--muted)' }}>{DOW_SHORT[parseISO(d).getDay()].slice(0, days.length > 9 ? 2 : 3)}</span>)}
           </div>
           <figcaption style={{ ...hand, marginTop: 7 }}>why these? they are free, and no day goes past {howLong(limit)} of planned work{rest.length ? '. rest days are left alone' : ''}.</figcaption>
         </figure>
@@ -129,4 +129,4 @@ export function PlanSheet({ task, tasks, settings, today, nowMs, onClose, onUse,
   );
 }
 
-const hand = { fontFamily: FONT.hand, fontSize: 16, lineHeight: 1.35, color: '#6b3a2e' } as const;
+const hand = { fontFamily: FONT.hand, fontSize: 16, lineHeight: 1.35, color: 'var(--muted)' } as const;

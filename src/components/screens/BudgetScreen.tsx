@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useLayout } from '@/hooks/useLayout';
-import { FONT, INK } from '@/lib/constants';
+import { EDGE, FONT, INK } from '@/lib/constants';
 import { relativeDay } from '@/lib/date';
 import { calcTotal, elapsedInRange, money, perDayBudget, scopeRange, spentIn } from '@/lib/logic';
 import { calcKeyStyle, chipStyle, dashedFooterStyle, panel, scopeBtnStyle, shadowInner } from '@/lib/style';
@@ -75,7 +75,7 @@ export function BudgetScreen(props: Props) {
         title="no budget set"
         hint="say how much you plan to spend and appledhd tracks the rest. you can log spending without one too."
         action={
-          <button type="button" onClick={props.onOpenSettings} style={{ ...chipStyle('#b9a9e0', '#2f2350'), height: 44, padding: '0 16px', fontSize: 15 }}>
+          <button type="button" onClick={props.onOpenSettings} style={{ ...chipStyle('var(--budget)', 'var(--budget-on)'), height: 44, padding: '0 16px', fontSize: 15 }}>
             <Icon name="plus" size={15} strokeWidth={3} />set a budget
           </button>
         }
@@ -91,28 +91,28 @@ export function BudgetScreen(props: Props) {
         ))}
       </div>
 
-      <div style={{ ...panel('#fffdfa'), marginBottom: 12 }}>
-        <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 16, lineHeight: 1.2, color: '#6b5a8f' }}>
+      <div style={{ ...panel('var(--paper)'), marginBottom: 12 }}>
+        <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 16, lineHeight: 1.2, color: 'var(--budget-ink)' }}>
           {over ? 'over budget' : 'left'} {viewScope === 'day' ? 'today' : viewScope === 'week' ? 'this week' : 'this month'}
         </div>
-        <div style={{ fontFamily: FONT.display, fontWeight: 700, fontSize: 30, lineHeight: 1.15, color: over ? '#8f2c20' : '#403060', marginBottom: 9 }}>
+        <div style={{ fontFamily: FONT.display, fontWeight: 700, fontSize: 30, lineHeight: 1.15, color: over ? 'var(--accent-ink)' : 'var(--budget-ink)', marginBottom: 9 }}>
           {money(Math.abs(left), currency)}
         </div>
-        <div style={{ height: 14, borderRadius: 9, background: '#f1edfa', border: `3px solid ${INK}`, overflow: 'hidden', marginBottom: 8 }}>
-          <div style={{ width: spentPct + '%', height: '100%', background: over ? '#e0503a' : spentPct > 80 ? '#e8b13a' : '#8fae74', borderRight: spentPct > 0 && spentPct < 100 ? `3px solid ${INK}` : 'none', transition: 'width .35s ease' }} />
+        <div style={{ height: 14, borderRadius: 9, background: 'var(--budget-soft)', border: `2px solid ${EDGE}`, overflow: 'hidden', marginBottom: 8 }}>
+          <div style={{ width: spentPct + '%', height: '100%', background: over ? 'var(--accent)' : spentPct > 80 ? 'var(--imp)' : 'var(--mild)', borderRight: spentPct > 0 && spentPct < 100 ? `2px solid ${EDGE}` : 'none', transition: 'width .35s ease' }} />
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-          <span style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 12.5, color: '#5b4a80' }}>spent {money(scopeSpent, currency)}</span>
-          <span style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, color: '#64548a' }}>of {money(scopeBudget, currency)}</span>
+          <span style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 12.5, color: 'var(--budget-ink)' }}>spent {money(scopeSpent, currency)}</span>
+          <span style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, color: 'var(--budget-ink)' }}>of {money(scopeBudget, currency)}</span>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '11px -4px -4px', padding: '8px 10px', borderRadius: 14, background: underPace >= 0 ? '#dcecc9' : '#ffe6b3', color: underPace >= 0 ? '#2f4a22' : '#6b4710' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '11px -4px -4px', padding: '8px 10px', borderRadius: 14, background: underPace >= 0 ? 'var(--mild-soft)' : 'var(--imp-soft)', color: underPace >= 0 ? 'var(--mild-ink)' : 'var(--imp-ink)' }}>
           <Icon name={underPace >= 0 ? 'leaf' : 'info'} size={16} strokeWidth={2.6} />
           <span style={{ flex: 1, minWidth: 0, fontFamily: FONT.body, fontWeight: 800, fontSize: 13.5, lineHeight: 1.3 }}>
             {money(Math.abs(underPace), currency)} {underPace >= 0 ? 'under' : 'ahead of'} your pace
           </span>
           {range.days > 1 && <span style={{ fontFamily: FONT.hand, fontSize: 15 }}>day {elapsed} of {range.days}</span>}
         </div>
-        {budget.saving > 0 && <div style={{ margin: '11px 0 -3px', fontFamily: FONT.hand, fontSize: 15, color: '#64548a' }}>saving goal {money(budget.saving, currency)}</div>}
+        {budget.saving > 0 && <div style={{ margin: '11px 0 -3px', fontFamily: FONT.hand, fontSize: 15, color: 'var(--budget-ink)' }}>saving goal {money(budget.saving, currency)}</div>}
       </div>
 
     </>
@@ -133,12 +133,12 @@ export function BudgetScreen(props: Props) {
         e.stopPropagation();
       }}
     >
-      <SectionLabel color="#403060">what did you spend?</SectionLabel>
-      <div style={{ padding: '12px 13px', borderRadius: 20, background: '#fffdfa', border: `3px solid ${INK}`, marginBottom: 10 }}>
-        <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, lineHeight: 1.3, color: '#64548a', minHeight: 20, wordBreak: 'break-all' }}>
+      <SectionLabel color="var(--budget-ink)">what did you spend?</SectionLabel>
+      <div style={{ padding: '12px 13px', borderRadius: 20, background: 'var(--paper)', border: `2px solid ${EDGE}`, marginBottom: 10 }}>
+        <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, lineHeight: 1.3, color: 'var(--budget-ink)', minHeight: 20, wordBreak: 'break-all' }}>
           {calc ? calc.replace(/-/g, ' − ').replace(/\+/g, ' + ') : 'tap the numbers, like 40+25+15'}
         </div>
-        <div style={{ fontFamily: FONT.display, fontWeight: 700, fontSize: 26, lineHeight: 1.2, color: '#403060' }}>{money(calcVal, currency)}</div>
+        <div style={{ fontFamily: FONT.display, fontWeight: 700, fontSize: 26, lineHeight: 1.2, color: 'var(--budget-ink)' }}>{money(calcVal, currency)}</div>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4,1fr)', gap: 7, marginBottom: 10 }}>
@@ -164,9 +164,9 @@ export function BudgetScreen(props: Props) {
         placeholder="what was it for? (optional)"
         aria-label="what the spending was for"
         style={{
-          width: '100%', height: 48, borderRadius: 18, border: `3px solid ${INK}`,
-          background: '#fffdfa', padding: '0 14px', marginBottom: 10,
-          fontFamily: FONT.body, fontWeight: 700, fontSize: 15, color: '#4a251f',
+          width: '100%', height: 48, borderRadius: 18, border: `2px solid ${EDGE}`,
+          background: 'var(--paper)', padding: '0 14px', marginBottom: 10,
+          fontFamily: FONT.body, fontWeight: 700, fontSize: 15, color: 'var(--text)',
         }}
       />
 
@@ -175,9 +175,9 @@ export function BudgetScreen(props: Props) {
         onClick={props.onLogSpend}
         disabled={calcVal <= 0}
         style={{
-          width: '100%', height: 52, borderRadius: 18, background: calcVal > 0 ? '#b9a9e0' : '#ece7f6',
-          border: `3px solid ${INK}`, boxShadow: '3px 4px 0 rgba(80,26,18,.45)',
-          fontFamily: FONT.display, fontWeight: 700, fontSize: 16, color: calcVal > 0 ? '#2f2350' : '#64548a', marginBottom: 16,
+          width: '100%', height: 52, borderRadius: 18, background: calcVal > 0 ? 'var(--budget)' : 'var(--budget-soft)',
+          border: `2px solid ${EDGE}`, boxShadow: 'var(--lift)',
+          fontFamily: FONT.display, fontWeight: 700, fontSize: 16, color: calcVal > 0 ? 'var(--budget-on)' : 'var(--budget-ink)', marginBottom: 16,
         }}
       >
         {calcVal > 0 ? `log ${money(calcVal, currency)} for today` : 'log spending'}
@@ -188,20 +188,20 @@ export function BudgetScreen(props: Props) {
 
   const recentList = (
     <>
-      <SectionLabel color="#403060">recent spending</SectionLabel>
+      <SectionLabel color="var(--budget-ink)">recent spending</SectionLabel>
       {recent.length === 0 ? (
         <EmptyState title="nothing logged yet" />
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {recent.map(sp => {
             const ratio = perDay > 0 ? sp.amount / perDay : 0;
-            const col = ratio <= 0.7 ? '#6ea45f' : ratio <= 1 ? '#e8b13a' : '#e0503a';
+            const col = ratio <= 0.7 ? 'var(--mild)' : ratio <= 1 ? 'var(--imp)' : 'var(--accent)';
             return (
-              <div key={sp.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 18, background: '#fffdfa', border: `3px solid ${INK}`, boxShadow: shadowInner }}>
+              <div key={sp.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 18, background: 'var(--paper)', border: `2px solid ${EDGE}`, boxShadow: shadowInner }}>
                 <span aria-hidden="true" style={{ width: 12, height: 12, flex: 'none', borderRadius: '50%', background: col, boxShadow: `0 0 0 2.5px ${INK}` }} />
                 <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 14.5, color: '#4a3a26' }}>{money(sp.amount, currency)}</div>
-                  <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 14, color: '#7d5347' }}>
+                  <div style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 14.5, color: 'var(--text)' }}>{money(sp.amount, currency)}</div>
+                  <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 14, color: 'var(--muted)' }}>
                     {relativeDay(sp.date, today)}{sp.label ? ` · ${sp.label}` : ''}
                   </div>
                 </div>
@@ -212,7 +212,7 @@ export function BudgetScreen(props: Props) {
         </div>
       )}
       {sorted.length > RECENT && (
-        <button type="button" onClick={() => setAll(v => !v)} style={{ ...chipStyle('#e2dcf2', '#463668'), height: 42, padding: '0 14px', fontSize: 13.5, marginTop: 10 }}>
+        <button type="button" onClick={() => setAll(v => !v)} style={{ ...chipStyle('var(--budget-soft)', 'var(--budget-ink)'), height: 42, padding: '0 14px', fontSize: 13.5, marginTop: 10 }}>
           {all ? 'show fewer' : `show all ${sorted.length}`}
         </button>
       )}
@@ -223,7 +223,7 @@ export function BudgetScreen(props: Props) {
 
   const noteList = (
     <>
-      <SectionLabel color="#403060">notes · to buy, bought, remember</SectionLabel>
+      <SectionLabel color="var(--budget-ink)">notes · to buy, bought, remember</SectionLabel>
       <div style={{ display: 'flex', gap: 8, marginBottom: 10 }}>
         <input
           value={noteDraft}
@@ -231,14 +231,14 @@ export function BudgetScreen(props: Props) {
           onKeyDown={e => { if (e.key === 'Enter') props.onAddNote(); }}
           placeholder="e.g. bought bazar"
           aria-label="new budget note"
-          style={{ flex: 1, minWidth: 0, height: 50, borderRadius: 18, border: `3px solid ${INK}`, background: '#fffdfa', padding: '0 14px', fontFamily: FONT.body, fontWeight: 700, fontSize: 15, color: '#4a251f' }}
+          style={{ flex: 1, minWidth: 0, height: 50, borderRadius: 18, border: `2px solid ${EDGE}`, background: 'var(--paper)', padding: '0 14px', fontFamily: FONT.body, fontWeight: 700, fontSize: 15, color: 'var(--text)' }}
         />
-        <IconButton icon="plus" label="add note" onClick={props.onAddNote} size={50} iconSize={20} bg="#b9a9e0" color="#2f2350" radius={18} />
+        <IconButton icon="plus" label="add note" onClick={props.onAddNote} size={50} iconSize={20} bg="var(--budget)" color="var(--budget-on)" radius={18} />
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 14 }}>
         {notes.map(n => (
-          <div key={n.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 18, background: n.done ? '#f1edfa' : '#fffdfa', border: `3px solid ${INK}`, boxShadow: shadowInner }}>
+          <div key={n.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 18, background: n.done ? 'var(--budget-soft)' : 'var(--paper)', border: `2px solid ${EDGE}`, boxShadow: shadowInner }}>
             <button
               type="button"
               onClick={() => props.onToggleNote(n.id)}
@@ -246,13 +246,13 @@ export function BudgetScreen(props: Props) {
               aria-checked={n.done}
               aria-label={`mark ${n.text} as ${n.done ? 'not done' : 'done'}`}
               className="ap-hit"
-              style={{ position: 'relative', width: 30, height: 30, flex: 'none', borderRadius: 10, border: `3px solid ${INK}`, background: n.done ? '#b9a9e0' : '#fffdfa', color: '#2f2350', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              style={{ position: 'relative', width: 30, height: 30, flex: 'none', borderRadius: 10, border: `2px solid ${EDGE}`, background: n.done ? 'var(--budget)' : 'var(--paper)', color: 'var(--budget-on)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
             >
               {n.done && <Icon name="check" size={14} strokeWidth={3.2} />}
             </button>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div data-selectable style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 14.5, lineHeight: 1.3, color: '#4a3a26', overflowWrap: 'anywhere', textDecoration: n.done ? 'line-through' : 'none' }}>{n.text}</div>
-              <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 14, color: '#7d5347' }}>{n.date ? relativeDay(n.date, today) : ''}</div>
+              <div data-selectable style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 14.5, lineHeight: 1.3, color: 'var(--text)', overflowWrap: 'anywhere', textDecoration: n.done ? 'line-through' : 'none' }}>{n.text}</div>
+              <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 14, color: 'var(--muted)' }}>{n.date ? relativeDay(n.date, today) : ''}</div>
             </div>
             <DeleteButton label={`delete note ${n.text}`} onClick={() => props.onDeleteNote(n.id)} />
           </div>
@@ -264,7 +264,7 @@ export function BudgetScreen(props: Props) {
         <button
           type="button"
           onClick={props.onClearDoneNotes}
-          style={{ ...chipStyle('#f1e2d8', '#7d4d41'), height: 42, padding: '0 14px', fontSize: 13.5, marginBottom: 14 }}
+          style={{ ...chipStyle('var(--sunk)', 'var(--muted)'), height: 42, padding: '0 14px', fontSize: 13.5, marginBottom: 14 }}
         >
           <Icon name="trash" size={13} strokeWidth={2.6} />{notes.filter(n => n.done).length === 1 ? 'clear the finished one' : `clear the ${notes.filter(n => n.done).length} finished`}
         </button>
@@ -275,10 +275,10 @@ export function BudgetScreen(props: Props) {
 
   const footer = (
     <>
-      <button type="button" onClick={props.onOpenSettings} style={dashedFooterStyle('#5c4a80')}>
+      <button type="button" onClick={props.onOpenSettings} style={dashedFooterStyle('var(--budget-ink)')}>
         <Icon name="pencil" size={16} strokeWidth={2.8} />budget &amp; saving goal
       </button>
-      {scopeSpent > 0 && <button type="button" onClick={props.onReset} style={{ ...dashedFooterStyle('#8f2c20', 10), borderColor: 'rgba(143,44,32,.45)' }}>
+      {scopeSpent > 0 && <button type="button" onClick={props.onReset} style={{ ...dashedFooterStyle('var(--accent-ink)', 10), borderColor: 'rgba(143,44,32,.45)' }}>
         <Icon name="refresh" size={16} strokeWidth={2.8} />
         clear {viewScope === 'day' ? "today's" : viewScope === 'week' ? "this week's" : "this month's"} spending
       </button>}

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
-import { FONT, INK, STICKY_INK, STICKY_TINT } from '@/lib/constants';
+import { EDGE, FONT, INK, STICKY_INK, STICKY_TINT } from '@/lib/constants';
 import { chipStyle } from '@/lib/style';
 import type { ListNote, Sticky } from '@/lib/types';
 import { uid } from '@/lib/uid';
@@ -91,14 +91,14 @@ export function BoardScreen({ note, onAdd, onSetText, onSetColor, onDelete, onDi
           title="an empty board"
           hint="stick anything here: ideas, reminders, things to look up."
           action={(
-            <button type="button" onClick={addSticky} style={{ ...chipStyle('#e8b13a', '#5a2f28'), height: 44, padding: '0 16px', fontSize: 15 }}>
+            <button type="button" onClick={addSticky} style={{ ...chipStyle('var(--imp)', 'var(--title)'), height: 44, padding: '0 16px', fontSize: 15 }}>
               <Icon name="plus" size={15} strokeWidth={3} />add a sticky
             </button>
           )}
         />
       ) : (
         <>
-          <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15.5, color: '#7d5347', marginBottom: 10 }}>
+          <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15.5, color: 'var(--muted)', marginBottom: 10 }}>
             tap a sticky to write on it · drag the dots to move it
           </div>
 
@@ -129,8 +129,8 @@ export function BoardScreen({ note, onAdd, onSetText, onSetColor, onDelete, onDi
             style={{
               display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
               width: '100%', height: 52, borderRadius: 18,
-              border: '3px dashed rgba(107,50,38,.5)',
-              fontFamily: FONT.display, fontWeight: 700, fontSize: 15, color: '#7a5312',
+              border: '3px dashed color-mix(in srgb, var(--ink) 50%, transparent)',
+              fontFamily: FONT.display, fontWeight: 700, fontSize: 15, color: 'var(--imp-ink)',
             }}
           >
             <Icon name="plus" size={17} strokeWidth={3} />add a sticky
@@ -175,8 +175,8 @@ function StickyCard({ sticky, dragging, editing, onRef, onEdit, onDone, onSetTex
         padding: '9px 10px 10px',
         borderRadius: 16,
         background: tint,
-        border: `3px solid ${INK}`,
-        boxShadow: dragging ? '6px 8px 0 rgba(80,26,18,.45)' : '3px 4px 0 rgba(80,26,18,.3)',
+        border: `2px solid ${EDGE}`,
+        boxShadow: dragging ? '6px 8px 0 var(--shade)' : 'var(--lift)',
         transform: dragging ? 'scale(1.04) rotate(-1.5deg)' : 'none',
         zIndex: dragging ? 5 : 1,
         transition: dragging ? 'none' : 'transform .15s ease, box-shadow .15s ease',
@@ -255,7 +255,7 @@ function StickyCard({ sticky, dragging, editing, onRef, onEdit, onDone, onSetTex
               aria-label={`colour ${i + 1}`}
               style={{
                 width: 24, height: 24, flex: 'none', borderRadius: '50%', background: c,
-                border: `2.5px solid ${i === sticky.color ? INK : 'rgba(107,50,38,.35)'}`,
+                border: `2.5px solid ${i === sticky.color ? INK : 'color-mix(in srgb, var(--ink) 35%, transparent)'}`,
               }}
             />
           ))}

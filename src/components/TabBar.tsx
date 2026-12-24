@@ -45,9 +45,9 @@ export function TabBar({ tabs, active, onSelect, trailing }: Props) {
         gap: 1,
         zIndex: 25,
         borderRadius: 27,
-        background: '#fffaf5',
-        border: `3px solid ${INK}`,
-        boxShadow: '3px 5px 0 rgba(80,26,18,.5)',
+        background: 'var(--paper)',
+        border: `2.5px solid ${INK}`,
+        boxShadow: 'var(--lift-card)',
       }}
     >
       {tabs.map(t => {
@@ -69,8 +69,8 @@ export function TabBar({ tabs, active, onSelect, trailing }: Props) {
               alignItems: 'center',
               justifyContent: 'center',
               gap: 2,
-              background: on ? '#ffc9bf' : 'transparent',
-              color: on ? '#6d2318' : '#6b4a3f',
+              background: on ? 'var(--accent-soft)' : 'transparent',
+              color: on ? 'var(--accent-ink)' : 'var(--muted)',
             }}
           >
             <SectionIcon slot={TAB_ART[t]} size={t === 'calendar' ? 28 : 30} strokeWidth={2.6} />

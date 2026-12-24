@@ -2,18 +2,19 @@
 
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useLayout } from '@/hooks/useLayout';
-import { FONT, INK, RED } from '@/lib/constants';
+import { EDGE, FONT, RED } from '@/lib/constants';
 import { DOW_LONG, DOW_SHORT, howLong } from '@/lib/date';
 import type { StreakInfo } from '@/lib/logic';
 import { allowExactReminders, exactRemindersAllowed, onAppResume } from '@/lib/native';
 import { canScheduleReminders, canVibrate, hasFinePointer } from '@/lib/platform';
 import { storageIsEphemeral } from '@/lib/storage';
 import { chipStyle, fieldInputCompact, panel } from '@/lib/style';
-import { PICKED_TABS, SECTION_KEYS, SECTION_LABEL, type BestTime, type PersistedData, type PickedTab, type SectionKey, type Settings, type WeekStart } from '@/lib/types';
+import { type Look, PICKED_TABS, SECTION_KEYS, SECTION_LABEL, type BestTime, type PersistedData, type PickedTab, type SectionKey, type Settings, type WeekStart } from '@/lib/types';
 import { Icon, type IconName } from '../icons/Icon';
 import { Key } from '../SideNav';
 import { Flame, flameStateOf } from '../streak/Flame';
 import { Dropdown, RowBadge, SectionLabel, SettingGroup, SettingRow, Switch } from '../ui/primitives';
+import { TimeField } from '../ui/pickers';
 
 /** The transparency slider tops out here, matching the least-opaque a card is allowed to go. */
 const MAX_TRANSPARENCY = 60;
@@ -91,7 +92,7 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
           hint={s.streak
             ? `${streak.current} ${streak.current === 1 ? 'day' : 'days'} · best ${streak.best}. a day off now and then does not end it`
             : 'your days are still counted'}
-          leading={<Flame size={20} state={s.streak ? flameStateOf(streak.current, streak.activeToday) : 'out'} strokeWidth={4.2} />}
+          leading={<Flame size={20} state={s.streak ? flameStateOf(streak.current, streak.activeToday) : 'out'} />}
           trailing={<Switch on={s.streak} onChange={v => onSet({ streak: v })} label="daily streak" />}
         />
       </SettingGroup>
@@ -102,7 +103,7 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
           title="take the tour again"
           hint="a quick walk around the app, one step at a time"
           onClick={onStartTour}
-          trailing={<RowBadge icon="info" bg="#ffe0c2" color="#8a3f31" />}
+          trailing={<RowBadge icon="info" bg="var(--soft)" color="var(--muted)" />}
         />
         {side && hasFinePointer() && (
           <SettingRow
@@ -118,14 +119,10 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
   /** Taking a third page lets go of the one picked first, so there are always two. */
   const pickTab = (t: PickedTab) => { if (!s.tabs.includes(t)) onSet({ tabs: [...s.tabs, t].slice(-2) }); };
   const time = (key: 'dayStart' | 'dayEnd', label: string) => (
-    <input
-      type="time" value={s[key]} aria-label={label}
-      onChange={e => {
-        const v = e.target.value;
-        // A day has to last a while: a start after its end would leave nothing to plan in.
-        if (v && (key === 'dayStart' ? v < s.dayEnd : v > s.dayStart)) onSet({ [key]: v });
-      }}
-      style={{ ...fieldInputCompact, width: 146, height: 42 }}
+    <TimeField
+      label={label} value={s[key]} style={{ width: 136, height: 44, flex: 'none' }}
+      // A day has to last a while: a start after its end would leave nothing to plan in.
+      onChange={v => { if (v && (key === 'dayStart' ? v < s.dayEnd : v > s.dayStart)) onSet({ [key]: v }); }}
     />
   );
   const rest = (
@@ -142,7 +139,7 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
           <div role="group" aria-label="rest days" style={{ display: 'grid', gridTemplateColumns: 'repeat(7,minmax(0,1fr))', gap: 5 }}>
             {Array.from({ length: 7 }, (_, i) => (i + s.weekStart) % 7).map(d => {
               const on = s.restDays.includes(d);
-              return <button key={d} type="button" aria-pressed={on} aria-label={DOW_LONG[d]} onClick={() => onSet({ restDays: on ? s.restDays.filter(x => x !== d) : [...s.restDays, d].sort() })} style={{ ...chipStyle(on ? '#dcecc9' : '#fffdfa', on ? '#2f4a22' : '#6b4a3f'), justifyContent: 'center', height: 42, padding: 0, fontSize: 13 }}>{DOW_SHORT[d]}</button>;
+              return <button key={d} type="button" aria-pressed={on} aria-label={DOW_LONG[d]} onClick={() => onSet({ restDays: on ? s.restDays.filter(x => x !== d) : [...s.restDays, d].sort() })} style={{ ...chipStyle(on ? 'var(--mild-soft)' : 'var(--paper)', on ? 'var(--mild-ink)' : 'var(--muted)'), justifyContent: 'center', height: 42, padding: 0, fontSize: 13 }}>{DOW_SHORT[d]}</button>;
             })}
           </div>
         </div>
@@ -155,7 +152,7 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
           <div role="group" aria-label="pages in the menu" style={{ display: 'grid', gridTemplateColumns: 'repeat(2,minmax(0,1fr))', gap: 8, marginBottom: 20 }}>
             {PICKED_TABS.filter(t => s.sections[t]).map(t => {
               const on = s.tabs.includes(t);
-              return <button key={t} type="button" aria-pressed={on} onClick={() => pickTab(t)} style={{ ...chipStyle(on ? '#ffc9bf' : '#fffdfa', on ? '#6d2318' : '#6b4a3f'), justifyContent: 'center', height: 46, fontSize: 14.5 }}>{on && <Icon name="check" size={13} strokeWidth={3.2} />}{t}</button>;
+              return <button key={t} type="button" aria-pressed={on} onClick={() => pickTab(t)} style={{ ...chipStyle(on ? 'var(--accent-soft)' : 'var(--paper)', on ? 'var(--accent-ink)' : 'var(--muted)'), justifyContent: 'center', height: 46, fontSize: 14.5 }}>{on && <Icon name="check" size={13} strokeWidth={3.2} />}{t}</button>;
             })}
           </div>
         </>
@@ -163,13 +160,19 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
 
       <SectionLabel>look</SectionLabel>
       <SettingGroup>
+        <div style={{ padding: '12px 14px 14px' }}>
+          <div style={{ ...rowTitle, marginBottom: 9 }}>colours</div>
+          <div role="group" aria-label="colours" style={{ display: 'grid', gridTemplateColumns: 'repeat(3,minmax(0,1fr))', gap: 9 }}>
+            {LOOKS.map(l => <Swatch key={l} look={l} on={s.look === l} onPick={() => onSet({ look: l })} />)}
+          </div>
+        </div>
         <div style={{ padding: '11px 13px 9px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={rowTitle}>see-through cards</div>
               <div style={{ ...note, fontSize: 14.5, margin: 0 }}>higher lets more of the wall show through</div>
             </div>
-            <span style={chipStyle('#f1e2d8', '#6d4136')}>{transparencyPct}%</span>
+            <span style={chipStyle('var(--sunk)', 'var(--muted)')}>{transparencyPct}%</span>
           </div>
           <input
             type="range"
@@ -203,9 +206,9 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
       </SettingGroup>
 
       <SectionLabel>upcoming</SectionLabel>
-      <div style={{ ...panel('#fffdfa'), marginBottom: 20 }}>
-        <div style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 15, color: '#4a251f' }}>show tasks due within</div>
-        <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 14.5, color: '#7d5347', marginBottom: 9 }}>
+      <div style={{ ...panel('var(--paper)'), marginBottom: 20 }}>
+        <div style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 15, color: 'var(--text)' }}>show tasks due within</div>
+        <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 14.5, color: 'var(--muted)', marginBottom: 9 }}>
           how far ahead the upcoming list on home looks
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
@@ -215,7 +218,7 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
               type="button"
               onClick={() => onSet({ upcomingDays: opt.value })}
               aria-pressed={s.upcomingDays === opt.value}
-              style={{ ...chipStyle(s.upcomingDays === opt.value ? '#ffe6b3' : '#f1e2d8', s.upcomingDays === opt.value ? '#7a5312' : '#7d4d41'), height: 42, padding: '0 14px', fontSize: 13.5 }}
+              style={{ ...chipStyle(s.upcomingDays === opt.value ? 'var(--imp-soft)' : 'var(--sunk)', s.upcomingDays === opt.value ? 'var(--imp-ink)' : 'var(--muted)'), height: 42, padding: '0 14px', fontSize: 13.5 }}
             >
               {opt.label}
             </button>
@@ -224,8 +227,8 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
       </div>
 
       <SectionLabel>money</SectionLabel>
-      <div style={{ ...panel('#fffdfa'), marginBottom: 20 }}>
-        <div style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 15, color: '#4a251f', marginBottom: 9 }}>currency</div>
+      <div style={{ ...panel('var(--paper)'), marginBottom: 20 }}>
+        <div style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 15, color: 'var(--text)', marginBottom: 9 }}>currency</div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7, marginBottom: 10 }}>
           {CURRENCIES.map(c => (
             <button
@@ -234,9 +237,9 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
               onClick={() => onSet({ currency: c })}
               aria-pressed={s.currency === c}
               style={{
-                width: 46, height: 44, borderRadius: 14, border: `3px solid ${INK}`,
-                background: s.currency === c ? '#b9a9e0' : '#fffdfa',
-                color: s.currency === c ? '#2f2350' : '#5b4a80',
+                width: 46, height: 44, borderRadius: 14, border: `2px solid ${EDGE}`,
+                background: s.currency === c ? 'var(--budget)' : 'var(--paper)',
+                color: s.currency === c ? 'var(--budget-on)' : 'var(--budget-ink)',
                 fontFamily: FONT.display, fontWeight: 700, fontSize: 17,
               }}
             >
@@ -272,7 +275,7 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
                 title="reminders on the dot"
                 hint="android is letting reminders run a few minutes late. tap to allow exact timing."
                 onClick={fixExact}
-                trailing={<RowBadge icon="clock" bg="#ffe6b3" color="#7a5312" />}
+                trailing={<RowBadge icon="clock" bg="var(--imp-soft)" color="var(--imp-ink)" />}
               />
             )}
             {canVibrate() && (
@@ -291,7 +294,7 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
   const safety = (
     <>
       <SectionLabel>your data</SectionLabel>
-      <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15.5, color: '#7d5347', marginTop: -4, marginBottom: 10 }}>
+      <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15.5, color: 'var(--muted)', marginTop: -4, marginBottom: 10 }}>
         appledhd keeps everything on this device and sends it nowhere. keep a backup somewhere safe.
       </div>
 
@@ -299,13 +302,13 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
           closing. For an app whose only asset is the user's own records, that
           has to be said out loud rather than discovered later. */}
       {storageIsEphemeral() && (
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '12px 13px', borderRadius: 18, background: '#ffd2cb', border: `3px solid ${INK}`, marginBottom: 12 }}>
-          <span style={{ flex: 'none', color: '#8f2c20', marginTop: 1 }}><Icon name="info" size={18} strokeWidth={2.6} /></span>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, padding: '12px 13px', borderRadius: 18, background: 'var(--accent-soft)', border: `2px solid ${EDGE}`, marginBottom: 12 }}>
+          <span style={{ flex: 'none', color: 'var(--accent-ink)', marginTop: 1 }}><Icon name="info" size={18} strokeWidth={2.6} /></span>
           <div>
-            <div style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 14.5, lineHeight: 1.3, color: '#8f2c20' }}>
+            <div style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 14.5, lineHeight: 1.3, color: 'var(--accent-ink)' }}>
               this device is not saving anything
             </div>
-            <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, lineHeight: 1.3, color: '#8f2c20' }}>
+            <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, lineHeight: 1.3, color: 'var(--accent-ink)' }}>
               private browsing, or site data is blocked. everything will be gone when you close the app, so back it up first.
             </div>
           </div>
@@ -316,26 +319,26 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
           title="back up to a file"
           hint="saves every task, goal, note and record"
           onClick={onExport}
-          trailing={<RowBadge icon="download" bg="#dcecc9" color="#3a5a29" />}
+          trailing={<RowBadge icon="download" bg="var(--mild-soft)" color="var(--mild-ink)" />}
         />
         <ConfirmRow
           title="restore from a backup"
           hint="replaces what is on this device"
           ask={full}
           onConfirm={onImport}
-          badge={{ icon: 'upload', bg: '#e2dcf2', color: '#463668' }}
+          badge={{ icon: 'upload', bg: 'var(--budget-soft)', color: 'var(--budget-ink)' }}
         />
         <ConfirmRow
           title="load sample data"
           hint="fills the app with an example week to explore"
           ask={full}
           onConfirm={onLoadSample}
-          badge={{ icon: 'refresh', bg: '#ffe6b3', color: '#7a5312' }}
+          badge={{ icon: 'refresh', bg: 'var(--imp-soft)', color: 'var(--imp-ink)' }}
         />
       </SettingGroup>
 
       <EraseButton onConfirm={onResetAll} />
-      <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 14.5, color: '#7d5347', textAlign: 'center', marginTop: 10 }}>
+      <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 14.5, color: 'var(--muted)', textAlign: 'center', marginTop: 10 }}>
         appledhd · your planner, on your device
       </div>
     </>
@@ -350,8 +353,8 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
   );
 }
 
-const note: CSSProperties = { margin: '-4px 0 10px', fontFamily: FONT.hand, fontSize: 15.5, lineHeight: 1.3, color: '#7d5347' };
-const rowTitle: CSSProperties = { fontFamily: FONT.body, fontWeight: 800, fontSize: 15, lineHeight: 1.3, color: '#4a251f' };
+const note: CSSProperties = { margin: '-4px 0 10px', fontFamily: FONT.hand, fontSize: 15.5, lineHeight: 1.3, color: 'var(--muted)' };
+const rowTitle: CSSProperties = { fontFamily: FONT.body, fontWeight: 800, fontSize: 15, lineHeight: 1.3, color: 'var(--text)' };
 
 /** Asks once more before going ahead, in place: the second tap has to come within a few seconds. */
 function useSecondTap(ask: boolean, run: () => void) {
@@ -390,11 +393,32 @@ function EraseButton({ onConfirm }: { onConfirm: () => void }) {
       style={{
         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
         width: '100%', height: 52, borderRadius: 18,
-        background: armed ? RED : '#ffd2cb', border: `3px solid ${INK}`, boxShadow: '3px 4px 0 rgba(80,26,18,.4)',
-        fontFamily: FONT.display, fontWeight: 700, fontSize: 15, color: armed ? '#fff6f0' : '#8f2c20',
+        background: armed ? RED : 'var(--accent-soft)', border: `2px solid ${EDGE}`, boxShadow: 'var(--lift)',
+        fontFamily: FONT.display, fontWeight: 700, fontSize: 15, color: armed ? 'var(--on-accent)' : 'var(--accent-ink)',
       }}
     >
       <Icon name="trash" size={16} strokeWidth={2.8} />{armed ? 'tap again to erase it all' : 'erase everything'}
+    </button>
+  );
+}
+
+const LOOKS: Look[] = ['peach', 'matcha', 'blueberry'];
+
+/** A tiny page in the colours it offers, so the choice is made by looking and not by a name. */
+function Swatch({ look, on, onPick }: { look: Look; on: boolean; onPick: () => void }) {
+  return (
+    <button type="button" onClick={onPick} aria-pressed={on} aria-label={look} style={{ minWidth: 0, textAlign: 'center' }}>
+      <span data-look={look} aria-hidden="true" style={{ display: 'block', padding: '9px 9px 0', height: 74, boxSizing: 'border-box', overflow: 'hidden', borderRadius: 17, background: 'var(--wall)', border: `2.5px solid ${on ? 'var(--ink)' : 'var(--edge)'}` }}>
+        <span style={{ display: 'block', height: 70, padding: 7, borderRadius: 11, background: 'var(--card)', border: '2px solid var(--ink)' }}>
+          <span style={{ display: 'block', width: '62%', height: 6, borderRadius: 3, background: 'var(--title)' }} />
+          <span style={{ display: 'flex', gap: 4, marginTop: 7 }}>
+            <span style={{ flex: 1.4, height: 15, borderRadius: 6, background: 'var(--accent)' }} />
+            <span style={{ flex: 1, height: 15, borderRadius: 6, background: 'var(--now)' }} />
+          </span>
+          <span style={{ display: 'block', height: 6, marginTop: 7, borderRadius: 3, background: 'var(--sunk)' }} />
+        </span>
+      </span>
+      <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, marginTop: 6, fontFamily: FONT.display, fontWeight: on ? 700 : 600, fontSize: 14, color: on ? 'var(--title)' : 'var(--muted)' }}>{on && <Icon name="check" size={13} strokeWidth={3.4} />}{look}</span>
     </button>
   );
 }

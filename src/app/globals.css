@@ -1,11 +1,109 @@
 @import "tailwindcss";
 
-:root {
-  /* Ink and paper ------------------------------------------------------- */
-  --ink: #6b3226;
-  --ink-soft: rgba(107, 50, 38, 0.45);
-  --paper: #fffdfa;
+:root,
+[data-look='peach'] {
+  /* Colour --------------------------------------------------------------
+     One quiet wall, one kind of card, one strong colour for the thing to do
+     next. How urgent a task is and which section it belongs to show as small
+     marks, so a full day still looks calm. Each look gives the same names
+     other values; nothing else in the app knows a colour. */
+  --wall: #fae5d8;
+  --card: #fffaf6;
+  --paper: #ffffff;
+  --sunk: #f8ece3;
+  --soft: #fdeadd;
+  --line: #f0dccf;
+  --edge: #dcbcab;
+  --ink: #5b3227;
+  --text: #40241d;
+  --title: #4e2b22;
+  --muted: #7a5549;
+  --faint: #cfac9b;
+  --shade: rgba(91, 50, 39, 0.16);
+  --veil: rgba(74, 38, 28, 0.26);
 
+  --accent: #c8432f;
+  --on-accent: #fffaf6;
+  --accent-soft: #fcdfd6;
+  --accent-ink: #99301f;
+  --now: #ffefcf;
+  --glow: #ffd978;
+
+  --mild: #7fae6b;
+  --mild-soft: #e7f1dc;
+  --mild-ink: #3c5c2c;
+  --mild-solid: #b3d3a2;
+  --mild-on: #1f3514;
+  --imp: #e6ab38;
+  --imp-soft: #fdefd0;
+  --imp-ink: #73500f;
+  --imp-solid: #f5cd78;
+  --imp-on: #432c05;
+  --vimp: #dc5f48;
+  --vimp-soft: #fce2db;
+  --vimp-ink: #93301f;
+  --vimp-solid: #f0a493;
+  --vimp-on: #4c130a;
+  --cycle: #ec86a5;
+  --cycle-soft: #fde7ee;
+  --cycle-ink: #93315a;
+  --cycle-on: #4d112c;
+  --budget: #a99ade;
+  --budget-soft: #ece8f8;
+  --budget-ink: #4b3b73;
+  --budget-on: #2a1f4a;
+
+  --lift: 0 2px 0 var(--shade);
+  --lift-card: 3px 4px 0 var(--shade);
+}
+
+[data-look='matcha'] {
+  --wall: #e6ecd9;
+  --card: #fcfdf6;
+  --paper: #ffffff;
+  --sunk: #eff3e4;
+  --soft: #eaf1dc;
+  --line: #dee5cc;
+  --edge: #b9c4a0;
+  --ink: #3e4830;
+  --text: #2d3323;
+  --title: #353d29;
+  --muted: #5c6549;
+  --faint: #a9b48f;
+  --shade: rgba(62, 72, 48, 0.16);
+  --veil: rgba(42, 50, 32, 0.28);
+  --accent: #4b7a42;
+  --on-accent: #fbfff6;
+  --accent-soft: #d9ebcd;
+  --accent-ink: #33582c;
+  --now: #fff3cf;
+  --glow: #ffdf85;
+}
+
+[data-look='blueberry'] {
+  --wall: #e1e6f4;
+  --card: #fafbff;
+  --paper: #ffffff;
+  --sunk: #edf0fa;
+  --soft: #e6eaf9;
+  --line: #d9dff0;
+  --edge: #b1bbdc;
+  --ink: #3a3f63;
+  --text: #282b45;
+  --title: #31355a;
+  --muted: #575d80;
+  --faint: #a3acd0;
+  --shade: rgba(58, 63, 99, 0.16);
+  --veil: rgba(36, 40, 68, 0.3);
+  --accent: #5360ad;
+  --on-accent: #fafbff;
+  --accent-soft: #dde2f8;
+  --accent-ink: #3c478d;
+  --now: #fff1d2;
+  --glow: #ffdc85;
+}
+
+:root {
   /* Safe areas. The packaged app draws under the status bar and home
      indicator, so every fixed edge has to respect these or it collides with
      the notch. On the web they resolve to 0. ---------------------------- */
@@ -37,8 +135,8 @@ html {
 body {
   min-height: 100%;
   margin: 0;
-  background: #f9ab8a;
-  color: #4a251f;
+  background: var(--wall);
+  color: var(--text);
   overscroll-behavior: none;
   /* A planner is tapped, not selected — stray selections look broken natively. */
   -webkit-user-select: none;
@@ -81,7 +179,7 @@ textarea {
 
 /* Visible focus for keyboard and switch-control users, suppressed for pointers. */
 :focus-visible {
-  outline: 3px solid #2f6fd0;
+  outline: 3px solid var(--accent);
   outline-offset: 2px;
 }
 
@@ -89,24 +187,24 @@ textarea {
    instead of the blue that marks where the keyboard is. */
 input:not([type='range']):focus-visible,
 textarea:focus-visible {
-  outline: 3px solid rgba(224, 80, 58, 0.6);
+  outline: 3px solid color-mix(in srgb, var(--accent) 45%, transparent);
   outline-offset: 1px;
 }
 
 input::placeholder,
 textarea::placeholder {
-  color: #8c6a5f;
+  color: var(--muted);
   opacity: 1;
 }
 
 input,
 textarea {
-  caret-color: #c0392b;
+  caret-color: var(--accent);
 }
 
 ::selection {
-  background: #ffd166;
-  color: #4a251f;
+  background: var(--glow);
+  color: var(--text);
 }
 
 /* Pressing and pointing --------------------------------------------------
@@ -135,7 +233,7 @@ button:not([data-still], :disabled):active {
   }
 
   .ap-side-item:hover {
-    background: rgba(255, 246, 240, 0.5);
+    background: color-mix(in srgb, var(--card) 55%, transparent);
   }
 }
 
@@ -144,29 +242,29 @@ button:disabled {
 }
 
 .ap-side-item {
-  border: 3px solid transparent;
+  border: 2.5px solid transparent;
 }
 
 .ap-side-item[data-on] {
-  background: #ffc9bf;
+  background: var(--card);
   border-color: var(--ink);
-  box-shadow: 3px 4px 0 rgba(80, 26, 18, 0.5);
+  box-shadow: var(--lift);
 }
 
 /* A control that is only its drawing until it is pointed at or pressed. */
 .ap-quiet:active {
-  background: rgba(107, 50, 38, 0.13);
+  background: color-mix(in srgb, var(--ink) 13%, transparent);
 }
 
 @media (hover: hover) {
   .ap-quiet:hover {
-    background: rgba(107, 50, 38, 0.1);
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
   }
 }
 
 /* Rows in one panel, with a line between them. */
 .ap-group > * + * {
-  border-top: 2px solid rgba(107, 50, 38, 0.16) !important;
+  border-top: 2px solid var(--line) !important;
 }
 
 /* Key caps only mean something to somebody with a keyboard. */
@@ -216,7 +314,7 @@ button:disabled {
 @media (hover: hover) and (pointer: fine) {
   .ap-scroll {
     scrollbar-width: thin;
-    scrollbar-color: rgba(107, 50, 38, 0.4) transparent;
+    scrollbar-color: color-mix(in srgb, var(--ink) 40%, transparent) transparent;
   }
 
   .ap-scroll::-webkit-scrollbar {
@@ -305,8 +403,8 @@ input[type='range'].ap-slider {
 input[type='range'].ap-slider::-webkit-slider-runnable-track {
   height: 10px;
   border-radius: 6px;
-  border: 2.5px solid var(--ink);
-  background: linear-gradient(to right, #e0503a var(--pct, 0%), #f1e2d8 var(--pct, 0%));
+  border: 2px solid var(--edge);
+  background: linear-gradient(to right, var(--accent) var(--pct, 0%), var(--sunk) var(--pct, 0%));
 }
 
 input[type='range'].ap-slider::-webkit-slider-thumb {
@@ -316,32 +414,32 @@ input[type='range'].ap-slider::-webkit-slider-thumb {
   height: 26px;
   margin-top: -8px;
   border-radius: 50%;
-  background: #e0503a;
-  border: 3px solid var(--ink);
-  box-shadow: 2px 3px 0 rgba(80, 26, 18, 0.4);
+  background: var(--accent);
+  border: 3px solid var(--card);
+  box-shadow: 0 0 0 2px var(--accent), var(--lift);
   cursor: pointer;
 }
 
 input[type='range'].ap-slider::-moz-range-track {
   height: 10px;
   border-radius: 6px;
-  border: 2.5px solid var(--ink);
-  background: #f1e2d8;
+  border: 2px solid var(--edge);
+  background: var(--sunk);
 }
 
 input[type='range'].ap-slider::-moz-range-progress {
   height: 10px;
   border-radius: 6px;
-  background: #e0503a;
+  background: var(--accent);
 }
 
 input[type='range'].ap-slider::-moz-range-thumb {
   width: 26px;
   height: 26px;
   border-radius: 50%;
-  background: #e0503a;
-  border: 3px solid var(--ink);
-  box-shadow: 2px 3px 0 rgba(80, 26, 18, 0.4);
+  background: var(--accent);
+  border: 3px solid var(--card);
+  box-shadow: 0 0 0 2px var(--accent), var(--lift);
   cursor: pointer;
 }
 
@@ -357,11 +455,17 @@ input[type='range'].ap-slider::-moz-range-thumb {
   }
 }
 
-/* An empty date or time field: what emptiness means is written over it, so the browser's own dashes stay out of sight. */
-.ap-field[data-empty] input:not(:focus)::-webkit-datetime-edit {
-  opacity: 0;
+.ap-pop {
+  animation: apPop 0.16s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.ap-field[data-empty]:focus-within > span {
-  display: none;
+@keyframes apPop {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (hover: hover) {
+  .ap-pick:hover {
+    background: var(--sunk);
+  }
 }

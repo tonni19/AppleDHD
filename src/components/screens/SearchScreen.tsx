@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState, type KeyboardEvent } from 'react';
-import { catOf, FONT, INK } from '@/lib/constants';
+import { catOf, EDGE, FONT } from '@/lib/constants';
 import { dayHeading, relativeDay } from '@/lib/date';
 import { chipStyle, shadowRow } from '@/lib/style';
 import { datesOf, repeatWords } from '@/lib/say';
@@ -73,8 +73,8 @@ export function SearchScreen({ data, today, onOpenDay, onEditTask, onOpenNote, o
           kind: l.kind === 'board' ? 'board' : 'note',
           title: l.title,
           sub: line ? line.trim().slice(0, 60) : 'matches the title',
-          tint: '#ffe6b3',
-          ink: '#7a5312',
+          tint: 'var(--imp-soft)',
+          ink: 'var(--imp-ink)',
           onOpen: () => onOpenNote(l.id),
         });
       });
@@ -89,8 +89,8 @@ export function SearchScreen({ data, today, onOpenDay, onEditTask, onOpenNote, o
           kind: 'goal',
           title: g.name,
           sub: `${hrs(g.perDay)} a day × ${g.targetD} days`,
-          tint: '#dcecc9',
-          ink: '#3a5a29',
+          tint: 'var(--mild-soft)',
+          ink: 'var(--mild-ink)',
           onOpen: onGoGoals,
         });
       });
@@ -105,8 +105,8 @@ export function SearchScreen({ data, today, onOpenDay, onEditTask, onOpenNote, o
           kind: 'budget note',
           title: n.text,
           sub: n.date ? relativeDay(n.date, today) : '',
-          tint: '#e2dcf2',
-          ink: '#463668',
+          tint: 'var(--budget-soft)',
+          ink: 'var(--budget-ink)',
           onOpen: () => { if (n.date) onOpenDay(n.date); else onGoBudget(); },
         });
       });
@@ -122,8 +122,8 @@ export function SearchScreen({ data, today, onOpenDay, onEditTask, onOpenNote, o
           kind: 'spent',
           title: `${x.label} · ${money(x.amount, data.settings.currency)}`,
           sub: relativeDay(x.date, today),
-          tint: '#e2dcf2',
-          ink: '#463668',
+          tint: 'var(--budget-soft)',
+          ink: 'var(--budget-ink)',
           onOpen: () => onOpenDay(x.date),
         });
       });
@@ -144,7 +144,7 @@ export function SearchScreen({ data, today, onOpenDay, onEditTask, onOpenNote, o
     <div data-arrows onKeyDown={walk}>
       {/* The magnifier sits inside the field, where people look for it. */}
       <div style={{ position: 'relative', marginBottom: 14 }}>
-        <span aria-hidden="true" style={{ position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)', display: 'flex', color: '#7d5347', pointerEvents: 'none' }}>
+        <span aria-hidden="true" style={{ position: 'absolute', left: 16, top: '50%', transform: 'translateY(-50%)', display: 'flex', color: 'var(--muted)', pointerEvents: 'none' }}>
           <Icon name="search" size={19} strokeWidth={2.6} />
         </span>
         <input
@@ -155,9 +155,9 @@ export function SearchScreen({ data, today, onOpenDay, onEditTask, onOpenNote, o
           aria-label="search"
           autoFocus
           style={{
-            width: '100%', height: 52, borderRadius: 18, border: `3px solid ${INK}`,
-            background: '#fffdfa', padding: '0 15px 0 44px',
-            fontFamily: FONT.body, fontWeight: 800, fontSize: 16, color: '#4a251f',
+            width: '100%', height: 52, borderRadius: 18, border: `2px solid ${EDGE}`,
+            background: 'var(--paper)', padding: '0 15px 0 44px',
+            fontFamily: FONT.body, fontWeight: 800, fontSize: 16, color: 'var(--text)',
           }}
         />
       </div>
@@ -171,7 +171,7 @@ export function SearchScreen({ data, today, onOpenDay, onEditTask, onOpenNote, o
               <SectionIcon
                 slot="search"
                 size={92}
-                style={{ animation: 'apSettle .5s cubic-bezier(.22,1,.36,1) .05s both', filter: 'drop-shadow(2px 3px 0 rgba(80,26,18,.25))' }}
+                style={{ animation: 'apSettle .5s cubic-bezier(.22,1,.36,1) .05s both', filter: 'drop-shadow(var(--lift))' }}
               />
             }
             title="search everything"
@@ -188,7 +188,7 @@ export function SearchScreen({ data, today, onOpenDay, onEditTask, onOpenNote, o
 
       {hits.length > 0 && (
         <div style={{ animation: 'apFade .2s ease both' }}>
-          <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 16, color: '#7d5347', marginBottom: 9 }}>
+          <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 16, color: 'var(--muted)', marginBottom: 9 }}>
             {hits.length} {hits.length === 1 ? 'result' : 'results'}
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
@@ -198,12 +198,12 @@ export function SearchScreen({ data, today, onOpenDay, onEditTask, onOpenNote, o
                 key={h.id}
                 data-hit
                 onClick={h.onOpen}
-                style={{ display: 'flex', alignItems: 'center', gap: 11, width: '100%', padding: '11px 12px', borderRadius: 18, background: '#fffdfa', border: `3px solid ${INK}`, boxShadow: shadowRow, textAlign: 'left' }}
+                style={{ display: 'flex', alignItems: 'center', gap: 11, width: '100%', padding: '11px 12px', borderRadius: 18, background: 'var(--paper)', border: `2px solid ${EDGE}`, boxShadow: shadowRow, textAlign: 'left' }}
               >
-                <SectionIcon slot={h.slot} size={30} strokeWidth={2.6} style={{ flex: 'none', filter: 'drop-shadow(1px 1px 0 rgba(80,26,18,.3))' }} />
+                <SectionIcon slot={h.slot} size={30} strokeWidth={2.6} style={{ flex: 'none', filter: 'drop-shadow(1px 1px 0 var(--shade))' }} />
                 <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: 'block', fontFamily: FONT.body, fontWeight: 800, fontSize: 15, lineHeight: 1.25, color: '#4a251f', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{h.title}</span>
-                  <span style={{ display: 'block', fontFamily: FONT.hand, fontWeight: 400, fontSize: 14.5, lineHeight: 1.25, color: '#7d5347', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{h.sub}</span>
+                  <span style={{ display: 'block', fontFamily: FONT.body, fontWeight: 800, fontSize: 15, lineHeight: 1.25, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{h.title}</span>
+                  <span style={{ display: 'block', fontFamily: FONT.hand, fontWeight: 400, fontSize: 14.5, lineHeight: 1.25, color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{h.sub}</span>
                 </span>
                 <span style={chipStyle(h.tint, h.ink)}>{h.kind}</span>
               </button>

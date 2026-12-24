@@ -1,46 +1,43 @@
 import type { CSSProperties } from 'react';
-import { FONT, INK } from './constants';
+import { CARD, EDGE, FONT, INK } from './constants';
 
-export const shadowCard = '5px 6px 0 rgba(80,26,18,.45)';
-export const shadowRow = '3px 3px 0 rgba(80,26,18,.3)';
-export const shadowInner = '2px 3px 0 rgba(80,26,18,.25)';
-export const shadowBtn = (a = 0.45) => `3px 4px 0 rgba(80,26,18,${a})`;
+export const shadowCard = 'var(--lift-card)';
+export const shadowRow = 'none';
+export const shadowInner = 'var(--lift)';
+export const shadowBtn = 'var(--lift)';
+
+/** A colour with some of the wall showing through it. */
+export const seeThrough = (color: string, alpha: number) => (alpha >= 0.99 ? color : `color-mix(in srgb, ${color} ${Math.round(alpha * 100)}%, transparent)`);
 
 /**
- * The sticker-card shell every section sits in. `tint` is an "r,g,b" triple.
+ * The sticker-card shell every section sits in. `tint` is any colour.
  *
  * Alpha now comes from settings and defaults to near-solid: at the old 0.72 the
  * artwork showed through body text, which hurt legibility badly on a busy image.
  * The blur is only worth paying for when the card is actually translucent.
  */
-export function cardShell(alpha: number, tint = '255,247,242'): CSSProperties {
+export function cardShell(alpha: number, tint: string = CARD): CSSProperties {
   const translucent = alpha < 0.99;
   return {
     position: 'relative',
     borderRadius: 30,
     padding: '16px 15px',
-    background: `rgba(${tint},${alpha})`,
+    background: seeThrough(tint, alpha),
     ...(translucent ? { backdropFilter: 'blur(16px)', WebkitBackdropFilter: 'blur(16px)' } : {}),
-    border: `3px solid ${INK}`,
+    border: `2.5px solid ${INK}`,
     boxShadow: shadowCard,
   };
 }
 
 /** A plain panel inside a card — always solid, since it sits on the card already. */
-export function panel(bg = '#fffdfa', radius = 22): CSSProperties {
+export function panel(bg = 'var(--paper)', radius = 22): CSSProperties {
   return {
     borderRadius: radius,
     padding: 14,
     background: bg,
-    border: `3px solid ${INK}`,
+    border: `2px solid ${EDGE}`,
     boxShadow: shadowRow,
   };
-}
-
-/** "#rrggbb" → "r,g,b", so a hex colour used elsewhere can feed cardShell/rowShell's tint. */
-export function hexRgb(hex: string): string {
-  const h = hex.replace('#', '');
-  return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)).join(',');
 }
 
 /**
@@ -50,10 +47,10 @@ export function hexRgb(hex: string): string {
  * section together, instead of leaving an opaque row floating in a see-through
  * card. Everywhere else sits on a solid paper page, where this would do nothing.
  */
-export function rowShell(alpha: number, tint = '255,253,250'): CSSProperties {
+export function rowShell(alpha: number, tint = 'var(--paper)'): CSSProperties {
   const translucent = alpha < 0.99;
   return {
-    background: `rgba(${tint},${alpha})`,
+    background: seeThrough(tint, alpha),
     ...(translucent ? { backdropFilter: 'blur(10px)', WebkitBackdropFilter: 'blur(10px)' } : {}),
   };
 }
@@ -63,17 +60,17 @@ export const heading: CSSProperties = {
   fontWeight: 700,
   fontSize: 20,
   lineHeight: 1,
-  color: '#5a2f28',
+  color: 'var(--title)',
 };
 
 export const hand: CSSProperties = {
   fontFamily: FONT.hand,
   fontWeight: 400,
   fontSize: 17,
-  color: '#74483d',
+  color: 'var(--muted)',
 };
 
-export function dashedFooterStyle(color = '#7d5347', marginTop = 0): CSSProperties {
+export function dashedFooterStyle(color = 'var(--muted)', marginTop = 0): CSSProperties {
   return {
     display: 'flex',
     alignItems: 'center',
@@ -83,7 +80,7 @@ export function dashedFooterStyle(color = '#7d5347', marginTop = 0): CSSProperti
     height: 52,
     marginTop,
     borderRadius: 18,
-    border: '3px dashed rgba(107,50,38,.5)',
+    border: '3px dashed color-mix(in srgb, var(--ink) 50%, transparent)',
     fontFamily: FONT.display,
     fontWeight: 700,
     fontSize: 15,
@@ -97,13 +94,13 @@ export function scopeBtnStyle(on: boolean): CSSProperties {
     flex: 1,
     height: 44,
     borderRadius: 15,
-    border: `3px solid ${INK}`,
-    background: on ? '#b9a9e0' : '#fffdfa',
-    color: on ? '#2f2350' : '#5b4a80',
+    border: pressEdge(on ? 'var(--budget)' : 'var(--paper)'),
+    background: on ? 'var(--budget)' : 'var(--paper)',
+    color: on ? 'var(--budget-on)' : 'var(--budget-ink)',
     fontFamily: FONT.display,
     fontWeight: 700,
     fontSize: 14,
-    boxShadow: on ? '2px 3px 0 rgba(80,26,18,.45)' : '2px 3px 0 rgba(80,26,18,.2)',
+    boxShadow: on ? 'var(--lift)' : 'var(--lift)',
   };
 }
 
@@ -114,9 +111,9 @@ export function calcKeyStyle(kind: 'num' | 'op' | 'clear'): CSSProperties {
     justifyContent: 'center',
     height: 52,
     borderRadius: 15,
-    border: `3px solid ${INK}`,
-    background: kind === 'op' ? '#e2dcf2' : kind === 'clear' ? '#ffd2cb' : '#fffdfa',
-    color: kind === 'clear' ? '#8f2c20' : '#403060',
+    border: `2px solid ${EDGE}`,
+    background: kind === 'op' ? 'var(--budget-soft)' : kind === 'clear' ? 'var(--accent-soft)' : 'var(--paper)',
+    color: kind === 'clear' ? 'var(--accent-ink)' : 'var(--budget-ink)',
     fontFamily: FONT.body,
     fontWeight: 800,
     fontSize: 18,
@@ -128,13 +125,13 @@ export const fieldInput: CSSProperties = {
   width: '100%',
   height: 54,
   borderRadius: 18,
-  border: `3px solid ${INK}`,
-  background: '#fffdfa',
+  border: `2px solid ${EDGE}`,
+  background: 'var(--paper)',
   padding: '0 16px',
   fontFamily: FONT.body,
   fontWeight: 800,
   fontSize: 16,
-  color: '#4a251f',
+  color: 'var(--text)',
   marginBottom: 15,
 };
 
@@ -142,20 +139,20 @@ export const fieldInputCompact: CSSProperties = {
   width: '100%',
   height: 54,
   borderRadius: 18,
-  border: `3px solid ${INK}`,
-  background: '#fffdfa',
+  border: `2px solid ${EDGE}`,
+  background: 'var(--paper)',
   padding: '0 14px',
   fontFamily: FONT.body,
   fontWeight: 800,
   fontSize: 16,
-  color: '#4a251f',
+  color: 'var(--text)',
 };
 
 export const fieldLabel: CSSProperties = {
   fontFamily: FONT.hand,
   fontWeight: 400,
   fontSize: 18,
-  color: '#7d4a41',
+  color: 'var(--muted)',
   marginBottom: 7,
 };
 
@@ -163,13 +160,13 @@ export const cancelBtnStyle: CSSProperties = {
   width: 112,
   height: 56,
   borderRadius: 18,
-  background: '#f1e2d8',
-  border: `3px solid ${INK}`,
-  boxShadow: '3px 4px 0 rgba(80,26,18,.4)',
+  background: 'var(--sunk)',
+  border: `2px solid ${EDGE}`,
+  boxShadow: 'var(--lift)',
   fontFamily: FONT.display,
   fontWeight: 700,
   fontSize: 16,
-  color: '#7d4d41',
+  color: 'var(--muted)',
 };
 
 export function primaryBtnStyle(bg: string, color: string): CSSProperties {
@@ -178,14 +175,19 @@ export function primaryBtnStyle(bg: string, color: string): CSSProperties {
     height: 56,
     borderRadius: 18,
     background: bg,
-    border: `3px solid ${INK}`,
-    boxShadow: '3px 4px 0 rgba(80,26,18,.5)',
+    border: `2.5px solid ${INK}`,
+    boxShadow: 'var(--lift)',
     color,
     fontFamily: FONT.display,
     fontWeight: 700,
     fontSize: 17,
   };
 }
+
+/** The line round something that can be pressed: in ink when it is the strong colour, quiet otherwise. */
+export const pressEdge = (bg: string) => (bg === 'var(--accent)' ? `2.5px solid ${INK}`
+  : /^var\(--(mild|imp|cycle|budget)\)$/.test(bg) ? `2px solid color-mix(in srgb, ${bg} 72%, var(--ink))`
+  : `2px solid ${EDGE}`);
 
 /** Round chrome button (back, close, nav arrows, header actions). */
 export function roundBtn(bg: string, color: string, size = 46): CSSProperties {
@@ -195,8 +197,8 @@ export function roundBtn(bg: string, color: string, size = 46): CSSProperties {
     flex: 'none',
     borderRadius: size / 2.6,
     background: bg,
-    border: `3px solid ${INK}`,
-    boxShadow: shadowBtn(0.4),
+    border: pressEdge(bg),
+    boxShadow: shadowBtn,
     color,
     display: 'flex',
     alignItems: 'center',
@@ -212,7 +214,7 @@ export function badge(bg: string, size = 30): CSSProperties {
     flex: 'none',
     borderRadius: 10,
     background: bg,
-    border: `3px solid ${INK}`,
+    border: `2px solid ${EDGE}`,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
@@ -227,10 +229,24 @@ export const chipStyle = (bg: string, color: string): CSSProperties => ({
   padding: '4px 9px',
   borderRadius: 14,
   background: bg,
-  border: `2.5px solid ${INK}`,
+  border: `2px solid ${EDGE}`,
   fontFamily: FONT.body,
   fontWeight: 800,
   fontSize: 11.5,
   color,
   whiteSpace: 'nowrap',
 });
+
+/**
+ * A day's number, the same in every calendar: the chosen day is filled, today is
+ * ringed, and today when it is the chosen one is filled with the strong colour.
+ */
+export function dayMark(chosen: boolean, isToday: boolean, size = 28): CSSProperties {
+  return {
+    boxSizing: 'border-box', minWidth: size, height: size, borderRadius: size / 2,
+    display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+    background: chosen ? (isToday ? 'var(--accent)' : 'var(--ink)') : 'transparent',
+    border: isToday && !chosen ? '2.5px solid var(--accent)' : '2.5px solid transparent',
+    ...(chosen ? { color: 'var(--on-accent)' } : isToday ? { color: 'var(--accent-ink)' } : {}),
+  };
+}

@@ -253,6 +253,7 @@ function toSettings(raw: unknown, legacyCycle: number | null): Settings {
 
   return {
     currency: str(o.currency, DEFAULT_SETTINGS.currency) || DEFAULT_SETTINGS.currency,
+    look: o.look === 'matcha' || o.look === 'blueberry' ? o.look : 'peach',
     weekStart: isWeekStart(o.weekStart) ? o.weekStart : 0,
     upcomingDays: Math.min(60, Math.max(7, Math.round(num(o.upcomingDays, DEFAULT_SETTINGS.upcomingDays)))),
     cardOpacity: Math.min(1, Math.max(0.4, num(o.cardOpacity, DEFAULT_SETTINGS.cardOpacity))),

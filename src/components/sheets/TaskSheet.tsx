@@ -1,14 +1,14 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { CAT_KEYS, catOf, FONT, INK, RED, REMIND_OPTIONS } from '@/lib/constants';
+import { CAT_KEYS, catOf, EDGE, FONT, INK, RED, REMIND_OPTIONS } from '@/lib/constants';
 import { addDays, daysInMonth, DOW_LONG, howLong, parseISO, prettyFull, weekdayLabels } from '@/lib/date';
 import { canScheduleReminders } from '@/lib/platform';
 import { guessFactor, nextFree, overlapping } from '@/lib/plan';
 import { readQuickAdd } from '@/lib/quickAdd';
 import { dayWord, repeatWords, whenOf } from '@/lib/say';
 import { lengthOf, settle, toClock, toMin } from '@/lib/shape';
-import { cancelBtnStyle, chipStyle, fieldInput, fieldInputCompact, fieldLabel, primaryBtnStyle } from '@/lib/style';
+import { cancelBtnStyle, chipStyle, fieldInput, fieldLabel, primaryBtnStyle } from '@/lib/style';
 import type { Draft, RepeatEvery, Settings, Task } from '@/lib/types';
 import { uid } from '@/lib/uid';
 import { Icon, type IconName } from '../icons/Icon';
@@ -16,6 +16,7 @@ import { SectionIcon } from '../icons/SectionIcon';
 import { ReadChips } from '../QuickAdd';
 import { Sheet } from '../Sheet';
 import { DeleteButton, Switch } from '../ui/primitives';
+import { DateField, TimeField } from '../ui/pickers';
 
 interface Props {
   today: string;
@@ -141,7 +142,7 @@ export function TaskSheet({ today, nowMs, initial, tasks, settings, task, turn, 
     <Sheet
       onClose={onClose}
       title={editing ? 'change this' : 'what is it?'}
-      badge={<SectionIcon slot="today" size={32} strokeWidth={2.6} style={{ filter: 'drop-shadow(1px 2px 0 rgba(80,26,18,.3))' }} />}
+      badge={<SectionIcon slot="today" size={32} strokeWidth={2.6} style={{ filter: 'drop-shadow(1px 2px 0 var(--shade))' }} />}
       footer={(
         <>
           {onDelete && <DeleteButton label={alone ? 'delete only this one' : draft.repeat ? 'delete every one of these' : 'delete this task'} onClick={() => onDelete(draft.only)} />}
@@ -150,7 +151,7 @@ export function TaskSheet({ today, nowMs, initial, tasks, settings, task, turn, 
           ) : (
             <button type="button" onClick={onClose} style={cancelBtnStyle}>cancel</button>
           )}
-          <button type="button" onClick={() => save(canPlan)} disabled={!ready} style={{ ...primaryBtnStyle(RED, '#fff6f0'), opacity: ready ? 1 : 0.5 }}>
+          <button type="button" onClick={() => save(canPlan)} disabled={!ready} style={{ ...primaryBtnStyle(RED, 'var(--on-accent)'), opacity: ready ? 1 : 0.5 }}>
             {canPlan ? 'find time for it' : editing ? 'save' : 'add it'}
           </button>
         </>
@@ -178,7 +179,7 @@ export function TaskSheet({ today, nowMs, initial, tasks, settings, task, turn, 
       {read?.found && (
         <div aria-live="polite" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 6, minHeight: 34, marginBottom: 13 }}>
           {using ? <ReadChips read={using} today={today} /> : <span style={hint}>kept as the name</span>}
-          <button type="button" className="ap-quiet" onClick={() => setWords(w => !w)} style={{ marginLeft: 'auto', height: 42, padding: '0 9px', borderRadius: 11, fontFamily: FONT.hand, fontSize: 16, color: '#7a3a2e', textDecoration: 'underline' }}>
+          <button type="button" className="ap-quiet" onClick={() => setWords(w => !w)} style={{ marginLeft: 'auto', height: 42, padding: '0 9px', borderRadius: 11, fontFamily: FONT.hand, fontSize: 16, color: 'var(--muted)', textDecoration: 'underline' }}>
             {using ? 'keep my words' : 'use the time in it'}
           </button>
         </div>
@@ -198,7 +199,7 @@ export function TaskSheet({ today, nowMs, initial, tasks, settings, task, turn, 
           </Row>
           <Row label="ends">
             <DateField label="end date" value={probe.endDate ?? draft.date} min={draft.date} onChange={d => set({ endDate: d && d > draft.date ? d : null, endTime: draft.endTime ?? '17:00' })} />
-            <TimeField label="end time" value={draft.endTime} onChange={t => set({ endTime: t, endDate: t ? (draft.endDate && draft.endDate > addDays(draft.date, 1) ? draft.endDate : null) : null })} />
+            <TimeField label="end time" placeholder="no end" clearable value={draft.endTime} onChange={t => set({ endTime: t, endDate: t ? (draft.endDate && draft.endDate > addDays(draft.date, 1) ? draft.endDate : null) : null })} />
           </Row>
           <Chips label="lasts">
             {LENGTHS.map(m => <Pill key={m} on={length === m} onClick={() => set(endAfter(draft.date, draft.time ?? '09:00', m))}>{howLong(m)}</Pill>)}
@@ -206,14 +207,14 @@ export function TaskSheet({ today, nowMs, initial, tasks, settings, task, turn, 
           </Chips>
           {length !== null && !LENGTHS.includes(length) && <div style={{ ...hint, marginTop: -6, marginBottom: 12 }}>{length >= 1440 ? whenOf(probe) : `that is ${howLong(length)}`}</div>}
           {clash.length > 0 && (
-            <div role="note" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px 10px', marginBottom: 14, padding: '9px 12px', borderRadius: 15, background: '#ffe6b3', border: `2.5px solid ${INK}` }}>
-              <span style={{ flex: '1 1 170px', fontFamily: FONT.body, fontWeight: 700, fontSize: 14, lineHeight: 1.35, color: '#5a3a0a' }}>at the same time as {clash[0].title} ({whenOf(clash[0])}){clash.length > 1 ? ` and ${clash.length - 1} more` : ''}</span>
-              {free && <button type="button" onClick={() => set({ date: free.date, ...(length ? { time: free.time, ...endAfter(free.date, free.time, length) } : { time: free.time }) })} style={{ ...chipStyle('#fffdfa', '#5a3a0a'), height: 40, padding: '0 12px', fontSize: 13.5 }}>free {dayWord(free.date, today)} at {whenOf({ ...probe, endTime: undefined, endDate: undefined, time: free.time, date: free.date })}</button>}
+            <div role="note" style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '6px 10px', marginBottom: 14, padding: '9px 12px', borderRadius: 15, background: 'var(--imp-soft)', border: `2px solid ${EDGE}` }}>
+              <span style={{ flex: '1 1 170px', fontFamily: FONT.body, fontWeight: 700, fontSize: 14, lineHeight: 1.35, color: 'var(--imp-ink)' }}>at the same time as {clash[0].title} ({whenOf(clash[0])}){clash.length > 1 ? ` and ${clash.length - 1} more` : ''}</span>
+              {free && <button type="button" onClick={() => set({ date: free.date, ...(length ? { time: free.time, ...endAfter(free.date, free.time, length) } : { time: free.time }) })} style={{ ...chipStyle('var(--paper)', 'var(--imp-ink)'), height: 40, padding: '0 12px', fontSize: 13.5 }}>free {dayWord(free.date, today)} at {whenOf({ ...probe, endTime: undefined, endDate: undefined, time: free.time, date: free.date })}</button>}
             </div>
           )}
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 15 }}>
             <div style={{ flex: 1 }}>
-              <div style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 14.5, color: '#4a251f' }}>it happens by itself</div>
+              <div style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 14.5, color: 'var(--text)' }}>it happens by itself</div>
               <div style={hint}>a class or a meeting. nothing to tick off</div>
             </div>
             <Switch on={draft.fixed} onChange={v => set({ fixed: v })} label="it happens by itself" />
@@ -225,7 +226,7 @@ export function TaskSheet({ today, nowMs, initial, tasks, settings, task, turn, 
         <>
           <Row label="day">
             <DateField label="day" value={draft.date} onChange={setDate} />
-            <DateField label="last day, if it takes more than one" value={draft.endDate} min={draft.date} placeholder="until (optional)" onChange={d => set({ endDate: d && d > draft.date ? d : null })} />
+            <DateField label="last day, if it takes more than one" value={draft.endDate} min={draft.date} placeholder="until (optional)" clearable onChange={d => set({ endDate: d && d > draft.date ? d : null })} />
           </Row>
           <Effort label="how long might it take?" options={EFFORTS} value={draft.effort} onChange={effort => set({ effort })} longer={longer} factor={factor} />
         </>
@@ -235,7 +236,7 @@ export function TaskSheet({ today, nowMs, initial, tasks, settings, task, turn, 
         <>
           <Row label="finished by">
             <DateField label="due date" value={draft.date} onChange={setDate} />
-            <TimeField label="due time" value={draft.time} onChange={time => set({ time })} />
+            <TimeField label="due time" clearable value={draft.time} onChange={time => set({ time })} />
           </Row>
           <Effort label="how long will it take, all together?" options={WORK} value={draft.effort} onChange={effort => set({ effort })} longer={longer} factor={factor} own />
           <div style={{ ...hint, marginTop: -6, marginBottom: 14 }}>{draft.effort ? 'it can look for free time before then. you see the plan first.' : 'a rough guess is enough. with one, it can find time for it.'}</div>
@@ -258,32 +259,32 @@ export function TaskSheet({ today, nowMs, initial, tasks, settings, task, turn, 
                 height: 46, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, whiteSpace: 'nowrap',
                 fontFamily: FONT.body, fontWeight: 800, fontSize: 13,
                 background: on ? c.solid : c.soft, color: on ? c.onSolid : c.ink,
-                border: `3px solid ${INK}`, boxShadow: on ? '3px 4px 0 rgba(80,26,18,.45)' : 'none',
+                border: `2px solid ${EDGE}`, boxShadow: on ? 'var(--lift)' : 'none',
               }}
             >
-              <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: on ? '#fff6f0' : c.color, boxShadow: `0 0 0 2px ${INK}` }} />
+              <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: '50%', background: on ? 'var(--on-accent)' : c.color, boxShadow: `0 0 0 2px ${INK}` }} />
               {c.full}
             </button>
           );
         })}
       </div>
 
-      <div className="ap-group" style={{ marginBottom: 16, borderRadius: 18, background: '#fffdfa', border: `3px solid ${INK}`, overflow: 'hidden' }}>
+      <div className="ap-group" style={{ marginBottom: 16, borderRadius: 18, background: 'var(--paper)', border: `2px solid ${EDGE}`, overflow: 'hidden' }}>
         <Fold icon="checklist" name="small steps" says={draft.steps.length ? `${draft.steps.length} ${draft.steps.length === 1 ? 'step' : 'steps'}` : 'makes starting easier'} open={open.has('steps')} onClick={() => show('steps')}>
           {draft.steps.map((s, i) => (
             <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-              <span aria-hidden="true" style={{ width: 24, flex: 'none', textAlign: 'center', fontFamily: FONT.display, fontWeight: 700, fontSize: 15, color: '#7d4a41' }}>{i + 1}</span>
+              <span aria-hidden="true" style={{ width: 24, flex: 'none', textAlign: 'center', fontFamily: FONT.display, fontWeight: 700, fontSize: 15, color: 'var(--muted)' }}>{i + 1}</span>
               <input value={s.text} onChange={e => set({ steps: draft.steps.map(x => (x.id === s.id ? { ...x, text: e.target.value } : x)) })} aria-label={`step ${i + 1}`} style={{ ...small, flex: 1 }} />
               <DeleteButton label={`remove step ${i + 1}`} onClick={() => set({ steps: draft.steps.filter(x => x.id !== s.id) })} />
             </div>
           ))}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span aria-hidden="true" style={{ width: 24, flex: 'none', textAlign: 'center', fontFamily: FONT.display, fontWeight: 700, fontSize: 15, color: '#7d4a41' }}>{draft.steps.length + 1}</span>
+            <span aria-hidden="true" style={{ width: 24, flex: 'none', textAlign: 'center', fontFamily: FONT.display, fontWeight: 700, fontSize: 15, color: 'var(--muted)' }}>{draft.steps.length + 1}</span>
             <input
               value={stepText} onChange={e => setStepText(e.target.value)} aria-label="a new step" placeholder={draft.steps.length ? 'and then?' : 'the first tiny thing, e.g. open the book'}
               onKeyDown={e => { if (e.key === 'Enter' && !e.nativeEvent.isComposing) { e.preventDefault(); addStep(); } }} style={{ ...small, flex: 1 }}
             />
-            <button type="button" onClick={addStep} disabled={!stepText.trim()} aria-label="add this step" style={{ width: 42, height: 42, flex: 'none', borderRadius: 13, border: `2.5px solid ${INK}`, background: '#dcecc9', color: '#3a5a29', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: stepText.trim() ? 1 : 0.45 }}><Icon name="plus" size={16} strokeWidth={3} /></button>
+            <button type="button" onClick={addStep} disabled={!stepText.trim()} aria-label="add this step" style={{ width: 42, height: 42, flex: 'none', borderRadius: 13, border: `2px solid ${EDGE}`, background: 'var(--mild-soft)', color: 'var(--mild-ink)', display: 'flex', alignItems: 'center', justifyContent: 'center', opacity: stepText.trim() ? 1 : 0.45 }}><Icon name="plus" size={16} strokeWidth={3} /></button>
           </div>
         </Fold>
 
@@ -297,7 +298,7 @@ export function TaskSheet({ today, nowMs, initial, tasks, settings, task, turn, 
             {draft.repeat?.every === 'week' && <Weekdays draft={draft} weekStart={settings.weekStart} onChange={days => set({ repeat: { ...draft.repeat!, days } })} />}
             {draft.repeat && (
               <Row label="until">
-                <DateField label="repeat until" value={draft.repeat.until} min={draft.date} placeholder="keeps going" onChange={d => set({ repeat: { ...draft.repeat!, until: d || null } })} />
+                <DateField label="repeat until" value={draft.repeat.until} min={draft.date} placeholder="keeps going" clearable onChange={d => set({ repeat: { ...draft.repeat!, until: d || null } })} />
               </Row>
             )}
             {shortMonths && <div style={hint}>months without a {parseISO(draft.date).getDate()}th are skipped</div>}
@@ -315,7 +316,7 @@ export function TaskSheet({ today, nowMs, initial, tasks, settings, task, turn, 
         <Fold icon="note" name="note" says={draft.note.trim().split('\n')[0] || 'anything to remember?'} open={open.has('note')} onClick={() => show('note')}>
           <textarea
             value={draft.note} onChange={e => set({ note: e.target.value })} placeholder="room 302 · bring the calculator" aria-label="notes for this task" rows={3}
-            style={{ display: 'block', width: '100%', borderRadius: 15, border: `2.5px solid ${INK}`, background: '#fffdfa', padding: '10px 12px', resize: 'none', fontFamily: FONT.body, fontWeight: 700, fontSize: 15, lineHeight: 1.4, color: '#4a251f' }}
+            style={{ display: 'block', width: '100%', borderRadius: 15, border: `2px solid ${EDGE}`, background: 'var(--paper)', padding: '10px 12px', resize: 'none', fontFamily: FONT.body, fontWeight: 700, fontSize: 15, lineHeight: 1.4, color: 'var(--text)' }}
           />
         </Fold>
       </div>
@@ -338,17 +339,17 @@ function endAfter(date: string, time: string, minutes: number): Pick<Draft, 'end
 
 // ---------------------------------------------------------------- pieces
 
-const hint = { fontFamily: FONT.hand, fontWeight: 400, fontSize: 15.5, lineHeight: 1.3, color: '#7d5347' } as const;
-const small = { minWidth: 0, height: 42, borderRadius: 13, border: `2.5px solid ${INK}`, background: '#fffdfa', padding: '0 11px', fontFamily: FONT.body, fontWeight: 700, fontSize: 15, color: '#4a251f' } as const;
+const hint = { fontFamily: FONT.hand, fontWeight: 400, fontSize: 15.5, lineHeight: 1.3, color: 'var(--muted)' } as const;
+const small = { minWidth: 0, height: 42, borderRadius: 13, border: `2px solid ${EDGE}`, background: 'var(--paper)', padding: '0 11px', fontFamily: FONT.body, fontWeight: 700, fontSize: 15, color: 'var(--text)' } as const;
 
 function Choice({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" onClick={onClick} aria-pressed={on} style={{ ...chipStyle(on ? '#ffc9bf' : '#fffdfa', on ? '#6d2318' : '#6b4a3f'), justifyContent: 'center', height: 44, padding: 0, fontSize: 13.5, boxShadow: on ? '2px 3px 0 rgba(80,26,18,.4)' : 'none' }}>{children}</button>
+    <button type="button" onClick={onClick} aria-pressed={on} style={{ ...chipStyle(on ? 'var(--accent-soft)' : 'var(--paper)', on ? 'var(--accent-ink)' : 'var(--muted)'), justifyContent: 'center', height: 44, padding: 0, fontSize: 13.5, boxShadow: on ? 'var(--lift)' : 'none' }}>{children}</button>
   );
 }
 
 function Pill({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
-  return <button type="button" onClick={onClick} aria-pressed={on} style={{ ...chipStyle(on ? '#dcecc9' : '#fffdfa', on ? '#2f4a22' : '#6b4a3f'), height: 42, padding: '0 10px', fontSize: 13.5 }}>{children}</button>;
+  return <button type="button" onClick={onClick} aria-pressed={on} style={{ ...chipStyle(on ? 'var(--mild-soft)' : 'var(--paper)', on ? 'var(--mild-ink)' : 'var(--muted)'), height: 42, padding: '0 10px', fontSize: 13.5 }}>{children}</button>;
 }
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -362,24 +363,6 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 
 function Chips({ label, children }: { label: string; children: ReactNode }) {
   return <div role="group" aria-label={label} style={{ display: 'flex', flexWrap: 'wrap', gap: 7, marginBottom: 14 }}>{children}</div>;
-}
-
-function DateField({ label, value, min, placeholder, onChange }: { label: string; value: string | null; min?: string; placeholder?: string; onChange: (d: string) => void }) {
-  return <Field label={label} empty={!value} placeholder={placeholder}><input type="date" value={value ?? ''} min={min} onChange={e => onChange(e.target.value)} aria-label={label} style={{ ...fieldInputCompact, height: 50, padding: '0 11px', fontSize: 15 }} /></Field>;
-}
-
-function TimeField({ label, value, onChange }: { label: string; value: string | null; onChange: (t: string | null) => void }) {
-  return <Field label={label} empty={!value} placeholder={label === 'end time' ? 'no end' : 'no time'}><input type="time" value={value ?? ''} onChange={e => onChange(e.target.value || null)} aria-label={label} style={{ ...fieldInputCompact, height: 50, padding: '0 11px', fontSize: 15 }} /></Field>;
-}
-
-/** An empty date shows as dd/mm/yyyy, which reads as a mistake to fix. This says what empty means instead. */
-function Field({ empty, placeholder, children }: { label: string; empty: boolean; placeholder?: string; children: ReactNode }) {
-  return (
-    <div className="ap-field" data-empty={empty && placeholder ? '' : undefined} style={{ position: 'relative', minWidth: 0 }}>
-      {children}
-      {empty && placeholder && <span aria-hidden="true" style={{ position: 'absolute', left: 14, top: 0, lineHeight: '50px', pointerEvents: 'none', fontFamily: FONT.body, fontWeight: 700, fontSize: 14.5, color: '#8c6a5f' }}>{placeholder}</span>}
-    </div>
-  );
 }
 
 function Effort({ label, options, value, onChange, longer, factor, own }: { label: string; options: number[]; value: number | null; onChange: (m: number | null) => void; longer: number | null; factor: number | null; own?: boolean }) {
@@ -399,7 +382,7 @@ function Effort({ label, options, value, onChange, longer, factor, own }: { labe
         )}
       </Chips>
       {longer && value && longer > value && (
-        <button type="button" onClick={() => onChange(longer)} style={{ display: 'block', width: '100%', marginTop: -4, marginBottom: 14, padding: '9px 12px', borderRadius: 15, border: '2.5px dashed rgba(107,50,38,.5)', textAlign: 'left', ...hint, color: '#5a2f28' }}>
+        <button type="button" onClick={() => onChange(longer)} style={{ display: 'block', width: '100%', marginTop: -4, marginBottom: 14, padding: '9px 12px', borderRadius: 15, border: '2.5px dashed color-mix(in srgb, var(--ink) 50%, transparent)', textAlign: 'left', ...hint, color: 'var(--title)' }}>
           things usually take you {factor} times your guess. make it {howLong(longer)}?
         </button>
       )}
@@ -420,7 +403,7 @@ function Weekdays({ draft, weekStart, onChange }: { draft: Draft; weekStart: Set
             key={name} type="button" aria-pressed={on} aria-label={DOW_LONG[d]}
             // The last one cannot be taken off: a repeat on no day is not a repeat.
             onClick={() => { const next = on ? days.filter(x => x !== d) : [...days, d].sort(); if (next.length) onChange(next); }}
-            style={{ height: 42, borderRadius: 13, border: `2.5px solid ${INK}`, background: on ? '#8bbf7c' : '#fffdfa', fontFamily: FONT.display, fontWeight: 700, fontSize: 14, color: on ? '#1f3514' : '#6b4a3f' }}
+            style={{ height: 42, borderRadius: 13, border: `2px solid ${EDGE}`, background: on ? 'var(--mild-solid)' : 'var(--paper)', fontFamily: FONT.display, fontWeight: 700, fontSize: 14, color: on ? 'var(--mild-on)' : 'var(--muted)' }}
           >
             {name.slice(0, 2)}
           </button>
@@ -435,10 +418,10 @@ function Fold({ icon, name, says, open, onClick, children }: { icon: IconName; n
   return (
     <div>
       <button type="button" data-still onClick={onClick} aria-expanded={open} style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 50, padding: '0 13px', textAlign: 'left' }}>
-        <Icon name={icon} size={17} strokeWidth={2.6} color="#8a3f31" />
-        <span style={{ flex: 'none', fontFamily: FONT.body, fontWeight: 800, fontSize: 15, color: '#4a251f' }}>{name}</span>
+        <Icon name={icon} size={17} strokeWidth={2.6} color="var(--muted)" />
+        <span style={{ flex: 'none', fontFamily: FONT.body, fontWeight: 800, fontSize: 15, color: 'var(--text)' }}>{name}</span>
         <span style={{ ...hint, flex: 1, minWidth: 0, textAlign: 'right', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis' }}>{says}</span>
-        <Icon name={open ? 'chevronUp' : 'chevronDown'} size={14} strokeWidth={3} color="#7d4a41" />
+        <Icon name={open ? 'chevronUp' : 'chevronDown'} size={14} strokeWidth={3} color="var(--muted)" />
       </button>
       {open && <div style={{ padding: '2px 13px 13px' }}>{children}</div>}
     </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import { catOf, FONT, INK, RED } from '@/lib/constants';
+import { EDGE, FONT, RED } from '@/lib/constants';
 import { addDays, howLong } from '@/lib/date';
 import { isOpen, tasksForDate } from '@/lib/logic';
 import { blocksOn } from '@/lib/plan';
@@ -39,35 +39,35 @@ export function WrapSheet({ tasks, today, onDone, onLater, onAllTomorrow, onClos
     <Sheet
       onClose={onClose}
       title="how did today go?"
-      badge={<SectionIcon slot="today" size={32} style={{ filter: 'drop-shadow(1px 2px 0 rgba(80,26,18,.3))' }} />}
-      footer={<button type="button" onClick={onFinish} style={primaryBtnStyle(RED, '#fff6f0')}>{left.length ? 'that will do for today' : 'good night'}</button>}
+      badge={<SectionIcon slot="today" size={32} style={{ filter: 'drop-shadow(1px 2px 0 var(--shade))' }} />}
+      footer={<button type="button" onClick={onFinish} style={primaryBtnStyle(RED, 'var(--on-accent)')}>{left.length ? 'that will do for today' : 'good night'}</button>}
     >
-      <div style={{ marginBottom: 16, padding: '12px 14px', borderRadius: 18, background: '#dcecc9', border: `3px solid ${INK}` }}>
-        <div style={{ fontFamily: FONT.display, fontWeight: 700, fontSize: 18, lineHeight: 1.25, color: '#2f4a22' }}>
+      <div style={{ marginBottom: 16, padding: '12px 14px', borderRadius: 18, background: 'var(--mild-soft)', border: `2px solid ${EDGE}` }}>
+        <div style={{ fontFamily: FONT.display, fontWeight: 700, fontSize: 18, lineHeight: 1.25, color: 'var(--mild-ink)' }}>
           {done.length ? `you did ${done.length} ${done.length === 1 ? 'thing' : 'things'}${spent >= 5 ? `, with ${howLong(spent)} on the timer` : ''}` : 'some days are for getting through'}
         </div>
-        <div style={{ fontFamily: FONT.hand, fontSize: 16, lineHeight: 1.35, color: '#3a5a29' }}>{done.length ? done.map(t => t.title).slice(0, 6).join(' · ') : 'tomorrow is a new page.'}</div>
+        <div style={{ fontFamily: FONT.hand, fontSize: 16, lineHeight: 1.35, color: 'var(--mild-ink)' }}>{done.length ? done.map(t => t.title).slice(0, 6).join(' · ') : 'tomorrow is a new page.'}</div>
       </div>
 
       {left.length > 0 && (
         <>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, minHeight: 42, marginBottom: 7 }}>
-            <h3 style={{ flex: 1, margin: 0, fontFamily: FONT.display, fontWeight: 700, fontSize: 17, color: '#5a2f28' }}>still open</h3>
-            {single.length > 1 && <button type="button" onClick={() => onAllTomorrow(single)} style={{ ...chipStyle('#ffe0c2', '#8a3f31'), height: 42, padding: '0 13px', fontSize: 13.5 }}>all to tomorrow</button>}
+            <h3 style={{ flex: 1, margin: 0, fontFamily: FONT.display, fontWeight: 700, fontSize: 17, color: 'var(--title)' }}>still open</h3>
+            {single.length > 1 && <button type="button" onClick={() => onAllTomorrow(single)} style={{ ...chipStyle('var(--soft)', 'var(--muted)'), height: 42, padding: '0 13px', fontSize: 13.5 }}>all to tomorrow</button>}
           </div>
           <ul style={{ listStyle: 'none', margin: '0 0 16px', padding: 0, display: 'flex', flexDirection: 'column', gap: 8 }}>
             {left.map(t => (
-              <li key={t.id} style={{ padding: '9px 11px 10px', borderRadius: 17, background: catOf(t.cat).soft, border: `2.5px solid ${INK}` }}>
-                <div style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 15, lineHeight: 1.3, color: '#4a251f', overflowWrap: 'anywhere' }}>{t.title}</div>
-                <div style={{ fontFamily: FONT.body, fontWeight: 700, fontSize: 12.5, color: '#6b3a2e', marginBottom: 8 }}>{whenOf(t, today)}</div>
+              <li key={t.id} style={{ padding: '9px 11px 10px', borderRadius: 17, background: 'var(--paper)', border: `2px solid ${EDGE}` }}>
+                <div style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 15, lineHeight: 1.3, color: 'var(--text)', overflowWrap: 'anywhere' }}>{t.title}</div>
+                <div style={{ fontFamily: FONT.body, fontWeight: 700, fontSize: 12.5, color: 'var(--muted)', marginBottom: 8 }}>{whenOf(t, today)}</div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                  <button type="button" onClick={() => onDone(t)} style={small('#fffdfa', '#3a5a29')}><Icon name="check" size={13} strokeWidth={3.2} />i did it</button>
+                  <button type="button" onClick={() => onDone(t)} style={small('var(--paper)', 'var(--mild-ink)')}><Icon name="check" size={13} strokeWidth={3.2} />i did it</button>
                   {t.repeat
-                    ? <button type="button" onClick={() => onLater(t, 'someday')} style={small('#fffdfa', '#5a2f28')}>skip today</button>
+                    ? <button type="button" onClick={() => onLater(t, 'someday')} style={small('var(--paper)', 'var(--title)')}>skip today</button>
                     : (
                       <>
-                        <button type="button" onClick={() => onLater(t, 'tomorrow')} style={small('#fffdfa', '#5a2f28')}>tomorrow</button>
-                        {!t.session && <button type="button" onClick={() => onLater(t, 'someday')} style={small('#fffdfa', '#5a2f28')}>some day</button>}
+                        <button type="button" onClick={() => onLater(t, 'tomorrow')} style={small('var(--paper)', 'var(--title)')}>tomorrow</button>
+                        {!t.session && <button type="button" onClick={() => onLater(t, 'someday')} style={small('var(--paper)', 'var(--title)')}>some day</button>}
                       </>
                     )}
                 </div>
@@ -77,7 +77,7 @@ export function WrapSheet({ tasks, today, onDone, onLater, onAllTomorrow, onClos
         </>
       )}
 
-      {first && <p style={{ margin: '0 0 14px', fontFamily: FONT.hand, fontSize: 16.5, lineHeight: 1.35, color: '#6b3a2e' }}>tomorrow starts with {first.task.title}, {whenOf(first.task)}.</p>}
+      {first && <p style={{ margin: '0 0 14px', fontFamily: FONT.hand, fontSize: 16.5, lineHeight: 1.35, color: 'var(--muted)' }}>tomorrow starts with {first.task.title}, {whenOf(first.task)}.</p>}
     </Sheet>
   );
 }

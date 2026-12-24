@@ -30,14 +30,14 @@ export function Fab({ onClick, label = 'add a task' }: { onClick: () => void; la
       }}
     >
       {/* A drop shadow follows the apple's outline, matching the sticker shadows elsewhere. */}
-      <SectionIcon slot="brand" size={72} style={{ width: '100%', height: '100%', filter: 'drop-shadow(3px 4px 0 rgba(80,26,18,.45))' }} />
+      <SectionIcon slot="brand" size={72} style={{ width: '100%', height: '100%', filter: 'drop-shadow(var(--lift))' }} />
       {/* A + badge on the corner says what the apple does, without covering its face. */}
       <span
         aria-hidden="true"
         style={{
           position: 'absolute', right: -3, bottom: -1, width: 28, height: 28,
-          borderRadius: '50%', background: RED, border: `3px solid ${INK}`,
-          boxShadow: '2px 3px 0 rgba(80,26,18,.45)', color: '#fff6f0',
+          borderRadius: '50%', background: RED, border: `2.5px solid ${INK}`,
+          color: 'var(--on-accent)',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
         }}
       >

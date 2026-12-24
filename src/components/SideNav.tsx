@@ -5,7 +5,7 @@ import { useLayout } from '@/hooks/useLayout';
 import { FONT, INK, RED } from '@/lib/constants';
 import type { StreakInfo } from '@/lib/logic';
 import { TAB_LABEL, type TabName } from '@/lib/routes';
-import { Scene } from './ArtworkLayer';
+import { Scene } from './Scene';
 import { Icon } from './icons/Icon';
 import { SectionIcon, type ArtSlot } from './icons/SectionIcon';
 import { StreakBadge } from './streak/StreakBadge';
@@ -50,11 +50,11 @@ export function SideNav({ tabs, active, streak, artwork, timer, onSelect, onAdd,
         data-on={on || undefined}
         style={labels ? {
           display: 'flex', alignItems: 'center', gap: 11, width: '100%', height: 50, padding: '0 12px', borderRadius: 17,
-          fontFamily: FONT.display, fontWeight: 600, fontSize: 16, color: '#5a2f28', textAlign: 'left',
+          fontFamily: FONT.display, fontWeight: 600, fontSize: 16, color: 'var(--title)', textAlign: 'left',
         } : {
           display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2,
           width: slim ? 48 : 72, height: slim ? 44 : 64, flex: 'none', borderRadius: slim ? 15 : 20,
-          fontFamily: FONT.display, fontWeight: 600, fontSize: 12.5, lineHeight: 1.1, color: '#5a2f28',
+          fontFamily: FONT.display, fontWeight: 600, fontSize: 12.5, lineHeight: 1.1, color: 'var(--title)',
         }}
       >
         <SectionIcon slot={slot} size={slim ? 28 : 32} strokeWidth={2.6} />
@@ -87,7 +87,7 @@ export function SideNav({ tabs, active, streak, artwork, timer, onSelect, onAdd,
     >
       {labels ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14, minHeight: 56 }}>
-          <span style={{ fontFamily: FONT.display, fontWeight: 700, fontSize: 25, lineHeight: 1, color: '#5a2f28', flex: 1 }}>appledhd</span>
+          <span style={{ fontFamily: FONT.display, fontWeight: 700, fontSize: 25, lineHeight: 1, color: 'var(--title)', flex: 1 }}>appledhd</span>
           {streak && <span data-tour="streak" style={{ display: 'contents' }}><StreakBadge info={streak} /></span>}
         </div>
       ) : null}
@@ -98,7 +98,7 @@ export function SideNav({ tabs, active, streak, artwork, timer, onSelect, onAdd,
         {tabs.map((t, i) => item(t, TAB_ART[t], TAB_LABEL[t], () => onSelect(t), String(i + 1)))}
       </div>
 
-      <div aria-hidden="true" style={{ flex: 'none', alignSelf: 'stretch', margin: labels ? '8px 6px' : '4px 10px', borderTop: '3px dotted rgba(107,50,38,.45)' }} />
+      <div aria-hidden="true" style={{ flex: 'none', alignSelf: 'stretch', margin: labels ? '8px 6px' : '4px 10px', borderTop: '3px dotted color-mix(in srgb, var(--ink) 45%, transparent)' }} />
 
       {item('search', 'search', 'search', onSearch, '/')}
       {item('settings', 'settings', 'settings', onSettings, undefined, 'settings')}
@@ -125,15 +125,15 @@ function AddButton({ onClick, labels, slim }: { onClick: () => void; labels: boo
       style={{
         flex: 'none', display: 'flex', alignItems: 'center', gap: 10, marginBottom: labels ? 14 : slim ? 4 : 10,
         ...(labels ? {
-          height: 62, padding: '0 14px 0 9px', borderRadius: 22, background: RED, border: `3px solid ${INK}`, boxShadow: '4px 5px 0 rgba(80,26,18,.5)',
-          fontFamily: FONT.display, fontWeight: 700, fontSize: 17, color: '#fff6f0', textAlign: 'left',
+          height: 62, padding: '0 14px 0 9px', borderRadius: 22, background: RED, border: `2.5px solid ${INK}`, boxShadow: 'var(--lift-card)',
+          fontFamily: FONT.display, fontWeight: 700, fontSize: 17, color: 'var(--on-accent)', textAlign: 'left',
         } : {}),
       }}
     >
       <span style={{ position: 'relative', flex: 'none', width: apple, height: apple }}>
-        <SectionIcon slot="brand" size={apple} style={{ filter: `drop-shadow(${labels ? '2px 2px' : '3px 4px'} 0 rgba(80,26,18,.45))` }} />
+        <SectionIcon slot="brand" size={apple} style={{ filter: `drop-shadow(${labels ? '2px 2px' : '3px 4px'} 0 var(--shade))` }} />
         {!labels && (
-          <span aria-hidden="true" style={{ position: 'absolute', right: -4, bottom: -2, width: slim ? 20 : 26, height: slim ? 20 : 26, borderRadius: '50%', background: '#e0503a', border: `${slim ? 2.5 : 3}px solid ${INK}`, color: '#fff6f0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+          <span aria-hidden="true" style={{ position: 'absolute', right: -4, bottom: -2, width: slim ? 20 : 26, height: slim ? 20 : 26, borderRadius: '50%', background: 'var(--accent)', border: `${slim ? 2.5 : 3}px solid ${INK}`, color: 'var(--on-accent)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
             <Icon name="plus" size={slim ? 11 : 14} strokeWidth={3.4} />
           </span>
         )}
@@ -150,7 +150,7 @@ export function Key({ children, onDark = false }: { children: ReactNode; onDark?
       className="ap-key"
       style={{
         minWidth: 24, height: 24, padding: '0 6px', boxSizing: 'border-box', borderRadius: 8, alignItems: 'center', justifyContent: 'center',
-        border: `2px solid ${onDark ? 'rgba(255,246,240,.75)' : 'rgba(107,50,38,.5)'}`, color: onDark ? '#fff6f0' : '#5a2f28',
+        border: `2px solid ${onDark ? 'rgba(255,246,240,.75)' : 'color-mix(in srgb, var(--ink) 50%, transparent)'}`, color: onDark ? 'var(--on-accent)' : 'var(--title)',
         fontFamily: FONT.body, fontWeight: 800, fontSize: 12.5, lineHeight: 1,
       }}
     >

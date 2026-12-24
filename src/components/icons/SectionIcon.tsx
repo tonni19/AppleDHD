@@ -1,4 +1,5 @@
 import { Icon, type IconName } from './Icon';
+import { Sticker, type StickerName } from './Stickers';
 
 /**
  * ───────────────────────────────────────────────────────────────────────────
@@ -10,7 +11,7 @@ import { Icon, type IconName } from './Icon';
  *  directly.
  *
  *  To swap a slot, change its entry from:
- *      { kind: 'builtin', name: 'flower', accent: '#dcecc9' }
+ *      { kind: 'builtin', name: 'flower', accent: 'var(--mild-soft)' }
  *  to:
  *      { kind: 'asset', src: '/icons/goals.svg' }
  *  and drop the file in `public/icons/`.
@@ -30,7 +31,8 @@ export type ArtSlot =
 
 type ArtSpec =
   | { kind: 'builtin'; name: IconName; accent?: string }
-  | { kind: 'asset'; src: string };
+  | { kind: 'asset'; src: string }
+  | { kind: 'sticker'; name: StickerName };
 
 export const SECTION_ART: Record<ArtSlot, ArtSpec> = {
   brand: { kind: 'asset', src: '/logo.png' },
@@ -42,10 +44,10 @@ export const SECTION_ART: Record<ArtSlot, ArtSpec> = {
   budget: { kind: 'asset', src: '/budget.png' },
   notes: { kind: 'asset', src: '/notes.png' },
   settings: { kind: 'asset', src: '/settings.png' },
-  reminder: { kind: 'builtin', name: 'bell', accent: '#ffe6b3' },
+  reminder: { kind: 'sticker', name: 'bell' },
   search: { kind: 'asset', src: '/search.png' },
-  more: { kind: 'builtin', name: 'more' },
-  someday: { kind: 'builtin', name: 'leaf', accent: '#dcecc9' },
+  more: { kind: 'sticker', name: 'apples' },
+  someday: { kind: 'sticker', name: 'moon' },
 };
 
 interface Props {
@@ -72,6 +74,8 @@ export function SectionIcon({ slot, size = 20, color, strokeWidth, style }: Prop
       />
     );
   }
+
+  if (art.kind === 'sticker') return <Sticker name={art.name} size={size} style={style} />;
 
   return <Icon name={art.name} size={size} color={color} accent={art.accent} strokeWidth={strokeWidth} style={style} />;
 }

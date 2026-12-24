@@ -1,11 +1,11 @@
 'use client';
 
 import { useState, type ReactNode } from 'react';
-import { FONT, INK, TONE } from '@/lib/constants';
+import { CARD, EDGE, FONT, INK } from '@/lib/constants';
 import { addDays, DOW_LONG, MONTHS, parseISO, relativeDay } from '@/lib/date';
 import { isOpen, money, perDayBudget, periodEndingOn, spentOn, tasksForDate, type CycleMark } from '@/lib/logic';
 import type { QuickAdd as Read } from '@/lib/quickAdd';
-import { cardShell, chipStyle, hexRgb, rowShell, shadowRow } from '@/lib/style';
+import { cardShell, chipStyle, rowShell, shadowRow } from '@/lib/style';
 import type { PersistedData, Task } from '@/lib/types';
 import { Icon } from '../icons/Icon';
 import { SectionIcon } from '../icons/SectionIcon';
@@ -14,6 +14,7 @@ import { goneBy, minuteOf } from '@/lib/plan';
 import { QuickAdd } from '../QuickAdd';
 import { TaskRow } from '../TaskRow';
 import { DeleteButton, EmptyState, IconButton, SectionLabel, Segments } from '../ui/primitives';
+import { DateField } from '../ui/pickers';
 
 export type DayView = 'list' | 'hours';
 
@@ -93,7 +94,7 @@ export function DayScreen(props: Props) {
   );
 
   const step = (dir: 1 | -1) => (
-    <IconButton icon={dir === 1 ? 'chevronRight' : 'chevronLeft'} label={dir === 1 ? 'next day' : 'previous day'} onClick={() => props.onChangeDate(addDays(date, dir))} bg="#ffe0c2" color="#8a3f31" size={42} iconSize={18} />
+    <IconButton icon={dir === 1 ? 'chevronRight' : 'chevronLeft'} label={dir === 1 ? 'next day' : 'previous day'} onClick={() => props.onChangeDate(addDays(date, dir))} bg="var(--soft)" color="var(--muted)" size={42} iconSize={18} />
   );
 
   const body = (
@@ -102,8 +103,8 @@ export function DayScreen(props: Props) {
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
           {step(-1)}
           <div style={{ flex: 1, minWidth: 0, textAlign: 'center' }}>
-            <h2 aria-live="polite" style={{ margin: 0, fontFamily: FONT.display, fontWeight: 700, fontSize: 25, lineHeight: 1.1, color: '#5a2f28' }}>{word}</h2>
-            <div style={{ fontFamily: FONT.hand, fontSize: 16.5, lineHeight: 1.25, color: '#7d5347' }}>
+            <h2 aria-live="polite" style={{ margin: 0, fontFamily: FONT.display, fontWeight: 700, fontSize: 25, lineHeight: 1.1, color: 'var(--title)' }}>{word}</h2>
+            <div style={{ fontFamily: FONT.hand, fontSize: 16.5, lineHeight: 1.25, color: 'var(--muted)' }}>
               {word === DOW_LONG[d.getDay()] ? '' : `${DOW_LONG[d.getDay()]}, `}{d.getDate()} {MONTHS[d.getMonth()]}{date.slice(0, 4) === props.today.slice(0, 4) ? '' : ` ${d.getFullYear()}`}
             </div>
           </div>
@@ -111,20 +112,10 @@ export function DayScreen(props: Props) {
         </div>
       ) : (
         // Step through days without going back to the calendar first. The date
-        // field doubles as a jump to anywhere, using the OS picker.
+        // field doubles as a jump to anywhere.
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
           {step(-1)}
-          <input
-            type="date"
-            value={date}
-            onChange={e => { if (e.target.value) props.onChangeDate(e.target.value); }}
-            aria-label="jump to a date"
-            style={{
-              flex: 1, minWidth: 0, height: 42, borderRadius: 15, border: `3px solid ${INK}`,
-              background: '#fffdfa', padding: '0 10px', textAlign: 'center',
-              fontFamily: FONT.body, fontWeight: 800, fontSize: 14, color: '#5a2f28',
-            }}
-          />
+          <div style={{ flex: 1, minWidth: 0 }}><DateField label="jump to a date" value={date} onChange={d => { if (d) props.onChangeDate(d); }} style={{ height: 42, borderRadius: 15 }} /></div>
           {step(1)}
         </div>
       )}
@@ -133,7 +124,7 @@ export function DayScreen(props: Props) {
         <button
           type="button"
           onClick={() => props.onChangeDate(props.today)}
-          style={{ ...chipStyle('#ffd2cb', '#8f2c20'), height: 42, padding: '0 14px', fontSize: 13.5, marginBottom: 14 }}
+          style={{ ...chipStyle('var(--accent-soft)', 'var(--accent-ink)'), height: 42, padding: '0 14px', fontSize: 13.5, marginBottom: 14 }}
         >
           back to today
         </button>
@@ -142,9 +133,9 @@ export function DayScreen(props: Props) {
       <QuickAdd today={props.today} onAdd={props.onQuickAdd} onOpenForm={props.onAddTask} />
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 44, marginBottom: 9 }}>
-        <h3 style={{ flex: 1, minWidth: 0, margin: 0, fontFamily: FONT.display, fontWeight: 700, fontSize: 17, color: '#5a2f28' }}>{toGo ? `${toGo} to go` : all.length ? 'all done' : 'nothing yet'}</h3>
+        <h3 style={{ flex: 1, minWidth: 0, margin: 0, fontFamily: FONT.display, fontWeight: 700, fontSize: 17, color: 'var(--title)' }}>{toGo ? `${toGo} to go` : all.length ? 'all done' : 'nothing yet'}</h3>
         {view === 'list' && loose.length > 1 && (
-          <button type="button" onClick={() => setSorting(v => !v)} aria-pressed={sorting} aria-label={sorting ? 'done sorting' : 'reorder'} title={sorting ? 'done sorting' : 'reorder'} className="ap-quiet" style={{ width: 42, height: 42, borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', background: sorting ? '#dcecc9' : undefined, color: sorting ? '#3a5a29' : '#7a3a2e' }}>
+          <button type="button" onClick={() => setSorting(v => !v)} aria-pressed={sorting} aria-label={sorting ? 'done sorting' : 'reorder'} title={sorting ? 'done sorting' : 'reorder'} className="ap-quiet" style={{ width: 42, height: 42, borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', background: sorting ? 'var(--mild-soft)' : undefined, color: sorting ? 'var(--mild-ink)' : 'var(--muted)' }}>
             <Icon name={sorting ? 'check' : 'sort'} size={17} strokeWidth={2.8} />
           </button>
         )}
@@ -152,7 +143,7 @@ export function DayScreen(props: Props) {
       </div>
 
       {view === 'hours' ? (
-        <div style={{ marginBottom: 18, padding: props.embedded ? '10px 10px 12px 4px' : '10px 12px 12px 4px', borderRadius: 20, ...rowShell(alpha), border: `3px solid ${INK}` }}>
+        <div style={{ marginBottom: 18, padding: props.embedded ? '10px 10px 12px 4px' : '10px 12px 12px 4px', borderRadius: 20, ...rowShell(alpha), border: `2px solid ${EDGE}` }}>
           <TimeGrid {...props.grid} tasks={data.tasks} days={[date]} today={props.today} nowMs={props.nowMs} settings={data.settings} hour={58} focusTaskId={props.focusTaskId} />
         </div>
       ) : (
@@ -169,12 +160,12 @@ export function DayScreen(props: Props) {
 
       {data.settings.sections.budget && perDay > 0 && (
         <>
-          <SectionLabel as="h3" color="#403060">spending</SectionLabel>
-          <div style={{ borderRadius: 22, padding: 14, ...rowShell(alpha, '247,245,255'), border: `3px solid ${INK}`, boxShadow: shadowRow, marginBottom: 10 }}>
-            <div style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 17, lineHeight: 1.2, color: '#403060' }}>
+          <SectionLabel as="h3" color="var(--budget-ink)">spending</SectionLabel>
+          <div style={{ borderRadius: 22, padding: 14, ...rowShell(alpha, '247,245,255'), border: `2px solid ${EDGE}`, boxShadow: shadowRow, marginBottom: 10 }}>
+            <div style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 17, lineHeight: 1.2, color: 'var(--budget-ink)' }}>
               {spent > 0 ? `${money(spent, currency)} spent` : 'nothing logged'}
             </div>
-            <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, lineHeight: 1.25, color: '#64548a' }}>
+            <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, lineHeight: 1.25, color: 'var(--budget-ink)' }}>
               {spent > 0
                 ? spent > perDay
                   ? `${money(spent - perDay, currency)} over your daily pace`
@@ -185,8 +176,8 @@ export function DayScreen(props: Props) {
           {daySpends.length > 0 && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 10 }}>
               {daySpends.map(s => (
-                <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 16, ...rowShell(alpha), border: `3px solid ${INK}` }}>
-                  <div style={{ flex: 1, minWidth: 0, fontFamily: FONT.body, fontWeight: 800, fontSize: 14.5, color: '#4a3a26' }}>
+                <div key={s.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 16, ...rowShell(alpha), border: `2px solid ${EDGE}` }}>
+                  <div style={{ flex: 1, minWidth: 0, fontFamily: FONT.body, fontWeight: 800, fontSize: 14.5, color: 'var(--text)' }}>
                     {money(s.amount, currency)}{s.label ? ` · ${s.label}` : ''}
                   </div>
                   <DeleteButton label={`delete spend of ${money(s.amount, currency)}`} onClick={() => props.onDeleteSpend(s.id)} />
@@ -200,9 +191,9 @@ export function DayScreen(props: Props) {
       {dayNotes.length > 0 && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 7, marginBottom: 12 }}>
           {dayNotes.map(n => (
-            <div key={n.id} style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '9px 12px', borderRadius: 16, ...rowShell(alpha), border: `3px solid ${INK}` }}>
-              <span aria-hidden="true" style={{ width: 12, height: 12, flex: 'none', borderRadius: '50%', background: n.done ? '#8fae74' : '#b9a9e0', boxShadow: `0 0 0 2.5px ${INK}` }} />
-              <div data-selectable style={{ flex: 1, minWidth: 0, fontFamily: FONT.body, fontWeight: 800, fontSize: 14, lineHeight: 1.3, color: '#4a3a26', overflowWrap: 'anywhere', textDecoration: n.done ? 'line-through' : 'none' }}>{n.text}</div>
+            <div key={n.id} style={{ display: 'flex', alignItems: 'center', gap: 9, padding: '9px 12px', borderRadius: 16, ...rowShell(alpha), border: `2px solid ${EDGE}` }}>
+              <span aria-hidden="true" style={{ width: 12, height: 12, flex: 'none', borderRadius: '50%', background: n.done ? 'var(--mild)' : 'var(--budget)', boxShadow: `0 0 0 2.5px ${INK}` }} />
+              <div data-selectable style={{ flex: 1, minWidth: 0, fontFamily: FONT.body, fontWeight: 800, fontSize: 14, lineHeight: 1.3, color: 'var(--text)', overflowWrap: 'anywhere', textDecoration: n.done ? 'line-through' : 'none' }}>{n.text}</div>
             </div>
           ))}
         </div>
@@ -210,7 +201,7 @@ export function DayScreen(props: Props) {
 
       {data.settings.sections.cycle && (
         <>
-          <SectionLabel as="h3" color="#98305a">cycle on this day</SectionLabel>
+          <SectionLabel as="h3" color="var(--cycle-ink)">cycle on this day</SectionLabel>
           <div style={{ display: 'flex', gap: 9, marginBottom: 10 }}>
             <button type="button" onClick={props.onStartPeriod} disabled={future} aria-pressed={isStart} style={periodBtn(isStart, future)}>
               <SectionIcon slot="cycle" size={16} strokeWidth={2.6} />started here
@@ -220,13 +211,13 @@ export function DayScreen(props: Props) {
             </button>
           </div>
           {(isStart || isEnd) && (
-            <div style={{ fontFamily: FONT.hand, fontSize: 15, color: '#a34269' }}>tap it again if that was not right</div>
+            <div style={{ fontFamily: FONT.hand, fontSize: 15, color: 'var(--cycle-ink)' }}>tap it again if that was not right</div>
           )}
           {mark === 'logged' && !isStart && !isEnd && (
-            <div style={{ fontFamily: FONT.hand, fontSize: 15, color: '#a34269' }}>a cycle day</div>
+            <div style={{ fontFamily: FONT.hand, fontSize: 15, color: 'var(--cycle-ink)' }}>a cycle day</div>
           )}
           {mark === 'predicted' && (
-            <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, color: '#a34269' }}>
+            <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, color: 'var(--cycle-ink)' }}>
               expected around now. log it when it starts
             </div>
           )}
@@ -237,12 +228,12 @@ export function DayScreen(props: Props) {
 
   if (!props.embedded) return body;
   return (
-    <section data-tour="today" aria-label="the day" style={{ ...cardShell(alpha, hexRgb(TONE.today.bg)), padding: '15px 15px 16px' }}>{body}</section>
+    <section data-tour="today" aria-label="the day" style={{ ...cardShell(alpha, CARD), padding: '15px 15px 16px' }}>{body}</section>
   );
 }
 
 function Part({ children }: { children: ReactNode }) {
-  return <h3 style={{ margin: '6px 0 0', fontFamily: FONT.hand, fontWeight: 400, fontSize: 17, lineHeight: 1.1, color: '#7d5347' }}>{children}</h3>;
+  return <h3 style={{ margin: '6px 0 0', fontFamily: FONT.hand, fontWeight: 400, fontSize: 17, lineHeight: 1.1, color: 'var(--muted)' }}>{children}</h3>;
 }
 
 function periodBtn(on: boolean, off: boolean): React.CSSProperties {
@@ -250,17 +241,17 @@ function periodBtn(on: boolean, off: boolean): React.CSSProperties {
     flex: 1,
     height: 50,
     borderRadius: 18,
-    border: `3px solid ${INK}`,
+    border: `2px solid ${EDGE}`,
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    background: on ? '#ef7a9b' : '#fff6f9',
-    color: on ? '#4d112c' : '#98305a',
+    background: on ? 'var(--cycle)' : 'var(--cycle-soft)',
+    color: on ? 'var(--cycle-on)' : 'var(--cycle-ink)',
     fontFamily: FONT.display,
     fontWeight: 700,
     fontSize: 14,
-    boxShadow: off ? 'none' : '3px 4px 0 rgba(80,26,18,.4)',
+    boxShadow: off ? 'none' : 'var(--lift)',
     opacity: off ? 0.5 : 1,
   };
 }

@@ -51,7 +51,7 @@ export const viewport: Viewport = {
   userScalable: true,
   viewportFit: "cover",
   // The artwork's peach wall, so the browser bar blends into the app.
-  themeColor: "#f9ab8a",
+  themeColor: "#fae5d8",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

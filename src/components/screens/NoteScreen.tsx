@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { appendItem, hasChecklist, moveChecked, moveLine, parseLines, progressOf, realign, removeChecked, toggleChecked } from '@/lib/checklist';
-import { FONT, INK, STICKY_TINT } from '@/lib/constants';
+import { EDGE, FONT, INK, STICKY_TINT } from '@/lib/constants';
 import { chipStyle } from '@/lib/style';
 import type { ListNote } from '@/lib/types';
 import { Icon } from '../icons/Icon';
@@ -104,7 +104,7 @@ export function NoteScreen({ note, onSetText, onSetChecked, onSetContent, onSetC
         </button>
         <div style={{ flex: 1 }} />
         {progress.total > 0 && (
-          <span style={chipStyle(progress.done === progress.total ? '#dcecc9' : '#f1e2d8', progress.done === progress.total ? '#3a5a29' : '#7d4d41')}>
+          <span style={chipStyle(progress.done === progress.total ? 'var(--mild-soft)' : 'var(--sunk)', progress.done === progress.total ? 'var(--mild-ink)' : 'var(--muted)')}>
             {progress.done}/{progress.total}
           </span>
         )}
@@ -121,8 +121,8 @@ export function NoteScreen({ note, onSetText, onSetChecked, onSetContent, onSetC
             className="ap-hit"
             style={{
               position: 'relative', width: 30, height: 30, flex: 'none', borderRadius: '50%', background: c,
-              border: `3px solid ${i === note.color ? INK : 'rgba(107,50,38,.3)'}`,
-              boxShadow: i === note.color ? '2px 2px 0 rgba(80,26,18,.35)' : 'none',
+              border: `3px solid ${i === note.color ? INK : 'color-mix(in srgb, var(--ink) 30%, transparent)'}`,
+              boxShadow: i === note.color ? '2px 2px 0 var(--shade)' : 'none',
             }}
           />
         ))}
@@ -131,7 +131,7 @@ export function NoteScreen({ note, onSetText, onSetChecked, onSetContent, onSetC
       {checkMode ? (
         <>
           {items.length === 0 && (
-            <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 16.5, lineHeight: 1.4, color: '#7d5347', marginBottom: 14 }}>
+            <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 16.5, lineHeight: 1.4, color: 'var(--muted)', marginBottom: 14 }}>
               nothing to tick yet. add one below, or start a line with a dash in write mode.
             </div>
           )}
@@ -145,9 +145,9 @@ export function NoteScreen({ note, onSetText, onSetChecked, onSetContent, onSetC
                   position: 'relative',
                   display: 'flex', alignItems: 'center', gap: 10,
                   padding: '11px 10px 11px 12px', borderRadius: 18,
-                  background: line.checked ? '#f4ece4' : '#fffdfa',
-                  border: `3px solid ${INK}`,
-                  boxShadow: dragIndex === line.index ? '5px 6px 0 rgba(80,26,18,.4)' : '2px 3px 0 rgba(80,26,18,.25)',
+                  background: line.checked ? 'var(--sunk)' : 'var(--paper)',
+                  border: `2px solid ${EDGE}`,
+                  boxShadow: dragIndex === line.index ? 'var(--lift-card)' : 'var(--lift)',
                   transform: dragIndex === line.index ? 'scale(1.02)' : 'none',
                   zIndex: dragIndex === line.index ? 3 : 1,
                 }}
@@ -161,8 +161,8 @@ export function NoteScreen({ note, onSetText, onSetChecked, onSetContent, onSetC
                   className="ap-hit"
                   style={{
                     position: 'relative', width: 28, height: 28, flex: 'none', borderRadius: 9,
-                    border: `3px solid ${INK}`, background: line.checked ? '#8fae74' : '#fffdfa',
-                    color: '#fffdfa', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                    border: `2px solid ${EDGE}`, background: line.checked ? 'var(--mild)' : 'var(--paper)',
+                    color: 'var(--paper)', display: 'flex', alignItems: 'center', justifyContent: 'center',
                   }}
                 >
                   {line.checked && <Icon name="check" size={14} strokeWidth={3.4} />}
@@ -177,7 +177,7 @@ export function NoteScreen({ note, onSetText, onSetChecked, onSetContent, onSetC
                 >
                   <span data-selectable style={{
                     fontFamily: FONT.body, fontWeight: 700, fontSize: 15.5, lineHeight: 1.35,
-                    color: line.checked ? '#6b4a3f' : '#4a3a26', overflowWrap: 'anywhere',
+                    color: line.checked ? 'var(--muted)' : 'var(--text)', overflowWrap: 'anywhere',
                   }}>
                     {line.label || '—'}
                   </span>
@@ -203,7 +203,7 @@ export function NoteScreen({ note, onSetText, onSetChecked, onSetContent, onSetC
                   style={{
                     position: 'relative', width: 30, height: 30, flex: 'none', borderRadius: 8,
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    color: '#7d5347', cursor: 'grab', touchAction: 'none',
+                    color: 'var(--muted)', cursor: 'grab', touchAction: 'none',
                   }}
                 >
                   <Icon name="drag" size={15} strokeWidth={3} />
@@ -216,13 +216,13 @@ export function NoteScreen({ note, onSetText, onSetChecked, onSetContent, onSetC
                     aria-hidden="true"
                     style={{
                       position: 'absolute', left: 48, right: 10, top: '50%',
-                      height: 2.5, borderRadius: 2, background: 'rgba(107,50,38,.75)',
+                      height: 2.5, borderRadius: 2, background: 'color-mix(in srgb, var(--ink) 75%, transparent)',
                     }}
                   />
                 )}
               </div>
             ) : line.raw.trim() ? (
-              <div key={line.index} data-selectable style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 17, lineHeight: 1.35, color: '#74483d', padding: '2px 4px' }}>
+              <div key={line.index} data-selectable style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 17, lineHeight: 1.35, color: 'var(--muted)', padding: '2px 4px' }}>
                 {line.raw}
               </div>
             ) : null))}
@@ -236,19 +236,19 @@ export function NoteScreen({ note, onSetText, onSetChecked, onSetContent, onSetC
               placeholder="add an item"
               aria-label="add a checklist item"
               style={{
-                flex: 1, minWidth: 0, height: 50, borderRadius: 18, border: `3px solid ${INK}`,
-                background: '#fffdfa', padding: '0 14px',
-                fontFamily: FONT.body, fontWeight: 700, fontSize: 15, color: '#4a251f',
+                flex: 1, minWidth: 0, height: 50, borderRadius: 18, border: `2px solid ${EDGE}`,
+                background: 'var(--paper)', padding: '0 14px',
+                fontFamily: FONT.body, fontWeight: 700, fontSize: 15, color: 'var(--text)',
               }}
             />
-            <IconButton icon="plus" label="add item" onClick={addItem} size={50} iconSize={20} bg="#e8b13a" color="#5a2f28" radius={18} />
+            <IconButton icon="plus" label="add item" onClick={addItem} size={50} iconSize={20} bg="var(--imp)" color="var(--title)" radius={18} />
           </div>
 
           {progress.done > 0 && (
             <button
               type="button"
               onClick={() => { const r = removeChecked(note.text, note.checked); onClearTicked(r.text, r.checked); }}
-              style={{ ...chipStyle('#f1e2d8', '#7d4d41'), height: 42, padding: '0 14px', fontSize: 13.5 }}
+              style={{ ...chipStyle('var(--sunk)', 'var(--muted)'), height: 42, padding: '0 14px', fontSize: 13.5 }}
             >
               <Icon name="trash" size={13} strokeWidth={2.6} />{progress.done === 1 ? 'clear the ticked one' : `clear the ${progress.done} ticked`}
             </button>
@@ -263,12 +263,12 @@ export function NoteScreen({ note, onSetText, onSetChecked, onSetContent, onSetC
           style={{
             position: 'relative',
             minHeight: 420,
-            background: 'repeating-linear-gradient(180deg, transparent 0 31px, rgba(107,50,38,.16) 31px 33px)',
+            background: 'repeating-linear-gradient(180deg, transparent 0 31px, color-mix(in srgb, var(--ink) 16%, transparent) 31px 33px)',
           }}
         >
           <div aria-hidden="true" style={{ ...writeType, position: 'absolute', inset: 0, pointerEvents: 'none' }}>
             {note.text === '' && (
-              <div style={{ color: '#8c6a5f' }}>write anything here…</div>
+              <div style={{ color: 'var(--muted)' }}>write anything here…</div>
             )}
             {note.text !== '' && lines.map(line => (
               <div
@@ -276,8 +276,8 @@ export function NoteScreen({ note, onSetText, onSetChecked, onSetContent, onSetC
                 style={{
                   textDecoration: line.isItem && line.checked ? 'line-through' : 'none',
                   textDecorationThickness: 2,
-                  textDecorationColor: 'rgba(107,50,38,.8)',
-                  color: line.isItem && line.checked ? 'rgba(74,58,38,.72)' : '#4a3a26',
+                  textDecorationColor: 'color-mix(in srgb, var(--ink) 80%, transparent)',
+                  color: line.isItem && line.checked ? 'rgba(74,58,38,.72)' : 'var(--text)',
                 }}
               >
                 {/* An empty line still has to occupy its row. */}
@@ -340,10 +340,10 @@ function modeBtn(on: boolean): React.CSSProperties {
   return {
     display: 'flex', alignItems: 'center', gap: 6,
     height: 42, padding: '0 14px', borderRadius: 14,
-    background: on ? '#ffe6b3' : '#fffdfa',
-    border: `3px solid ${INK}`,
-    color: on ? '#7a5312' : '#7d5347',
-    boxShadow: on ? '2px 3px 0 rgba(80,26,18,.35)' : 'none',
+    background: on ? 'var(--imp-soft)' : 'var(--paper)',
+    border: `2px solid ${EDGE}`,
+    color: on ? 'var(--imp-ink)' : 'var(--muted)',
+    boxShadow: on ? 'var(--lift)' : 'none',
     fontFamily: FONT.display, fontWeight: 700, fontSize: 14,
   };
 }

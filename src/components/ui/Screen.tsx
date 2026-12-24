@@ -2,8 +2,8 @@
 
 import type { ReactNode } from 'react';
 import { useLayout } from '@/hooks/useLayout';
-import { FONT, INK, TONE, type ToneKey } from '@/lib/constants';
-import { hexRgb, roundBtn } from '@/lib/style';
+import { EDGE, FONT, INK, TONE, type ToneKey } from '@/lib/constants';
+import { roundBtn } from '@/lib/style';
 import { Icon } from '../icons/Icon';
 
 interface HeaderProps {
@@ -37,30 +37,30 @@ export function ScreenHeader({ title, subtitle, tone = 'neutral', onBack, action
         display: 'flex',
         alignItems: 'center',
         gap: 10,
-        background: `rgba(${hexRgb(t.bg)},.97)`,
-        borderBottom: `3px solid ${INK}`,
+        background: t.bg,
+        borderBottom: `2.5px solid ${INK}`,
         ...(side ? { padding: mode === 'landscape' ? '7px 14px' : '12px 20px' } : {
           padding: 'calc(var(--sa-top) + 10px) calc(var(--sa-right) + 14px) 14px calc(var(--sa-left) + 14px)',
-          borderLeft: `3px solid ${INK}`,
-          borderRight: `3px solid ${INK}`,
+          borderLeft: `2.5px solid ${INK}`,
+          borderRight: `2.5px solid ${INK}`,
           borderBottomLeftRadius: 26,
           borderBottomRightRadius: 26,
-          boxShadow: '4px 5px 0 rgba(80,26,18,.4)',
+          boxShadow: '4px 5px 0 var(--shade)',
         }),
       }}
     >
       {onBack && (
-        <button type="button" onClick={onBack} aria-label="go back" style={roundBtn('#fffdfa', t.ink)}>
+        <button type="button" onClick={onBack} aria-label="go back" style={roundBtn('var(--paper)', t.ink)}>
           <Icon name="chevronLeft" size={20} strokeWidth={2.8} />
         </button>
       )}
       {badge}
       <div style={{ flex: 1, minWidth: 0 }}>
-        <h1 style={{ margin: 0, fontFamily: FONT.display, fontWeight: 700, fontSize: side ? 22 : 20, lineHeight: 1.15, color: '#5a2f28', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <h1 style={{ margin: 0, fontFamily: FONT.display, fontWeight: 700, fontSize: side ? 22 : 20, lineHeight: 1.15, color: 'var(--title)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
           {title}
         </h1>
         {subtitle && (
-          <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15.5, lineHeight: 1.2, color: '#7d5347', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15.5, lineHeight: 1.2, color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {subtitle}
           </div>
         )}
@@ -87,8 +87,8 @@ interface ScreenProps {
 export const sheetOfPaper = {
   inset: 'calc(var(--sa-top) + 16px) calc(var(--sa-right) + 22px) calc(var(--sa-bottom) + 20px) 4px',
   borderRadius: 30,
-  border: `3px solid ${INK}`,
-  boxShadow: '5px 6px 0 rgba(80,26,18,.45)',
+  border: `2.5px solid ${INK}`,
+  boxShadow: 'var(--lift-card)',
   overflow: 'hidden',
 } as const;
 
@@ -106,7 +106,7 @@ export function Screen({ children, header, paper = false, paperColor, measure, s
         inset: 0,
         display: 'flex',
         flexDirection: 'column',
-        background: paper ? (paperColor ?? '#fffdf7') : 'transparent',
+        background: paper ? (paperColor ?? 'var(--card)') : 'transparent',
         ...(framed ? sheetOfPaper : {}),
         ...(framed && mode === 'landscape' ? { inset: '8px calc(var(--sa-right) + 12px) 8px 2px', borderRadius: 22 } : {}),
       }}
@@ -114,7 +114,7 @@ export function Screen({ children, header, paper = false, paperColor, measure, s
       {header}
       {split && (
         <div style={{ flex: 1, minHeight: 0, display: 'flex' }}>
-          <div className="ap-scroll" style={{ flex: 'none', boxSizing: 'border-box', width: split.width, overflowY: 'auto', overflowX: 'hidden', padding: '16px 14px 24px', borderRight: `3px solid ${INK}` }}>{split.list}</div>
+          <div className="ap-scroll" style={{ flex: 'none', boxSizing: 'border-box', width: split.width, overflowY: 'auto', overflowX: 'hidden', padding: '16px 14px 24px', borderRight: `2px solid ${EDGE}` }}>{split.list}</div>
           <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', background: split.color }}>
             {split.header}
             <div className="ap-scroll" style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '18px 24px 28px' }}>

@@ -1,13 +1,13 @@
 'use client';
 
 import { useMemo, useState, type DragEvent } from 'react';
-import { catOf, DONE, FONT, INK, TONE } from '@/lib/constants';
+import { CARD, catOf, DONE, FONT, INK } from '@/lib/constants';
 import { addDays, daysBetween, MONTHS, parseISO, pretty, prettyFull, startOfWeek, weekdayLabels } from '@/lib/date';
 import { DRAG_TYPE, dragProps } from '@/lib/drag';
 import { isRoutine, monthGrid, occurrencesInRange, openFirst, type CycleMark, type MonthCell } from '@/lib/logic';
 import { whenOf } from '@/lib/say';
 import { daysOf } from '@/lib/shape';
-import { cardShell, chipStyle, hexRgb } from '@/lib/style';
+import { cardShell, chipStyle, dayMark } from '@/lib/style';
 import type { Settings, Task } from '@/lib/types';
 import { SectionIcon } from '../icons/SectionIcon';
 import { IconButton, Segments } from '../ui/primitives';
@@ -64,22 +64,22 @@ export function CalendarBoard(props: Props) {
   const atToday = selected === today && (mode === 'week' || today.startsWith(`${view.y}-${String(view.m + 1).padStart(2, '0')}`));
 
   return (
-    <section data-tour="calendar" aria-label="calendar" style={{ ...cardShell(alpha, hexRgb(TONE.brand.bg)), padding: '15px 17px 16px' }}>
+    <section data-tour="calendar" aria-label="calendar" style={{ ...cardShell(alpha, CARD), padding: '15px 17px 16px' }}>
       <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 12 }}>
-        <SectionIcon slot="calendar" size={38} style={{ filter: 'drop-shadow(1px 2px 0 rgba(80,26,18,.3))' }} />
-        <h2 aria-live="polite" style={{ flex: 1, minWidth: 0, margin: 0, fontFamily: FONT.display, fontWeight: 700, fontSize: 24, lineHeight: 1.1, color: '#5a2f28', whiteSpace: 'nowrap' }}>{title}</h2>
+        <SectionIcon slot="calendar" size={38} style={{ filter: 'drop-shadow(1px 2px 0 var(--shade))' }} />
+        <h2 aria-live="polite" style={{ flex: 1, minWidth: 0, margin: 0, fontFamily: FONT.display, fontWeight: 700, fontSize: 24, lineHeight: 1.1, color: 'var(--title)', whiteSpace: 'nowrap' }}>{title}</h2>
         {!atToday && (
-          <button type="button" onClick={props.onToday} style={{ ...chipStyle('#ffd2cb', '#8f2c20'), height: 40, padding: '0 14px', fontSize: 14 }}>today</button>
+          <button type="button" onClick={props.onToday} style={{ ...chipStyle('var(--accent-soft)', 'var(--accent-ink)'), height: 40, padding: '0 14px', fontSize: 14 }}>today</button>
         )}
         <Segments label="calendar view" value={mode} options={[['month', 'month'], ['week', 'week']]} onChange={props.onChangeMode} />
-        <IconButton icon="chevronLeft" label={`previous ${mode}`} onClick={() => step(-1)} bg="#fffdfa" color="#8a3f31" size={40} iconSize={17} />
-        <IconButton icon="chevronRight" label={`next ${mode}`} onClick={() => step(1)} bg="#fffdfa" color="#8a3f31" size={40} iconSize={17} />
+        <IconButton icon="chevronLeft" label={`previous ${mode}`} onClick={() => step(-1)} bg="var(--paper)" color="var(--muted)" size={40} iconSize={17} />
+        <IconButton icon="chevronRight" label={`next ${mode}`} onClick={() => step(1)} bg="var(--paper)" color="var(--muted)" size={40} iconSize={17} />
       </div>
 
       {mode === 'month' ? <Month {...props} /> : (
         <TimeGrid
           {...props.grid} tasks={props.tasks} days={Array.from({ length: 7 }, (_, i) => addDays(weekFrom, i))} today={today} nowMs={props.nowMs} settings={props.settings}
-          hour={46} selected={selected} onSelectDate={props.onSelectDate}
+          fit selected={selected} onSelectDate={props.onSelectDate}
         />
       )}
 
@@ -159,7 +159,7 @@ function Month({ view, tasks, cycleMap, selected, today, settings: { weekStart }
     <>
       <div aria-hidden="true" style={{ display: 'grid', gridTemplateColumns: 'repeat(7,minmax(0,1fr))', gap: 5, marginBottom: 5 }}>
         {weekdayLabels(weekStart).map(d => (
-          <div key={d} style={{ textAlign: 'center', fontFamily: FONT.hand, fontSize: 16, color: '#7d5347' }}>{d}</div>
+          <div key={d} style={{ textAlign: 'center', fontFamily: FONT.hand, fontSize: 16, color: 'var(--muted)' }}>{d}</div>
         ))}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,minmax(0,1fr))', gap: 5 }}>
@@ -182,11 +182,11 @@ function Month({ view, tasks, cycleMap, selected, today, settings: { weekStart }
               {...target(cell.key)}
               className="ap-day"
               style={{
-                position: 'relative', boxSizing: 'border-box', minWidth: 0, height: 34 + rows * 21, padding: '5px 5px 0', borderRadius: 14,
-                background: over === cell.key ? '#ffe9a8' : mark === 'logged' ? '#ffe1ea' : cell.inMonth ? '#fffaf5' : 'rgba(255,250,245,.42)',
-                border: isSel || over === cell.key ? `3px solid ${INK}` : `2px ${mark === 'predicted' ? 'dashed #e58aa7' : `solid rgba(107,50,38,${cell.inMonth ? 0.28 : 0.13})`}`,
-                margin: isSel || over === cell.key ? 0 : 1,
-                boxShadow: isSel ? '3px 3px 0 rgba(80,26,18,.4)' : 'none',
+                position: 'relative', boxSizing: 'border-box', minWidth: 0, height: 38 + rows * 21, padding: '5px 5px 0', borderRadius: 14,
+                background: over === cell.key ? 'var(--glow)' : mark === 'logged' ? 'var(--cycle-soft)' : isSel ? 'var(--paper)' : cell.inMonth ? 'var(--sunk)' : 'transparent',
+                // Only the chosen day has an outline, so it cannot be mistaken for any other.
+                border: isSel || over === cell.key ? `2.5px solid ${INK}` : mark === 'predicted' ? '2px dashed var(--cycle)' : '2px solid transparent',
+                boxShadow: isSel ? 'var(--lift)' : 'none',
               }}
             >
               <button
@@ -199,22 +199,19 @@ function Month({ view, tasks, cycleMap, selected, today, settings: { weekStart }
                 aria-pressed={isSel}
                 style={{ position: 'absolute', inset: 0, borderRadius: 11 }}
               />
-              <div style={{ position: 'relative', pointerEvents: 'none', display: 'flex', alignItems: 'center', height: 22, marginBottom: 2 }}>
-                <span style={isToday ? {
-                  minWidth: 24, height: 24, borderRadius: 12, background: '#c93d2b', color: '#fff6f0', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontFamily: FONT.body, fontWeight: 800, fontSize: 13.5,
-                } : { paddingLeft: 4, fontFamily: FONT.body, fontWeight: 800, fontSize: 14, color: cell.inMonth ? '#5a3229' : '#7d5347' }}>{cell.day}</span>
+              <div style={{ position: 'relative', pointerEvents: 'none', display: 'flex', alignItems: 'center', height: 25, marginBottom: 2 }}>
+                <span style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 13.5, color: cell.inMonth ? 'var(--title)' : 'var(--muted)', opacity: cell.inMonth ? 1 : 0.92, ...dayMark(isSel, isToday, 25), ...(isSel || isToday ? {} : { minWidth: 0 }) }}>{cell.day}</span>
                 <span aria-hidden="true" style={{ display: 'flex', gap: 3, marginLeft: 6 }}>
-                  {habits.slice(0, 4).map(t => <span key={t.id} style={{ width: 6, height: 6, borderRadius: '50%', background: t.done ? '#cdb3a8' : catOf(t.cat).color, opacity: cell.inMonth ? 1 : 0.5 }} />)}
+                  {habits.slice(0, 4).map(t => <span key={t.id} style={{ width: 6, height: 6, borderRadius: '50%', background: t.done ? 'var(--faint)' : catOf(t.cat).color, opacity: cell.inMonth ? 1 : 0.5 }} />)}
                 </span>
-                {mark && <span aria-hidden="true" style={{ marginLeft: 'auto', width: 9, height: 9, borderRadius: '50%', background: mark === 'logged' ? '#ef7a9b' : 'transparent', border: `2px solid ${mark === 'logged' ? INK : '#d9648a'}` }} />}
+                {mark && <span aria-hidden="true" style={{ marginLeft: 'auto', width: 9, height: 9, borderRadius: '50%', background: mark === 'logged' ? 'var(--cycle)' : 'transparent', border: `2px solid ${mark === 'logged' ? INK : 'var(--cycle)'}` }} />}
               </div>
               {spans.map((t, i) => (t
                 ? <Bar key={t.id} task={t} on={cell.key} starts={cell.key === t.date || cells.indexOf(cell) % 7 === 0} ends={daysBetween(t.date, cell.key) === daysOf(t) - 1 || cells.indexOf(cell) % 7 === 6} onOpen={() => onEditTask(t.id, t.date)} />
                 : <div key={`gap${i}`} style={{ height: 21 }} />))}
               {shown.map(t => <TaskLine key={t.id} task={t} onOpen={() => onEditTask(t.id, t.date)} />)}
               {list.length > shown.length && room > 0 && (
-                <div style={{ position: 'relative', pointerEvents: 'none', paddingLeft: 5, fontFamily: FONT.body, fontWeight: 800, fontSize: 11.5, lineHeight: '19px', color: '#7d5347' }}>
+                <div style={{ position: 'relative', pointerEvents: 'none', paddingLeft: 5, fontFamily: FONT.body, fontWeight: 800, fontSize: 11.5, lineHeight: '19px', color: 'var(--muted)' }}>
                   {list.length - shown.length} more
                 </div>
               )}
@@ -239,11 +236,11 @@ function TaskLine({ task, onOpen }: { task: Task; onOpen: () => void }) {
       title={`${task.title} · ${whenOf(task)}${task.session ? ' · planned time' : ''}`}
       style={{
         position: 'relative', display: 'flex', alignItems: 'center', gap: 4, width: '100%', height: 19, marginBottom: 2, padding: '0 5px', borderRadius: 6,
-        background: task.done ? 'transparent' : task.fixed ? '#f1e6dc' : c.soft, textAlign: 'left',
+        background: task.done ? 'transparent' : task.fixed ? 'var(--sunk)' : c.soft, textAlign: 'left',
         ...(task.session && !task.done ? { background: 'transparent', boxShadow: `inset 0 0 0 1.5px ${c.color}` } : {}),
       }}
     >
-      <span aria-hidden="true" style={{ width: 6, height: 6, flex: 'none', borderRadius: '50%', background: task.done ? '#b89a8e' : c.color }} />
+      <span aria-hidden="true" style={{ width: 6, height: 6, flex: 'none', borderRadius: '50%', background: task.done ? 'var(--faint)' : c.color }} />
       <span style={{ minWidth: 0, overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis', fontFamily: FONT.body, fontWeight: 700, fontSize: 12, lineHeight: '19px', color: task.done ? DONE.ink : c.ink, textDecoration: task.done ? 'line-through' : 'none' }}>
         {task.title}
       </span>
@@ -266,7 +263,7 @@ function Bar({ task, on, starts, ends, onOpen }: { task: Task; on: string; start
       title={`${task.title} · ${whenOf(task, on)}`}
       style={{
         position: 'relative', zIndex: 2, display: 'block', height: 19, marginBottom: 2, marginLeft: starts ? 0 : -reach, marginRight: ends ? 0 : -reach, width: `calc(100% + ${(starts ? 0 : reach) + (ends ? 0 : reach)}px)`,
-        padding: '0 6px', background: task.done ? '#e6dad0' : c.solid, borderRadius: `${starts ? 7 : 0}px ${ends ? 7 : 0}px ${ends ? 7 : 0}px ${starts ? 7 : 0}px`,
+        padding: '0 6px', background: task.done ? 'var(--sunk)' : c.solid, borderRadius: `${starts ? 7 : 0}px ${ends ? 7 : 0}px ${ends ? 7 : 0}px ${starts ? 7 : 0}px`,
         fontFamily: FONT.body, fontWeight: 800, fontSize: 12, lineHeight: '19px', color: task.done ? DONE.ink : c.onSolid, textAlign: 'left', overflow: 'hidden', whiteSpace: 'nowrap', textOverflow: 'ellipsis', textDecoration: task.done ? 'line-through' : 'none',
       }}
     >

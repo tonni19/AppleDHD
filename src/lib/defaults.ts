@@ -4,6 +4,7 @@ export const DEFAULT_ARTWORK = '/artwork/home_bg.png';
 
 export const DEFAULT_SETTINGS: Settings = {
   currency: '৳',
+  look: 'peach',
   weekStart: 0,
   upcomingDays: 30,
   // Near-solid by default: the old 0.72 left text sitting on busy artwork.

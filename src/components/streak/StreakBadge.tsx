@@ -7,12 +7,12 @@ import { Flame, flameStateOf, type FlameState } from './Flame';
 
 /** The count's label. Muted when today has not been logged, so the state reads twice. */
 const PILL: Record<FlameState, string> = {
-  lit: '#5a2410',
-  risk: '#8a5a34',
-  out: '#8a766c',
+  lit: 'var(--ink)',
+  risk: 'var(--muted)',
+  out: 'var(--muted)',
 };
 
-const SIZE = 50;
+const SIZE = 54;
 /** How long the "days in a row" bubble stays before it has fully faded. */
 const NOTE_MS = 2800;
 /** The bubble waits for the flame to swell before it appears. */
@@ -91,7 +91,7 @@ function Badge({ value, state, label }: { value: number; state: FlameState; labe
         />
       )}
 
-      <div style={{ position: 'relative', filter: 'drop-shadow(0 2px 0 rgba(60,20,8,.35))' }}>
+      <div style={{ position: 'relative', filter: 'drop-shadow(0 2px 1px var(--shade))' }}>
         <Flame size={SIZE} state={state} animated={grew} />
       </div>
 
@@ -99,17 +99,16 @@ function Badge({ value, state, label }: { value: number; state: FlameState; labe
       <span
         style={{
           position: 'absolute',
-          left: '50%',
-          bottom: -3,
-          transform: 'translateX(-50%)',
+          right: -5,
+          bottom: -2,
           minWidth: pillH,
           height: pillH,
           padding: '0 5px',
           boxSizing: 'border-box',
           borderRadius: pillH / 2,
           background: PILL[state],
-          border: '2px solid #fff3d6',
-          boxShadow: '0 2px 0 rgba(60,20,8,.35)',
+          border: '2.5px solid #fff',
+          boxShadow: 'var(--lift)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -147,9 +146,9 @@ function Badge({ value, state, label }: { value: number; state: FlameState; labe
             whiteSpace: 'nowrap',
             padding: '7px 12px',
             borderRadius: 14,
-            background: '#5a2410',
+            background: 'var(--ink)',
             border: `2.5px solid ${INK}`,
-            boxShadow: '3px 4px 0 rgba(60,20,8,.35)',
+            boxShadow: 'var(--lift)',
             fontFamily: FONT.display,
             fontWeight: 700,
             fontSize: 13.5,
@@ -168,7 +167,7 @@ function Badge({ value, state, label }: { value: number; state: FlameState; labe
               width: 10,
               height: 10,
               marginLeft: -5,
-              background: '#5a2410',
+              background: 'var(--ink)',
               borderLeft: `2.5px solid ${INK}`,
               borderTop: `2.5px solid ${INK}`,
               transform: 'rotate(45deg)',

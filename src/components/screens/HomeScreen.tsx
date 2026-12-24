@@ -2,11 +2,11 @@
 
 import type { CSSProperties, ReactNode } from 'react';
 import { useLayout } from '@/hooks/useLayout';
-import { FONT, TONE } from '@/lib/constants';
+import { CARD, FONT } from '@/lib/constants';
 import { DOW_LONG, MONTHS, parseISO } from '@/lib/date';
 import { isOpen, tasksForDate } from '@/lib/logic';
-import { cardShell, hexRgb } from '@/lib/style';
-import { Scene } from '../ArtworkLayer';
+import { cardShell } from '@/lib/style';
+import { Scene } from '../Scene';
 import { CalendarBoard } from '../cards/CalendarBoard';
 import { CalendarCard } from '../cards/CalendarCard';
 import { BudgetCard, CycleCard, GoalsCard, NotesCard, PinnedCard, SlippedCard, UpcomingCard, type HomeProps } from '../home/cards';
@@ -62,7 +62,7 @@ export function CompactCalendar(props: HomeProps & { bare?: boolean }) {
     />
   );
   // On its side a phone has no height to spend on a title the month already is.
-  if (bare) return <section data-tour="calendar" aria-label="calendar" style={{ ...cardShell(settings.cardOpacity, hexRgb(TONE.brand.bg)), padding: '9px 13px 12px' }}>{calendar}</section>;
+  if (bare) return <section data-tour="calendar" aria-label="calendar" style={{ ...cardShell(settings.cardOpacity, CARD), padding: '9px 13px 12px' }}>{calendar}</section>;
 
   return calendar;
 }
@@ -104,10 +104,10 @@ function Greeting({ data, today, streak }: HomeProps) {
   return (
     <header style={{ display: 'flex', alignItems: 'center', gap: 14, margin: '0 4px 14px', minHeight: 56 }}>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <h1 style={{ margin: 0, fontFamily: FONT.display, fontWeight: 700, fontSize: 30, lineHeight: 1.1, color: '#4f271f' }}>
+        <h1 style={{ margin: 0, fontFamily: FONT.display, fontWeight: 700, fontSize: 30, lineHeight: 1.1, color: 'var(--text)' }}>
           {DOW_LONG[d.getDay()]}, {d.getDate()} {MONTHS[d.getMonth()]}
         </h1>
-        <div style={{ fontFamily: FONT.hand, fontSize: 19, lineHeight: 1.25, color: '#5e2f25' }}>
+        <div style={{ fontFamily: FONT.hand, fontSize: 19, lineHeight: 1.25, color: 'var(--title)' }}>
           {!list.length ? 'nothing planned today' : toGo ? `${toGo} ${toGo === 1 ? 'thing' : 'things'} to go today` : 'everything for today is done'}
         </div>
       </div>
@@ -156,8 +156,8 @@ function PhoneHeader(props: HomeProps) {
   return (
     <header style={{ display: 'flex', alignItems: 'center', gap: 6, margin: '0 0 13px 4px' }}>
       <div style={{ flex: 1, minWidth: 0 }}>
-        <h1 style={{ margin: 0, fontFamily: FONT.display, fontWeight: 700, fontSize: 27, lineHeight: 1.05, color: '#4f271f' }}>{DOW_LONG[d.getDay()]}</h1>
-        <div style={{ fontFamily: FONT.hand, fontSize: 18, lineHeight: 1.15, color: '#5e2f25' }}>{d.getDate()} {MONTHS[d.getMonth()]}</div>
+        <h1 style={{ margin: 0, fontFamily: FONT.display, fontWeight: 700, fontSize: 27, lineHeight: 1.05, color: 'var(--text)' }}>{DOW_LONG[d.getDay()]}</h1>
+        <div style={{ fontFamily: FONT.hand, fontSize: 18, lineHeight: 1.15, color: 'var(--title)' }}>{d.getDate()} {MONTHS[d.getMonth()]}</div>
       </div>
       {settings.streak && <span data-tour="streak" style={{ display: 'contents' }}><StreakBadge info={props.streak} /></span>}
       <ArtButton slot="search" label="search" onClick={props.onOpenSearch} />
@@ -168,6 +168,7 @@ function PhoneHeader(props: HomeProps) {
 function PhoneHome(props: HomeProps) {
   return (
     <Screen>
+      <div style={{ minHeight: '100%', display: 'flex', flexDirection: 'column' }}>
       <PhoneHeader {...props} />
       {props.nowCard}
       <WrapCard {...props} />
@@ -177,6 +178,9 @@ function PhoneHome(props: HomeProps) {
       <PinnedCard {...props} />
       <UpcomingCard {...props} />
       <SomedayCard {...props} />
+      {/* Whole, after the last card: behind the cards only bits of it showed between them. */}
+      {props.data.settings.artworkEnabled && <Scene style={{ flex: 'none', width: 'calc(100% + 16px)', margin: 'auto -8px -6px' }} />}
+      </div>
     </Screen>
   );
 }

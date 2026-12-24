@@ -1,12 +1,12 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { catOf, DONE, FONT, INK } from '@/lib/constants';
+import { catOf, DONE, EDGE, FONT } from '@/lib/constants';
 import { nextStep, stepDone } from '@/lib/logic';
 import { repeatWords, whenOf } from '@/lib/say';
 import { dragProps } from '@/lib/drag';
 import { canScheduleReminders } from '@/lib/platform';
-import { hexRgb, rowShell, shadowRow } from '@/lib/style';
+import { rowShell, shadowRow } from '@/lib/style';
 import type { Task } from '@/lib/types';
 import { Icon } from './icons/Icon';
 import { DeleteButton } from './ui/primitives';
@@ -29,8 +29,8 @@ function MoveButton({ dir, enabled, title, id, onMove }: MoveProps) {
       style={{
         width: 42, height: 40, borderRadius: 13,
         display: 'flex', alignItems: 'center', justifyContent: 'center',
-        background: '#fffdfa', border: `2.5px solid ${INK}`,
-        color: '#7d4d41', opacity: enabled ? 1 : 0.32,
+        background: 'var(--paper)', border: `2px solid ${EDGE}`,
+        color: 'var(--muted)', opacity: enabled ? 1 : 0.32,
       }}
     >
       <Icon name={dir === -1 ? 'chevronUp' : 'chevronDown'} size={16} strokeWidth={3} />
@@ -80,14 +80,14 @@ export function TaskRow({ task, on = task.date, onToggle, onEdit, onDelete, onMo
         gap: compact ? 9 : 11,
         padding: '11px 12px',
         borderRadius: 20,
-        ...rowShell(alpha, hexRgb(task.done ? DONE.bg : task.fixed ? '#f6efe8' : c.soft)),
-        border: `3px solid ${INK}`,
-        boxShadow: focused ? `0 0 0 4px #ffd166, ${shadowRow}` : task.done ? 'none' : shadowRow,
+        ...rowShell(alpha, task.done || task.fixed ? DONE.bg : 'var(--paper)'),
+        border: `2px solid ${task.done || task.fixed ? 'transparent' : EDGE}`,
+        boxShadow: focused ? `0 0 0 4px var(--glow), ${shadowRow}` : task.done ? 'none' : shadowRow,
       }}
     >
       {task.fixed && (
         // It happens by itself, so there is nothing to tick: a mark, not a box waiting for one.
-        <span aria-hidden="true" style={{ width: 34, height: 34, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#8a5f50' }}><Icon name="calendar" size={21} strokeWidth={2.4} /></span>
+        <span aria-hidden="true" style={{ width: 34, height: 34, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted)' }}><Icon name="calendar" size={21} strokeWidth={2.4} /></span>
       )}
       {!task.fixed && <button
         type="button"
@@ -100,7 +100,7 @@ export function TaskRow({ task, on = task.date, onToggle, onEdit, onDelete, onMo
           position: 'relative',
           width: 34, height: 34, flex: 'none', borderRadius: '50%',
           display: 'flex', alignItems: 'center', justifyContent: 'center',
-          border: `3px solid ${INK}`, background: task.done ? c.color : '#fffdfa', color: '#fff6f0',
+          border: `3px solid ${c.color}`, background: task.done ? c.color : c.soft, color: 'var(--on-accent)',
         }}
       >
         {task.done && <Icon name="check" size={15} strokeWidth={3.4} />}
@@ -117,7 +117,7 @@ export function TaskRow({ task, on = task.date, onToggle, onEdit, onDelete, onMo
         <div
           data-selectable
           style={{
-            fontFamily: FONT.body, fontWeight: 800, fontSize: 15.5, lineHeight: 1.25, color: task.done ? DONE.ink : '#4a251f',
+            fontFamily: FONT.body, fontWeight: 800, fontSize: 15.5, lineHeight: 1.25, color: task.done ? DONE.ink : 'var(--text)',
             textDecoration: task.done ? 'line-through' : 'none',
             overflow: 'hidden',
             ...(compact ? { display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflowWrap: 'anywhere' } : { textOverflow: 'ellipsis', whiteSpace: 'nowrap' }),
@@ -126,35 +126,35 @@ export function TaskRow({ task, on = task.date, onToggle, onEdit, onDelete, onMo
           {task.title}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 7, flexWrap: 'wrap', marginTop: 3 }}>
-          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontFamily: FONT.body, fontWeight: 700, fontSize: 12.5, color: '#74483d' }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontFamily: FONT.body, fontWeight: 700, fontSize: 12.5, color: 'var(--muted)' }}>
             {task.due ? <Icon name="flag" size={12} strokeWidth={2.8} /> : task.time ? <Icon name="clock" size={12} strokeWidth={2.6} /> : null}
             {whenOf(task, on)}{task.session ? ' · planned time' : ''}
           </span>
-          {/* The row already wears the colour, so the word is enough. */}
+          {/* The ring to tick wears the colour; the word is for whoever cannot tell the colours apart. */}
           {!task.fixed && task.cat !== 'mild' && <span style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 12.5, color: ink }}>{c.full}</span>}
           {!!task.steps?.length && (
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontFamily: FONT.body, fontWeight: 700, fontSize: 12.5, color: '#74483d' }}>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontFamily: FONT.body, fontWeight: 700, fontSize: 12.5, color: 'var(--muted)' }}>
               <Icon name="checklist" size={12} strokeWidth={2.6} />{task.steps.filter(s => stepDone(task, s)).length} of {task.steps.length}
             </span>
           )}
           {task.repeat && (
-            <span aria-label={`repeats ${repeatWords(task.repeat, task.date)}`} title={repeatWords(task.repeat, task.date)} style={{ display: 'inline-flex', color: '#74483d' }}>
+            <span aria-label={`repeats ${repeatWords(task.repeat, task.date)}`} title={repeatWords(task.repeat, task.date)} style={{ display: 'inline-flex', color: 'var(--muted)' }}>
               <Icon name="refresh" size={12} strokeWidth={2.6} />
             </span>
           )}
           {task.note && (
-            <span aria-label="has notes" title={task.note} style={{ display: 'inline-flex', color: '#74483d' }}>
+            <span aria-label="has notes" title={task.note} style={{ display: 'inline-flex', color: 'var(--muted)' }}>
               <Icon name="note" size={12} strokeWidth={2.6} />
             </span>
           )}
           {task.remind !== null && canScheduleReminders() && (
-            <span aria-label="reminder set" style={{ display: 'inline-flex', color: '#74483d' }}>
+            <span aria-label="reminder set" style={{ display: 'inline-flex', color: 'var(--muted)' }}>
               <Icon name="bell" size={12} strokeWidth={2.6} />
             </span>
           )}
         </div>
         {!task.done && nextStep(task) && (
-          <div style={{ marginTop: 2, fontFamily: FONT.hand, fontSize: 15, lineHeight: 1.25, color: '#6b3a2e', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>next: {nextStep(task)?.text}</div>
+          <div style={{ marginTop: 2, fontFamily: FONT.hand, fontSize: 15, lineHeight: 1.25, color: 'var(--muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>next: {nextStep(task)?.text}</div>
         )}
       </button>
 
