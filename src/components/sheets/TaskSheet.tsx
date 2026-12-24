@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { CAT_KEYS, catOf, EDGE, FONT, INK, RED, REMIND_OPTIONS } from '@/lib/constants';
 import { addDays, daysInMonth, DOW_LONG, howLong, parseISO, prettyFull, weekdayLabels } from '@/lib/date';
 import { canScheduleReminders } from '@/lib/platform';
@@ -415,8 +415,15 @@ function Weekdays({ draft, weekStart, onChange }: { draft: Draft; weekStart: Set
 
 /** A row that says what it holds, and opens to change it. */
 function Fold({ icon, name, says, open, onClick, children }: { icon: IconName; name: string; says: string; open: boolean; onClick: () => void; children: ReactNode }) {
+  // What was just opened may lie under the buttons at the foot: it comes into sight by itself.
+  const box = useRef<HTMLDivElement>(null);
+  const was = useRef(open);
+  useEffect(() => {
+    if (open && !was.current) box.current?.scrollIntoView({ block: 'nearest' });
+    was.current = open;
+  }, [open]);
   return (
-    <div>
+    <div ref={box}>
       <button type="button" data-still onClick={onClick} aria-expanded={open} style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', minHeight: 50, padding: '0 13px', textAlign: 'left' }}>
         <Icon name={icon} size={17} strokeWidth={2.6} color="var(--muted)" />
         <span style={{ flex: 'none', fontFamily: FONT.body, fontWeight: 800, fontSize: 15, color: 'var(--text)' }}>{name}</span>

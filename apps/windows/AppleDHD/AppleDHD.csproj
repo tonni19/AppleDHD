@@ -33,6 +33,7 @@
   <ItemGroup>
     <Compile Include="..\Core\**\*.cs" LinkBase="Core" />
     <Content Include="Assets\**" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\..\CHANGELOG.md" Link="Assets\changelog.md" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />
   </ItemGroup>
   <!-- Publishing an unpackaged app leaves its own compiled layouts out; copy them next to the program. -->

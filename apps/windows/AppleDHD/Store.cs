@@ -56,9 +56,22 @@ public static class Store
         {
             Directory.CreateDirectory(Home); var next = Main + ".new"; File.WriteAllText(next, Saved.Write(Data));
             if (File.Exists(Main) && (!File.Exists(Spare) || File.GetLastWriteTime(Spare).Date < DateTime.Today) && Problem?.Kind != "broken") { File.Copy(Main, Spare, true); File.SetLastWriteTime(Spare, DateTime.Now); }
-            File.Move(next, Main, true); dirty = false; if (Problem?.Kind == "unsaved") Known();
+            Daily(); File.Move(next, Main, true); dirty = false; if (Problem?.Kind == "unsaved") Known();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { App.Log(e.Message); if (Problem?.Kind != "unsaved") { Problem = ("unsaved", null); Changed?.Invoke(); } }
+    }
+
+    // ------------------------------------------------------------ the last ten days
+    static string Copies => At("copies");
+    /// The planner as it was at the end of each day it was used, for ten of them: a mistake found out later can still be taken back.
+    static void Daily()
+    {
+        if (Problem?.Kind == "broken" || !File.Exists(Main) || File.GetLastWriteTime(Main) is var on && on.Date >= DateTime.Today) return; Directory.CreateDirectory(Copies); File.Copy(Main, Path.Combine(Copies, $"planner-{on:yyyy-MM-dd}.json"), true);
+        foreach (var f in Directory.GetFiles(Copies, "planner-????-??-??.json").OrderDescending().Skip(10)) File.Delete(f);
+    }
+    public static List<(string Date, Planner Was)> Earlier()
+    {
+        if (!Directory.Exists(Copies)) return []; return [.. Directory.GetFiles(Copies, "planner-????-??-??.json").OrderDescending().Select(f => (Path.GetFileNameWithoutExtension(f)["planner-".Length..], Try(f))).Where(x => x.Item2 is not null && Days.Is(x.Item1)).Select(x => (x.Item1, x.Item2!))];
     }
 
     // ------------------------------------------------------------ where the window was

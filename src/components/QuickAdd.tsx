@@ -13,7 +13,7 @@ import { IconButton } from './ui/primitives';
 export function ReadChips({ read, today }: { read: Read; today: string }) {
   const chips: [string, string, string][] = [];
   const day = read.date ? relativeDay(read.date, today) + (read.endDate ? ` to ${pretty(read.endDate)}` : '') : '';
-  if (read.due) chips.push([`due ${day}${read.time ? ` ${hhmm(read.time)}` : ''}`.trim(), 'var(--accent-soft)', 'var(--accent-ink)']);
+  if (read.due) chips.push([`due ${day}${read.time ? ` ${hhmm(read.time)}` : ''}`.trim(), 'var(--vimp-soft)', 'var(--vimp-ink)']);
   else {
     if (day) chips.push([day, 'var(--soft)', 'var(--muted)']);
     if (read.time) chips.push([read.endTime ? timeRange(read.time, read.endTime) : hhmm(read.time), 'var(--soft)', 'var(--muted)']);

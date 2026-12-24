@@ -15,7 +15,7 @@ public sealed partial class Tap : ContentControl
     public Tap(UIElement? content, string name, Action act, string? key = null, bool stop = true, bool hand = false)
     {
         this.act = act; Content = new Grid { Background = Kit.None, Children = { content ?? new Grid() } }; HorizontalContentAlignment = HorizontalAlignment.Stretch; VerticalContentAlignment = VerticalAlignment.Stretch; HorizontalAlignment = HorizontalAlignment.Stretch; VerticalAlignment = VerticalAlignment.Stretch;
-        IsTabStop = stop; UseSystemFocusVisuals = true; FocusVisualPrimaryBrush = Kit.B("#2f6fd0"); FocusVisualPrimaryThickness = new(3); FocusVisualSecondaryThickness = new(0); Tag = key ?? name; AutomationProperties.SetName(this, name);
+        IsTabStop = stop; UseSystemFocusVisuals = true; FocusVisualPrimaryBrush = Kit.B(Kit.Red); FocusVisualPrimaryThickness = new(3); FocusVisualSecondaryThickness = new(0); Tag = key ?? name; AutomationProperties.SetName(this, name);
         if (hand) ProtectedCursor = InputSystemCursor.Create(InputSystemCursorShape.Hand);
         Tapped += (_, e) => { e.Handled = true; this.act(); }; KeyDown += (_, e) => { if (e.Key is VirtualKey.Enter or VirtualKey.Space) { e.Handled = true; this.act(); } };
     }

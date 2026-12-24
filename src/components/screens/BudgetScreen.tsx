@@ -122,11 +122,11 @@ export function BudgetScreen(props: Props) {
         <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 16, lineHeight: 1.2, color: 'var(--budget-ink)' }}>
           {over ? 'over budget' : 'left'} {viewScope === 'day' ? 'today' : viewScope === 'week' ? 'this week' : 'this month'}
         </div>
-        <div style={{ fontFamily: FONT.display, fontWeight: 700, fontSize: 30, lineHeight: 1.15, color: over ? 'var(--accent-ink)' : 'var(--budget-ink)', marginBottom: 9 }}>
+        <div style={{ fontFamily: FONT.display, fontWeight: 700, fontSize: 30, lineHeight: 1.15, color: over ? 'var(--vimp-ink)' : 'var(--budget-ink)', marginBottom: 9 }}>
           {money(Math.abs(left), currency)}
         </div>
         <div style={{ height: 14, borderRadius: 9, background: 'var(--budget-soft)', border: `2px solid ${EDGE}`, overflow: 'hidden', marginBottom: 8 }}>
-          <div style={{ width: spentPct + '%', height: '100%', background: over ? 'var(--accent)' : spentPct > 80 ? 'var(--imp)' : 'var(--mild)', borderRight: spentPct > 0 && spentPct < 100 ? `2px solid ${EDGE}` : 'none', transition: 'width .35s ease' }} />
+          <div style={{ width: spentPct + '%', height: '100%', background: over ? 'var(--vimp)' : spentPct > 80 ? 'var(--imp)' : 'var(--mild)', borderRight: spentPct > 0 && spentPct < 100 ? `2px solid ${EDGE}` : 'none', transition: 'width .35s ease' }} />
         </div>
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
           <span style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 12.5, color: 'var(--budget-ink)' }}>spent {money(scopeSpent, currency)}</span>
@@ -209,7 +209,7 @@ export function BudgetScreen(props: Props) {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           {recent.map(sp => {
             const ratio = perDay > 0 ? sp.amount / perDay : 0;
-            const col = ratio <= 0.7 ? 'var(--mild)' : ratio <= 1 ? 'var(--imp)' : 'var(--accent)';
+            const col = ratio <= 0.7 ? 'var(--mild)' : ratio <= 1 ? 'var(--imp)' : 'var(--vimp)';
             return (
               <div key={sp.id} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 12px', borderRadius: 18, background: 'var(--paper)', border: `2px solid ${EDGE}`, boxShadow: shadowInner }}>
                 <span aria-hidden="true" style={{ width: 12, height: 12, flex: 'none', borderRadius: '50%', background: col, boxShadow: `0 0 0 2.5px ${INK}` }} />
@@ -292,7 +292,7 @@ export function BudgetScreen(props: Props) {
       <button type="button" onClick={props.onOpenSettings} style={dashedFooterStyle('var(--budget-ink)')}>
         <Icon name="pencil" size={16} strokeWidth={2.8} />budget &amp; saving goal
       </button>
-      {scopeSpent > 0 && <button type="button" onClick={props.onReset} style={{ ...dashedFooterStyle('var(--accent-ink)', 10), borderColor: 'rgba(143,44,32,.45)' }}>
+      {scopeSpent > 0 && <button type="button" onClick={props.onReset} style={{ ...dashedFooterStyle('var(--vimp-ink)', 10), borderColor: 'rgba(143,44,32,.45)' }}>
         <Icon name="refresh" size={16} strokeWidth={2.8} />
         clear {viewScope === 'day' ? "today's" : viewScope === 'week' ? "this week's" : "this month's"} spending
       </button>}

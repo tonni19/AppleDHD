@@ -161,7 +161,7 @@ export function DayScreen(props: Props) {
       {data.settings.sections.budget && perDay > 0 && (
         <>
           <SectionLabel as="h3" color="var(--budget-ink)">spending</SectionLabel>
-          <div style={{ borderRadius: 22, padding: 14, ...rowShell(alpha, '247,245,255'), border: `2px solid ${EDGE}`, boxShadow: shadowRow, marginBottom: 10 }}>
+          <div style={{ borderRadius: 22, padding: 14, ...rowShell(alpha), border: `2px solid ${EDGE}`, boxShadow: shadowRow, marginBottom: 10 }}>
             <div style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 17, lineHeight: 1.2, color: 'var(--budget-ink)' }}>
               {spent > 0 ? `${money(spent, currency)} spent` : 'nothing logged'}
             </div>

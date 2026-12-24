@@ -177,7 +177,7 @@ export function PinnedCard(props: CardProps) {
               key={line.index}
               onClick={() => props.onTickPinned(line.index)}
               aria-pressed={line.checked}
-              style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 9, width: '100%', padding: '8px 10px', borderRadius: 14, ...rowShell(alpha, line.checked ? '244,236,228' : 'var(--paper)'), border: `2px solid ${EDGE}`, textAlign: 'left' }}
+              style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 9, width: '100%', padding: '8px 10px', borderRadius: 14, ...rowShell(alpha, line.checked ? 'var(--sunk)' : 'var(--paper)'), border: `2px solid ${EDGE}`, textAlign: 'left' }}
             >
               <span style={{ width: 22, height: 22, flex: 'none', borderRadius: 7, border: `2px solid ${EDGE}`, background: line.checked ? 'var(--mild)' : 'var(--paper)', color: 'var(--paper)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                 {line.checked && <Icon name="check" size={12} strokeWidth={3.4} />}
@@ -243,7 +243,7 @@ export function UpcomingCard(props: CardProps) {
                   <span style={{ display: 'block', fontFamily: FONT.body, fontWeight: 800, fontSize: 15, lineHeight: 1.25, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.title}</span>
                   <span style={{ display: 'block', fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, lineHeight: 1.25, color: 'var(--muted)' }}>{relativeDay(t.date, today)}</span>
                 </span>
-                <span style={chipStyle(soon ? 'var(--accent-soft)' : 'var(--sunk)', soon ? 'var(--accent-ink)' : 'var(--muted)')}>{dueIn(t.date, t.time, nowMs, today)}</span>
+                <span style={chipStyle(soon ? 'var(--vimp-soft)' : 'var(--sunk)', soon ? 'var(--vimp-ink)' : 'var(--muted)')}>{dueIn(t.date, t.time, nowMs, today)}</span>
               </button>
             );
           })}
@@ -319,18 +319,18 @@ export function CycleCard(props: CardProps) {
   return (
     <CollapsibleSection
       slot="cycle" tone="cycle" title="menstrual cycle" alpha={alpha} tint={CARD}
-      summary={cycle.ongoing ? `day ${cycle.dayOfCycle} · ongoing` : until === null ? 'nothing logged' : until === 0 ? 'expected today' : until < 0 ? `${-until} ${until === -1 ? 'day' : 'days'} late` : `${until} ${until === 1 ? 'day' : 'days'} to next`}
+      summary={cycle.ongoing ? `day ${cycle.dayOfCycle} · ongoing` : until === null ? 'nothing logged' : until === 0 ? 'expected today' : until < 0 ? `expected ${-until} ${until === -1 ? 'day' : 'days'} ago` : `${until} ${until === 1 ? 'day' : 'days'} to next`}
       onToggle={() => props.onToggleSection('cycle')}
       open={open('cycle')} fixed={props.fixed}
       onOpen={() => props.onGo('cycle')}
     >
       {cycle.lastStart ? (
-        <div style={{ padding: 12, borderRadius: 18, ...rowShell(alpha, '255,246,249'), border: `2px solid ${EDGE}` }}>
+        <div style={{ padding: 12, borderRadius: 18, ...rowShell(alpha), border: `2px solid ${EDGE}` }}>
           <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 16, color: 'var(--cycle-ink)' }}>
-            {cycle.ongoing ? 'period ongoing' : (until ?? 0) < 0 ? `expected ${relativeDay(cycle.nextStart ?? today, today)}` : 'next expected'}
+            {cycle.ongoing ? 'period ongoing' : (until ?? 0) < 0 ? 'was expected' : 'next expected'}
           </div>
           <div style={{ fontFamily: FONT.display, fontWeight: 700, fontSize: 22, lineHeight: 1.2, color: 'var(--cycle-ink)', marginBottom: 7 }}>
-            {cycle.ongoing ? `day ${cycle.dayOfCycle}` : (until ?? 0) < 0 ? `${-(until ?? 0)} ${until === -1 ? 'day' : 'days'} late` : cycle.nextStart ? relativeDay(cycle.nextStart, today) : '—'}
+            {cycle.ongoing ? `day ${cycle.dayOfCycle}` : cycle.nextStart ? relativeDay(cycle.nextStart, today) : '—'}
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
             <span style={chipStyle('var(--cycle-soft)', 'var(--cycle-ink)')}>{cycle.length} day cycle</span>
@@ -369,11 +369,11 @@ export function BudgetCard(props: CardProps) {
           <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15.5, color: 'var(--budget-ink)' }}>
             {left < 0 ? 'over budget' : 'left'} this {data.budget.scope}
           </div>
-          <div style={{ fontFamily: FONT.display, fontWeight: 700, fontSize: 24, lineHeight: 1.2, color: left < 0 ? 'var(--accent-ink)' : 'var(--budget-ink)', marginBottom: 8 }}>
+          <div style={{ fontFamily: FONT.display, fontWeight: 700, fontSize: 24, lineHeight: 1.2, color: left < 0 ? 'var(--vimp-ink)' : 'var(--budget-ink)', marginBottom: 8 }}>
             {money(Math.abs(left), settings.currency)}
           </div>
           <div style={{ height: 12, borderRadius: 8, background: 'var(--budget-soft)', border: `2px solid ${EDGE}`, overflow: 'hidden', marginBottom: 6 }}>
-            <div style={{ width: spentPct + '%', height: '100%', background: left < 0 ? 'var(--accent)' : spentPct > 80 ? 'var(--imp)' : 'var(--mild)' }} />
+            <div style={{ width: spentPct + '%', height: '100%', background: left < 0 ? 'var(--vimp)' : spentPct > 80 ? 'var(--imp)' : 'var(--mild)' }} />
           </div>
           <div style={{ fontFamily: FONT.body, fontWeight: 800, fontSize: 12.5, color: 'var(--budget-ink)' }}>
             spent {money(spent, settings.currency)} of {money(budgeted, settings.currency)}
@@ -413,13 +413,15 @@ export function NotesCard(props: CardProps) {
                 type="button"
                 key={l.id}
                 onClick={() => props.onOpenNote(l.id)}
-                style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '10px 11px', borderRadius: 18, ...rowShell(alpha, '255,253,247'), border: `2px solid ${EDGE}`, boxShadow: shadowRow, textAlign: 'left' }}
+                style={{ display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '10px 11px', borderRadius: 18, ...rowShell(alpha), border: `2px solid ${EDGE}`, boxShadow: shadowRow, textAlign: 'left' }}
               >
                 <span aria-hidden="true" style={{ width: 13, height: 13, flex: 'none', borderRadius: '50%', background: PIN[i % PIN.length], boxShadow: `0 0 0 2.5px ${INK}` }} />
                 <span style={{ flex: 1, minWidth: 0 }}>
                   <span style={{ display: 'block', fontFamily: FONT.display, fontWeight: 700, fontSize: 15, lineHeight: 1.25, color: 'var(--title)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{l.title}</span>
                   <span style={{ display: 'block', fontFamily: FONT.hand, fontWeight: 400, fontSize: 14, lineHeight: 1.25, color: 'var(--muted)' }}>
-                    {lines.length ? `${lines.length} ${lines.length === 1 ? 'line' : 'lines'}` : 'empty page'}
+                    {l.kind === 'board'
+                      ? (l.stickies.length ? `${l.stickies.length} ${l.stickies.length === 1 ? 'sticky' : 'stickies'}` : 'empty board')
+                      : lines.length ? `${lines.length} ${lines.length === 1 ? 'line' : 'lines'}` : 'empty page'}
                   </span>
                 </span>
                 <span aria-hidden="true" style={{ color: 'var(--faint)' }}><Icon name="chevronRight" size={15} strokeWidth={2.8} /></span>

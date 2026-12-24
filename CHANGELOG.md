@@ -1,0 +1,15 @@
+# Changelog
+
+What changed for the people who use it. The newest version is on top.
+
+## 2.1.0
+
+- A new look, in peach, matcha or blueberry, with one clear card for what to do now.
+- A real Windows app, made for the desktop: the month, the day and the café side by side, and a layout of its own for every window size.
+- Type a task the way you would say it, like "essay due friday, takes 3 hours", and see what was understood before you add it.
+- Finds free time for work with a deadline. You see the plan first, and nothing goes on the calendar until you agree.
+- A timer that shows time as a shape, with one task on the page and nothing else.
+- Things that last several days, deadlines and planned time, each drawn in its own way on the calendar.
+- Drag tasks to another day or hour, and pull a block to make it longer.
+- New versions arrive by themselves and go in when you close the app. You can switch that off.
+- A copy of your planner is kept for each of the last ten days you used it, and you can go back to any of them.

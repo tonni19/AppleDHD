@@ -38,12 +38,12 @@ export function CycleScreen({ periods, cycleLength, today, onAdd, onEdit, onDele
         {info.lastStart ? (
           <>
             <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 17, lineHeight: 1.2, color: 'var(--cycle-ink)' }}>
-              {info.ongoing ? 'period ongoing' : late ? `was expected ${relativeDay(info.nextStart ?? today, today)}` : `next expected${until === null || until <= 1 ? '' : ` in ${until} days`}`}
+              {info.ongoing ? 'period ongoing' : late ? 'was expected' : `next expected${until === null || until <= 1 ? '' : ` in ${until} days`}`}
             </div>
             <div style={{ fontFamily: FONT.display, fontWeight: 700, fontSize: 30, lineHeight: 1.2, color: 'var(--cycle-ink)', marginBottom: 8 }}>
               {info.ongoing
                 ? `day ${Math.max(1, daysBetween(info.ongoing.start, today) + 1)}`
-                : late ? `${late} ${late === 1 ? 'day' : 'days'} late` : info.nextStart ? relativeDay(info.nextStart, today) : '—'}
+                : late > 1 ? `${late} days ago` : info.nextStart ? relativeDay(info.nextStart, today) : '—'}
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               <span style={chipStyle('var(--cycle-soft)', 'var(--cycle-ink)')}>

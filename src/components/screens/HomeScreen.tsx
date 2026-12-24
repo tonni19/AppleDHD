@@ -20,7 +20,7 @@ import { Screen } from '../ui/Screen';
  *
  *   phone       what to do now, then the rest of today; the month has a page of its own
  *   landscape   the same, with the month on the left
- *   tablet      the month across the page, then the day next to a stack of cards
+ *   tablet      what to do now and the month across the page, then the day next to a stack of cards
  *   tabletWide, desktop   the month over the cards, with the day always open beside them
  *   wide        the same, with what is ahead in a third column
  */
@@ -213,11 +213,11 @@ function TabletHome(props: HomeProps) {
   return (
     <main className="ap-scroll" style={{ position: 'absolute', inset: 0, overflowY: 'auto', overflowX: 'hidden', padding: 'calc(var(--sa-top) + 18px) calc(var(--sa-right) + 22px) var(--content-bottom) 6px' }}>
       <Greeting {...props} />
+      {props.nowCard}
       <Board {...props} rows={3} />
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.15fr) minmax(0,1fr)', columnGap: 16, alignItems: 'start' }}>
         <div>{props.dayPage}</div>
         <div>
-          {props.nowCard}
           <WrapCard {...props} />
           <MissedCard {...props} />
           <SlippedCard {...props} />

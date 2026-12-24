@@ -35,7 +35,10 @@ public static partial class Remind
 
     static void Now()
     {
-        var l = Store.Data.Settings.Notifications ? Rules.Reminders(Store.Data.Tasks, Days.Now() + 2000, Ahead).OrderBy(r => r.At).Take(Most).ToList() : []; var sum = string.Join('\n', l.Select(r => $"{r.At}|{r.Key}|{r.Title}|{r.Body}")); if (sum == last && l.Count > 0) return; last = sum;
+        var l = Store.Data.Settings.Notifications ? Rules.Reminders(Store.Data.Tasks, Days.Now() + 2000, Ahead).OrderBy(r => r.At).Take(Most).ToList() : [];
+        // The timer can end while the window is closed or behind another.
+        if (Store.Data.Settings.Notifications && Store.Data.Timer is { TaskId: { } id, Minutes: { } m } w && w.StartedAt + m * 60000.0 is var ends && ends > Days.Now() + 2000 && Store.Data.Tasks.FirstOrDefault(t => t.Id == Rules.RowId(id).Task) is { } on) l.Insert(0, new("timer", on.Id, w.Date ?? Days.Today(), "time is up", $"{on.Title}: carry on, or call it done?", ends));
+        var sum = string.Join('\n', l.Select(r => $"{r.At}|{r.Key}|{r.Title}|{r.Body}")); if (sum == last && l.Count > 0) return; last = sum;
         if (Store.Test) { try { File.WriteAllText(Path.Combine(Store.Home, "reminders.txt"), string.Join('\n', l.Select(r => $"{Days.When(r.At):yyyy-MM-dd HH:mm} | {r.Title} | {r.Body} | appledhd:day/{r.Date}/{r.TaskId}"))); } catch (IOException) { } return; }
         try
         {
@@ -53,7 +56,7 @@ public static partial class Remind
     }
     static void Register()
     {
-        using (var k = Registry.CurrentUser.CreateSubKey(Classes + @"AppUserModelId\" + Who)) { k.SetValue("DisplayName", "appledhd"); k.SetValue("IconUri", Path.Combine(AppContext.BaseDirectory, "Assets", "appledhd.png")); k.SetValue("IconBackgroundColor", "FFF9AB8A"); }
+        using (var k = Registry.CurrentUser.CreateSubKey(Classes + @"AppUserModelId\" + Who)) { k.SetValue("DisplayName", "appledhd"); k.SetValue("IconUri", Path.Combine(AppContext.BaseDirectory, "Assets", "appledhd.png")); k.SetValue("IconBackgroundColor", "FFFAE5D8"); }
         using (var k = Registry.CurrentUser.CreateSubKey(Classes + "appledhd")) { k.SetValue("", "URL:appledhd"); k.SetValue("URL Protocol", ""); using var c = k.CreateSubKey(@"shell\open\command"); c.SetValue("", $"\"{Environment.ProcessPath}\" \"%1\""); }
     }
 }

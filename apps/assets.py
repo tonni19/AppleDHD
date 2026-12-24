@@ -3,9 +3,9 @@
     npm run build && python apps/assets.py      needs Pillow, fonttools and brotli
 
   drawings   public/*.png, smaller, each with a silhouette for its hard shadow
-  the cafe   the foot of public/artwork/home_bg.png
-  letters    the web build's own font files (all under the SIL Open Font License), one file for each weight
-  icons      the paths in src/components/icons/Icon.tsx, spelled the way every platform can read them
+  the cafe   public/artwork/cafe.png, cut out of its wall: each app paints the room around it in the look's colours
+  letters    the web build's own font files (all under the SIL Open Font License), one file for each weight, the money signs from src/app/fonts in them
+  icons      the brush outlines in src/components/icons/drawn.ts, spelled the way every platform can read them
 """
 import io
 import re
@@ -22,11 +22,11 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 WIN = ROOT / "apps" / "windows" / "AppleDHD"
 DRAWINGS = ("logo", "calendar", "today", "upcoming", "goals", "cycle", "budget", "notes", "settings", "search")
-WALL = (0xF9, 0xAB, 0x8A)
+STICKERS = ("flame", "flame-low", "flame-out", "moon", "apples", "bell", "taka", "rupee", "dollar", "euro", "pound", "yen", "naira", "rs")
 
 
 def drawing(name, size):
-    im = Image.open(ROOT / "public" / f"{name}.png").convert("RGBA")
+    im = Image.open(ROOT / "public" / ("stickers" if name in STICKERS else ".") / f"{name}.png").convert("RGBA")
     return im.resize((size, size), Image.LANCZOS)
 
 
@@ -34,12 +34,6 @@ def silhouette(im):
     out = Image.new("RGBA", im.size, (80, 26, 18, 0))
     out.putalpha(im.getchannel("A"))
     return out
-
-
-def artwork():
-    im = Image.open(ROOT / "public" / "artwork" / "home_bg.png").convert("RGBA")
-    wall = Image.new("RGBA", im.size, WALL + (255,))
-    return Image.alpha_composite(wall, im).convert("RGB")
 
 
 def small(im, colours=256):
@@ -91,7 +85,23 @@ def fonts(to):
                 tmp = to / f"~{i}.ttf"
                 t.save(tmp)
                 files.append(str(tmp))
-            merged = Merger().merge(files) if len(files) > 1 else TTFont(files[0])
+            signs = to / "~signs.ttf"
+            t = TTFont(ROOT / "src" / "app" / "fonts" / f"signs-{400 if w == 400 else 700}.woff2")
+            for tag in ("STAT", "GDEF", "GSUB", "GPOS"):
+                if tag in t:
+                    del t[tag]
+            if have := set(t.getBestCmap()) & set().union(*(TTFont(f).getBestCmap() for f in files)):
+                cut = subset.Subsetter(subset.Options(notdef_outline=True, layout_features=[]))
+                cut.populate(unicodes=set(t.getBestCmap()) - have)
+                cut.subset(t)
+            t.flavor = None
+            t.save(signs)
+            files.append(str(signs))
+            first = TTFont(files[0])
+            merged = Merger().merge(files)
+            for table, keys in (("hhea", ("ascent", "descent", "lineGap")), ("OS/2", ("sTypoAscender", "sTypoDescender", "sTypoLineGap", "usWinAscent", "usWinDescent"))):
+                for k in keys:
+                    setattr(merged[table], k, getattr(first[table], k))         # the lines stay as tall as the letters ask, whatever the signs are
             style = {400: "Regular", 600: "SemiBold", 700: "Bold", 800: "ExtraBold"}[w]
             merged["OS/2"].usWeightClass = 400
             merged["OS/2"].fsSelection = 0x40
@@ -136,52 +146,29 @@ def spell(d):
     return " ".join(out)
 
 
-def num(x):
-    return f"{x:g}"
-
-
 def icons():
-    s = (ROOT / "src" / "components" / "icons" / "Icon.tsx").read_text(encoding="utf-8")
-    body = s[s.index("function glyph"):s.index("default:")]
-    found = {}
-    for names, block in re.findall(r"((?:\s*case '\w+':)+)\s*return (.*?);\n(?=\s*case|\s*$)", body, re.S):
-        shapes = []
-        for tag, attrs in re.findall(r"<(path|rect|circle|ellipse)\b(.*?)/>", block, re.S):
-            a = dict(re.findall(r'(\w+)="([^"]*)"', attrs))
-            g = {k: float(v) for k, v in a.items() if re.fullmatch(r"[\d.]+", v)}
-            if tag == "path":
-                d = spell(a["d"])
-            elif tag == "rect":
-                x, y, w, h, r = g["x"], g["y"], g["width"], g["height"], g.get("rx", 0)
-                d = spell(f"M{x + r} {y}h{w - 2 * r:.4g}a{r} {r} 0 0 1 {r} {r}v{h - 2 * r:.4g}a{r} {r} 0 0 1 {-r} {r}h{-(w - 2 * r):.4g}a{r} {r} 0 0 1 {-r} {-r}v{-(h - 2 * r):.4g}a{r} {r} 0 0 1 {r} {-r}z")
-            else:
-                rx, ry = (g["r"], g["r"]) if tag == "circle" else (g["rx"], g["ry"])
-                d = spell(f"M{g['cx'] - rx:.4g} {g['cy']}a{rx} {ry} 0 1 0 {2 * rx:.4g} 0a{rx} {ry} 0 1 0 {-2 * rx:.4g} 0z")
-            if "fill={accent}" in attrs:            # the tinted copy under the line; the native apps draw the line only
-                continue
-            shapes.append(("fill " if 'fill="currentColor"' in attrs else "") + d)
-        for n in re.findall(r"case '(\w+)'", names):
-            found[n] = shapes
-    return found
+    """Each is one outline in the colour of the words around it, and for some a second one: the inside, for a wash of that colour."""
+    ts = (ROOT / "src" / "components" / "icons" / "drawn.ts").read_text(encoding="utf-8")
+    return {n: [spell(d) for d in re.findall(r"'([^']*)'", row)] for n, row in re.findall(r"^  (\w+): \[(.*?)\],?$", ts, re.M)}
 
 
 def windows():
     a = WIN / "Assets"
     a.mkdir(parents=True, exist_ok=True)
-    for n in DRAWINGS:
-        im = drawing(n, 224 if n == "logo" else 176)
+    for n in DRAWINGS + STICKERS:
+        im = drawing(n, 224)
         (im if n == "logo" else small(im)).save(a / f"{n}.png", optimize=True)     # the painted apple needs all its colours
-        small(silhouette(im), 32).save(a / f"{n}-shadow.png", optimize=True)
-    full = artwork()
-    w, h = full.size
-    small(full.crop((0, h - 740, w, h))).save(a / "cafe.png", optimize=True)
+        if n in DRAWINGS:
+            small(silhouette(im.resize((176, 176), Image.LANCZOS)), 32).save(a / f"{n}-shadow.png", optimize=True)
+    small(Image.open(ROOT / "public" / "artwork" / "cafe.png").convert("RGBA")).save(a / "cafe.png", optimize=True)
     icon(a / "appledhd.ico")
     drawing("logo", 256).save(a / "appledhd.png", optimize=True)
     fonts(a)
     rows = "\n".join(f'        ["{k}"] = [{", ".join(chr(34) + d + chr(34) for d in v)}],' for k, v in sorted(icons().items()))
     (WIN / "Icons.cs").write_text(f"""namespace AppleDHD;
 
-/// The house icons, on a 24 by 24 grid. Made by apps/assets.py from src/components/icons/Icon.tsx; change them there.
+/// The small one-colour signs, painted with the brush the drawings have, on a 240 by 240 grid: the line, and for some the inside.
+/// Made by apps/assets.py from src/components/icons/drawn.ts; change them there.
 public static class Icons
 {{
     public static readonly Dictionary<string, string[]> Paths = new()

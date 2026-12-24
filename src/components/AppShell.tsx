@@ -624,7 +624,7 @@ export function AppShell() {
                     {note.kind === 'page' && (
                       <IconButton icon="download" label="save as image" onClick={() => exportNotePng(note)} bg={TONE.goals.bg} color={TONE.goals.ink} />
                     )}
-                    <IconButton icon="trash" label={`delete ${note.title}`} onClick={() => { update(d => A.deleteList(d, note.id), 'note deleted'); if (nav.screen.name === 'note') pop(); }} bg="var(--accent-soft)" color="var(--accent-ink)" />
+                    <IconButton icon="trash" label={`delete ${note.title}`} onClick={() => { update(d => A.deleteList(d, note.id), 'note deleted'); if (nav.screen.name === 'note') pop(); }} bg="var(--vimp-soft)" color="var(--vimp-ink)" />
                   </>
         )}
       />

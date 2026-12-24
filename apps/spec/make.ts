@@ -30,6 +30,8 @@ const cases: { f: string; a: unknown[]; r: unknown }[] = [];
 const add = (f: string, a: unknown[], r: unknown) => { cases.push({ f, a, r: r === undefined ? null : r }); };
 
 const ms = (local: string) => new Date(local).getTime();
+// What is made here is stamped with one moment, so the file only changes when an answer does.
+Date.now = () => ms(`${TODAY}T08:00`);
 const local = (n: number) => { const d = new Date(n); return `${D.iso(d)}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 
 // The same "random" planner every time.

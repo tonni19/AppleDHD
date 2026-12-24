@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type CSSProperties } from 'react';
 import { useLayout } from '@/hooks/useLayout';
-import { EDGE, FONT, INK, RED } from '@/lib/constants';
+import { EDGE, FONT, INK } from '@/lib/constants';
 import { DOW_LONG, DOW_SHORT, howLong } from '@/lib/date';
 import type { StreakInfo } from '@/lib/logic';
 import { allowExactReminders, exactRemindersAllowed, onAppResume } from '@/lib/native';
@@ -400,8 +400,8 @@ function EraseButton({ onConfirm }: { onConfirm: () => void }) {
       style={{
         display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8,
         width: '100%', height: 52, borderRadius: 18,
-        background: armed ? RED : 'var(--accent-soft)', border: `2px solid ${EDGE}`, boxShadow: 'var(--lift)',
-        fontFamily: FONT.display, fontWeight: 700, fontSize: 15, color: armed ? 'var(--on-accent)' : 'var(--accent-ink)',
+        background: armed ? 'var(--vimp-ink)' : 'var(--vimp-soft)', border: `2px solid ${EDGE}`, boxShadow: 'var(--lift)',
+        fontFamily: FONT.display, fontWeight: 700, fontSize: 15, color: armed ? '#ffffff' : 'var(--vimp-ink)',
       }}
     >
       <Icon name="trash" size={16} strokeWidth={2.8} />{armed ? 'tap again to erase it all' : 'erase everything'}
