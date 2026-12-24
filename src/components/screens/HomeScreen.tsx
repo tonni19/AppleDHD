@@ -6,7 +6,7 @@ import { CARD, FONT } from '@/lib/constants';
 import { DOW_LONG, MONTHS, parseISO } from '@/lib/date';
 import { isOpen, tasksForDate } from '@/lib/logic';
 import { cardShell } from '@/lib/style';
-import { LIFT, Scene } from '../Scene';
+import { Scene } from '../Scene';
 import { CalendarBoard } from '../cards/CalendarBoard';
 import { CalendarCard } from '../cards/CalendarCard';
 import { BudgetCard, CycleCard, GoalsCard, NotesCard, PinnedCard, SlippedCard, UpcomingCard, type HomeProps } from '../home/cards';
@@ -67,7 +67,7 @@ export function CompactCalendar(props: HomeProps & { bare?: boolean }) {
   return calendar;
 }
 
-function Board(props: HomeProps & { rows: number }) {
+function Board(props: HomeProps & { rows: number | null }) {
   const { data, today } = props;
   if (!data.settings.sections.calendar) return null;
   return (
@@ -230,7 +230,7 @@ function TabletHome(props: HomeProps) {
           <NotesCard {...props} fixed />
         </div>
       </div>
-      {props.data.settings.artworkEnabled && <Scene width={560} style={{ maxWidth: 560, margin: `22px auto calc(${LIFT}px - var(--content-bottom))` }} />}
+      {props.data.settings.artworkEnabled && <Scene width={560} style={{ height: 384, margin: '22px auto calc(-1 * var(--content-bottom))' }} />}
     </main>
   );
 }
@@ -245,8 +245,7 @@ function DeskHome(props: HomeProps) {
       <Column>
         {/* The day is named in its own card beside the month; only a rail with no room for the streak needs a line up here. */}
         {mode === 'tabletWide' ? <Greeting {...props} /> : <h1 className="sr-only">home</h1>}
-        <SlippedCard {...props} fixed />
-        <Board {...props} rows={mode === 'tabletWide' ? 2 : wide ? 4 : 3} />
+        <Board {...props} rows={null} />
         <Stacks
           left={wide ? <><SomedayCard {...props} fixed /><CycleCard {...props} fixed /></> : <><UpcomingCard {...props} fixed /><SomedayCard {...props} fixed /><CycleCard {...props} fixed /></>}
           right={wide ? <><BudgetCard {...props} fixed /><NotesCard {...props} fixed /></> : <><PinnedCard {...props} fixed /><GoalsCard {...props} fixed /><BudgetCard {...props} fixed /><NotesCard {...props} fixed /></>}
@@ -256,9 +255,10 @@ function DeskHome(props: HomeProps) {
         {props.nowCard}
         <WrapCard {...props} />
         <MissedCard {...props} />
+        <SlippedCard {...props} />
         {props.dayPage}
         {/* No sidebar wide enough for the café here, so it sits under the day, at the foot of the window or of a long list. */}
-        {mode === 'tabletWide' && props.data.settings.artworkEnabled && <Scene width={364} style={{ flex: 'none', margin: `auto -9px calc(${LIFT}px - var(--content-bottom)) -5px` }} />}
+        {mode === 'tabletWide' && props.data.settings.artworkEnabled && <Scene width={364} style={{ flex: 'none', height: 232, margin: 'auto -9px calc(-1 * var(--content-bottom)) -5px' }} />}
       </Column>
       {aside && (
         <Column width={360} label="ahead">

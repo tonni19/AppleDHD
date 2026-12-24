@@ -5,7 +5,7 @@ import { useLayout } from '@/hooks/useLayout';
 import { FONT, INK, RED } from '@/lib/constants';
 import type { StreakInfo } from '@/lib/logic';
 import { TAB_LABEL, type TabName } from '@/lib/routes';
-import { LIFT, Scene } from './Scene';
+import { Scene } from './Scene';
 import { Icon } from './icons/Icon';
 import { SectionIcon, type ArtSlot } from './icons/SectionIcon';
 import { StreakBadge } from './streak/StreakBadge';
@@ -52,7 +52,7 @@ export function SideNav({ tabs, active, says, streak, artwork, timer, onSelect, 
         className="ap-side-item"
         data-on={on || undefined}
         style={labels ? {
-          display: 'flex', alignItems: 'center', gap: 11, width: '100%', height: 50, padding: '0 12px', borderRadius: 17,
+          display: 'flex', alignItems: 'center', gap: 11, width: '100%', height: 'var(--row)', flex: 'none', padding: '0 12px', borderRadius: 17,
           fontFamily: FONT.display, fontWeight: 600, fontSize: 16, color: 'var(--title)', textAlign: 'left',
         } : {
           display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2,
@@ -71,13 +71,20 @@ export function SideNav({ tabs, active, says, streak, artwork, timer, onSelect, 
   return (
     <nav
       aria-label="sections"
+      className={labels ? 'ap-side-words' : undefined}
+      // In front of the floor, because the café stands on it.
+      style={{
+        position: 'relative', zIndex: 3, flex: 'none', boxSizing: 'border-box', height: '100%', display: 'flex', flexDirection: 'column',
+        width: labels ? 256 : slim ? 'calc(68px + var(--sa-left))' : 'calc(96px + var(--sa-left))',
+        paddingBottom: 'var(--floor-h)',
+        ...(timer ? { '--timer': '62px' } : {}),
+      }}
+    >
+    <div
       className="ap-scroll"
       style={{
-        position: 'relative',
-        flex: 'none',
-        boxSizing: 'border-box',
-        width: labels ? 256 : slim ? 'calc(68px + var(--sa-left))' : 'calc(96px + var(--sa-left))',
-        height: '100%',
+        flex: '0 1 auto',
+        minHeight: 0,
         display: 'flex',
         flexDirection: 'column',
         alignItems: labels ? 'stretch' : 'center',
@@ -85,12 +92,12 @@ export function SideNav({ tabs, active, says, streak, artwork, timer, onSelect, 
         overflowY: 'auto',
         overflowX: 'hidden',
         padding: labels
-          ? 'calc(var(--sa-top) + 20px) 18px 0 22px'
+          ? 'calc(var(--sa-top) + 20px) 18px 6px 22px'
           : `calc(var(--sa-top) + ${slim ? 8 : 16}px) 8px calc(var(--sa-bottom) + ${slim ? 8 : 16}px) calc(var(--sa-left) + 10px)`,
       }}
     >
       {labels ? (
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 14, minHeight: 56 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 'none', marginBottom: 10, minHeight: 56 }}>
           <span style={{ fontFamily: FONT.display, fontWeight: 700, fontSize: 25, lineHeight: 1, color: 'var(--title)', flex: 1 }}>appledhd</span>
           {streak && <span data-tour="streak" style={{ display: 'contents' }}><StreakBadge info={streak} /></span>}
         </div>
@@ -102,16 +109,17 @@ export function SideNav({ tabs, active, says, streak, artwork, timer, onSelect, 
         {tabs.map((t, i) => item(t, TAB_ART[t], TAB_LABEL[t], () => onSelect(t), String(i + 1), undefined, says[t]))}
       </div>
 
-      <div aria-hidden="true" style={{ flex: 'none', alignSelf: 'stretch', margin: labels ? '8px 6px' : '4px 10px', borderTop: '3px dotted color-mix(in srgb, var(--ink) 45%, transparent)' }} />
+      <div aria-hidden="true" style={{ flex: 'none', alignSelf: 'stretch', margin: labels ? '6px 6px' : '4px 10px', borderTop: '3px dotted color-mix(in srgb, var(--ink) 45%, transparent)' }} />
 
       {item('search', 'search', 'search', onSearch, '/')}
       {item('settings', 'settings', 'settings', onSettings, ',', 'settings')}
 
       {timer && <div style={{ flex: 'none', marginTop: 8 }}>{timer}</div>}
 
+    </div>
       {labels && artwork && (
-        // It stands in the room drawn along the foot of the whole window.
-        <Scene className="ap-side-scene" style={{ flex: 'none', margin: `auto -14px ${LIFT}px -18px` }} />
+        // As big as the room left under the menu, and never so small that it stops being a café.
+        <Scene className="ap-side-scene" style={{ flex: '1 0 0px', height: 0, minHeight: timer ? 0 : 96, maxHeight: 172, margin: 'auto 0 0' }} />
       )}
     </nav>
   );
@@ -127,9 +135,9 @@ function AddButton({ onClick, labels, slim }: { onClick: () => void; labels: boo
       title={labels ? undefined : 'add a task'}
       data-tour="add"
       style={{
-        flex: 'none', display: 'flex', alignItems: 'center', gap: 10, marginBottom: labels ? 14 : slim ? 4 : 10,
+        flex: 'none', display: 'flex', alignItems: 'center', gap: 10, marginBottom: labels ? 10 : slim ? 4 : 10,
         ...(labels ? {
-          height: 62, padding: '0 14px 0 9px', borderRadius: 22, background: RED, border: `2.5px solid ${INK}`, boxShadow: 'var(--lift-card)',
+          height: 'var(--add)', padding: '0 14px 0 9px', borderRadius: 22, background: RED, border: `2.5px solid ${INK}`, boxShadow: 'var(--lift-card)',
           fontFamily: FONT.display, fontWeight: 700, fontSize: 17, color: 'var(--on-accent)', textAlign: 'left',
         } : {}),
       }}

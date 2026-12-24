@@ -24,9 +24,10 @@ function Floor({ style, line }: { style: CSSProperties; line: number }) {
 /**
  * The café from the foot of the artwork.
  *
- * On its own it is only the furniture, to stand in a `Room`. With `room` it brings
- * its own wall and floor, edge to edge, for the end of a phone's page. `width` is
- * about how wide it is shown, for picking the right copy.
+ * On its own it is only the furniture, to stand in a `Room`: it takes the height it
+ * is given and puts its feet over the edge of the floor. With `room` it brings its
+ * own wall and floor, edge to edge, for the end of a phone's page. `width` is about
+ * how wide it is shown, for picking the right copy.
  */
 export function Scene({ style, className, room = false, width = 256 }: { style?: CSSProperties; className?: string; room?: boolean; width?: number }) {
   const cafe = (
@@ -37,7 +38,10 @@ export function Scene({ style, className, room = false, width = 256 }: { style?:
       sizes={room ? '100vw' : `${width}px`}
       alt=""
       draggable={false}
-      style={{ position: 'relative', zIndex: 1, display: 'block', width: '100%', aspectRatio: String(SHAPE), objectFit: 'cover', objectPosition: 'center bottom' }}
+      style={{
+        position: 'relative', zIndex: 1, display: 'block', aspectRatio: String(SHAPE), objectFit: 'cover', objectPosition: 'center bottom',
+        ...(room ? { width: '100%' } : { height: '100%', maxWidth: '100%', margin: '0 auto', transform: `translateY(${(1 - GROUND) * 100}%)` }),
+      }}
     />
   );
   if (!room) return <div aria-hidden="true" className={className} style={{ pointerEvents: 'none', ...style }}>{cafe}</div>;
@@ -60,17 +64,17 @@ export function Scene({ style, className, room = false, width = 256 }: { style?:
   );
 }
 
-/** How far the café is lifted off the window's edge, so there is a floor to stand on. */
-export const LIFT = 16;
-
 /**
- * The café's wall and floor along the foot of the whole window, behind everything.
- * `width` is how wide the café stands in it, which says how high the floor comes.
+ * The café's wall behind the page and its floor in front of it, along the foot of
+ * the whole window. Pages end at the floor: what is further down waits behind it.
  */
-export function Room({ width }: { width: number }) {
+export function Room() {
   return (
-    <div aria-hidden="true" className="ap-room" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 'min(56vh, 560px)', pointerEvents: 'none', background: 'linear-gradient(to bottom, transparent, var(--room) 72%)' }}>
-      <Floor line={2.8} style={{ height: Math.round((width / SHAPE) * (1 - GROUND)) + LIFT }} />
-    </div>
+    <>
+      <div aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 'min(56vh, 560px)', pointerEvents: 'none', background: 'linear-gradient(to bottom, transparent, var(--room) 72%)' }} />
+      <div aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 'var(--floor-h)', zIndex: 2, pointerEvents: 'none' }}>
+        <Floor line={2.8} style={{ height: '100%' }} />
+      </div>
+    </>
   );
 }

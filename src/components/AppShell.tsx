@@ -967,9 +967,9 @@ export function AppShell() {
   return (
     <LayoutContext.Provider value={layout}>
     <PickerContext.Provider value={picking}>
-      <div data-side={side || undefined} data-layout={layout.mode} style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden', background: WALL, display: 'flex' }}>
+      <div data-side={side || undefined} data-floor={(side && layout.mode !== 'landscape' && data.settings.artworkEnabled) || undefined} data-layout={layout.mode} style={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden', background: WALL, display: 'flex' }}>
 
-        {data.settings.artworkEnabled && (layout.labels || layout.mode === 'tablet' || layout.mode === 'tabletWide') && <Room width={layout.labels ? 256 : layout.mode === 'tablet' ? 560 : 364} />}
+        {data.settings.artworkEnabled && side && layout.mode !== 'landscape' && <Room />}
 
         {side && (
           <SideNav
@@ -988,7 +988,7 @@ export function AppShell() {
           />
         )}
 
-        <div style={{ position: 'relative', flex: 1, minWidth: 0 }}>{renderScreen(shown.name, shown.param)}</div>
+        <div style={{ position: 'relative', isolation: 'isolate', flex: 1, minWidth: 0, marginBottom: 'var(--floor-h)' }}>{renderScreen(shown.name, shown.param)}</div>
 
         {showTabs && (
           <TabBar

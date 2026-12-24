@@ -1,6 +1,7 @@
 'use client';
 
-import { useMemo, useState, type DragEvent } from 'react';
+import { useMemo, useRef, useState, type DragEvent } from 'react';
+import { useRoomBelow } from '@/hooks/useRoomBelow';
 import { CARD, catOf, DONE, FONT, INK } from '@/lib/constants';
 import { addDays, daysBetween, MONTHS, parseISO, pretty, prettyFull, startOfWeek, weekdayLabels } from '@/lib/date';
 import { DRAG_TYPE, dragProps } from '@/lib/drag';
@@ -27,8 +28,8 @@ interface Props {
   nowMs: number;
   settings: Settings;
   grid: GridActions;
-  /** How many tasks a month cell names before it counts the rest. */
-  rows: number;
+  /** How many tasks a month cell names before it counts the rest; null for as many as fit above the floor of the window. */
+  rows: number | null;
   onChangeMode: (m: CalendarMode) => void;
   onSelectDate: (date: string) => void;
   onChangeView: (v: { y: number; m: number }) => void;
@@ -143,7 +144,13 @@ function barsOf(cells: MonthCell[], byDate: Map<string, Task[]>): Map<string, (T
   return out;
 }
 
-function Month({ view, tasks, cycleMap, selected, today, settings: { weekStart }, rows, onSelectDate, onEditTask, onAddTask, onMoveTask }: Props) {
+/** What a cell needs for its number and for each task under it. */
+const CELL = 38;
+const LINE = 21;
+/** Under the month: the key to the colours, the card's edge, and the top of the next card looking over the floor. */
+const UNDER = 84;
+
+function Month({ view, tasks, cycleMap, selected, today, settings: { weekStart, artworkEnabled }, rows: asked, onSelectDate, onEditTask, onAddTask, onMoveTask }: Props) {
   const cells = useMemo(() => {
     // Six rows cover every month, but a last row that is all next month says nothing.
     const all = monthGrid(view.y, view.m, weekStart);
@@ -154,6 +161,10 @@ function Month({ view, tasks, cycleMap, selected, today, settings: { weekStart }
   const byDate = useMemo(() => occurrencesInRange(tasks, cells[0].key, cells[cells.length - 1].key), [tasks, cells]);
   const bars = useMemo(() => barsOf(cells, byDate), [cells, byDate]);
   const { over, target } = useDrop(onMoveTask);
+  const grid = useRef<HTMLDivElement>(null);
+  const share = (useRoomBelow(grid, artworkEnabled) - UNDER) / (cells.length / 7) - 5;
+  const tall = asked === null ? Math.round(Math.max(CELL + LINE * 2, Math.min(CELL + LINE * 5, share))) : CELL + LINE * asked;
+  const rows = Math.floor((tall - CELL) / LINE);
 
   return (
     <>
@@ -162,7 +173,7 @@ function Month({ view, tasks, cycleMap, selected, today, settings: { weekStart }
           <div key={d} style={{ textAlign: 'center', fontFamily: FONT.hand, fontSize: 16, color: 'var(--muted)' }}>{d}</div>
         ))}
       </div>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7,minmax(0,1fr))', gap: 5 }}>
+      <div ref={grid} style={{ display: 'grid', gridTemplateColumns: 'repeat(7,minmax(0,1fr))', gap: 5 }}>
         {cells.map(cell => {
           // What happens once is what a month is read for. Daily habits and weekly classes are
           // a dot by the number: written out they filled every cell with the same words.
@@ -182,7 +193,7 @@ function Month({ view, tasks, cycleMap, selected, today, settings: { weekStart }
               {...target(cell.key)}
               className="ap-day"
               style={{
-                position: 'relative', boxSizing: 'border-box', minWidth: 0, height: 38 + rows * 21, padding: '5px 5px 0', borderRadius: 14,
+                position: 'relative', boxSizing: 'border-box', minWidth: 0, height: tall, padding: '5px 5px 0', borderRadius: 14,
                 background: over === cell.key ? 'var(--glow)' : mark === 'logged' ? 'var(--cycle-soft)' : isSel ? 'var(--paper)' : cell.inMonth ? 'var(--sunk)' : 'transparent',
                 // Only the chosen day has an outline, so it cannot be mistaken for any other.
                 border: isSel || over === cell.key ? `2.5px solid ${INK}` : mark === 'predicted' ? '2px dashed var(--cycle)' : '2px solid transparent',

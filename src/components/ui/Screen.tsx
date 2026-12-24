@@ -85,8 +85,9 @@ interface ScreenProps {
 
 /** Where a page sits beside the side navigation: a sheet of paper on the wall, with the wall showing round it. */
 export const sheetOfPaper = {
-  inset: 'calc(var(--sa-top) + 16px) calc(var(--sa-right) + 22px) calc(var(--sa-bottom) + 20px) 4px',
-  borderRadius: 30,
+  // With a floor in the room it stands behind it; without one it hangs clear of the edge.
+  inset: 'calc(var(--sa-top) + 16px) calc(var(--sa-right) + 22px) var(--sheet-bottom) 4px',
+  borderRadius: '30px 30px var(--sheet-corner) var(--sheet-corner)',
   border: `2.5px solid ${INK}`,
   boxShadow: 'var(--lift-card)',
   overflow: 'hidden',

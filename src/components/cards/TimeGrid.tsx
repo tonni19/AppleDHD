@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type DragEvent, type KeyboardEvent, type PointerEvent as Press } from 'react';
+import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type PointerEvent as Press } from 'react';
+import { useRoomBelow } from '@/hooks/useRoomBelow';
 import { catOf, DONE, FONT, INK } from '@/lib/constants';
 import { addDays, DOW_SHORT, hhmm, howLong, parseISO, prettyFull, timeRange } from '@/lib/date';
 import { DRAG_TYPE } from '@/lib/drag';
@@ -27,7 +28,7 @@ interface Props extends GridActions {
   days: string[];
   today: string;
   nowMs: number;
-  settings: Pick<Settings, 'dayStart' | 'dayEnd'>;
+  settings: Pick<Settings, 'dayStart' | 'dayEnd' | 'artworkEnabled'>;
   /** Pixels an hour takes. */
   hour?: number;
   /** Instead: as tall as an hour can be with the whole day still in the window. */
@@ -42,11 +43,6 @@ const SNAP = 15;
 const HOLD_MS = 320;
 const GUTTER = 46;
 
-function onResize(changed: () => void): () => void {
-  window.addEventListener('resize', changed);
-  return () => window.removeEventListener('resize', changed);
-}
-
 interface Held { block: Block; from: string; day: string; start: number; end: number; how: 'move' | 'stretch'; moved: boolean }
 
 /**
@@ -59,10 +55,10 @@ interface Held { block: Block; from: string; day: string; start: number; end: nu
  */
 export function TimeGrid(props: Props) {
   const { tasks, days, today, nowMs, settings, selected } = props;
-  const windowHeight = useSyncExternalStore(onResize, () => window.innerHeight, () => 800);
+  const area = useRef<HTMLDivElement>(null);
+  const below = useRoomBelow(area, settings.artworkEnabled);
   const now = minuteOf(nowMs);
   const [early, setEarly] = useState(false);
-  const [above, setAbove] = useState(300);
   const byDay = days.map(d => ({ date: d, blocks: blocksOn(tasks, d), loose: loose(tasks, d) }));
   const all = byDay.flatMap(d => d.blocks);
   const holdsNow = days.includes(today);
@@ -76,21 +72,11 @@ export function TimeGrid(props: Props) {
   const canTrim = days.length === 1 && holdsNow && from - whole >= 2 && last - from >= 3;
   const first = canTrim && !early ? from : whole;
   const hours = Array.from({ length: last - first + 1 }, (_, i) => first + i);
-  const hour = props.fit ? Math.max(28, Math.min(52, Math.floor((windowHeight - above - 40) / (last - first)))) : props.hour ?? 62;
+  const hour = props.fit ? Math.max(28, Math.min(52, Math.floor((below - 34) / (last - first)))) : props.hour ?? 62;
   const nowInView = holdsNow && now >= first * 60 && now <= last * 60;
   const y = (min: number) => ((min - first * 60) / 60) * hour;
   const many = days.length > 1;
 
-  const area = useRef<HTMLDivElement>(null);
-  // How far down the page the hours begin decides how tall they may be. Looked at after
-  // every picture, because what stands above them comes and goes.
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- it only sets a number that changed, so it settles at once
-  useLayoutEffect(() => {
-    if (!props.fit || !area.current) return;
-    const page = area.current.closest('.ap-scroll');
-    const top = Math.round(area.current.getBoundingClientRect().top + (page?.scrollTop ?? 0));
-    if (Math.abs(top - above) > 3) setAbove(top);
-  });
   const [held, setHeld] = useState<Held | null>(null);
   /** The same thing, for listeners that must not wait for the next picture. */
   const live = useRef<Held | null>(null);
