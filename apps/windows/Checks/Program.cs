@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using AppleDHD;
 
 // Every rule of the planner, asked the same questions as the web app and held to the same answers.
+if (args is ["--sample", var to]) { File.WriteAllText(to, Saved.Write(Sample.Make(new Settings { GuideSeen = true }, Days.Today()))); return 0; }       // a planner to look at while testing
 var file = args.Length > 0 ? args[0] : Path.Combine(Up(AppContext.BaseDirectory, "apps"), "spec", "vectors.json");
 var all = JsonNode.Parse(File.ReadAllText(file))!["cases"]!.AsArray(); int bad = 0;
 foreach (var c in all)

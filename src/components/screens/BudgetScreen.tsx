@@ -266,7 +266,7 @@ export function BudgetScreen(props: Props) {
           onClick={props.onClearDoneNotes}
           style={{ ...chipStyle('#f1e2d8', '#7d4d41'), height: 42, padding: '0 14px', fontSize: 13.5, marginBottom: 14 }}
         >
-          <Icon name="trash" size={13} strokeWidth={2.6} />clear the {notes.filter(n => n.done).length} finished
+          <Icon name="trash" size={13} strokeWidth={2.6} />{notes.filter(n => n.done).length === 1 ? 'clear the finished one' : `clear the ${notes.filter(n => n.done).length} finished`}
         </button>
       )}
 

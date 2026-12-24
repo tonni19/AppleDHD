@@ -22,6 +22,8 @@ export function revert(now: D, before: D, after: D): D {
 
   if (before.budget !== after.budget) out.budget = before.budget;
   if (before.timer !== after.timer) out.timer = before.timer;
+  // Only erasing or replacing everything takes days away, and those come back. A day earned since stays.
+  if (before.activeDays.some(d => !after.activeDays.includes(d))) out.activeDays = [...new Set([...before.activeDays, ...now.activeDays])].sort();
   if (before.settings !== after.settings) {
     const settings: Record<string, unknown> = { ...now.settings };
     const was = before.settings as unknown as Record<string, unknown>;

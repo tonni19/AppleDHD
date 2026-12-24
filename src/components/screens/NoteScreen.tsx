@@ -250,7 +250,7 @@ export function NoteScreen({ note, onSetText, onSetChecked, onSetContent, onSetC
               onClick={() => { const r = removeChecked(note.text, note.checked); onClearTicked(r.text, r.checked); }}
               style={{ ...chipStyle('#f1e2d8', '#7d4d41'), height: 42, padding: '0 14px', fontSize: 13.5 }}
             >
-              <Icon name="trash" size={13} strokeWidth={2.6} />clear the {progress.done} ticked
+              <Icon name="trash" size={13} strokeWidth={2.6} />{progress.done === 1 ? 'clear the ticked one' : `clear the ${progress.done} ticked`}
             </button>
           )}
         </>

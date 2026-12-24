@@ -93,12 +93,12 @@ def fonts(to):
                 files.append(str(tmp))
             merged = Merger().merge(files) if len(files) > 1 else TTFont(files[0])
             style = {400: "Regular", 600: "SemiBold", 700: "Bold", 800: "ExtraBold"}[w]
-            merged["OS/2"].usWeightClass = w
+            merged["OS/2"].usWeightClass = 400
             merged["OS/2"].fsSelection = 0x40
             merged["head"].macStyle = 0
             n = merged["name"]
             n.names = [r for r in n.names if r.nameID in (0, 7, 8, 9, 11, 13, 14)]
-            family = f"{name} {style}" if style != "Regular" else name          # each weight is a family of its own, so nothing has to guess which file to take
+            family = {"Fredoka Bold": "Dhd Show", "Fredoka SemiBold": "Dhd Soft", "Nunito Bold": "Dhd Text", "Nunito ExtraBold": "Dhd Strong", "Patrick Hand Regular": "Dhd Hand"}.get(f"{name} {style}", name)          # each weight is a family of its own, and none has a weight in its name: Windows' text fields drop a font whose name says bold
             for i, v in ((1, family), (2, "Regular"), (3, f"{family} appledhd"), (4, family), (6, family.replace(" ", "")), (13, "Licensed under the SIL Open Font License, Version 1.1"), (14, "https://openfontlicense.org")):
                 n.setName(v, i, 3, 1, 0x409)
             merged.save(to / f"{name.replace(' ', '')}-{style}.ttf")

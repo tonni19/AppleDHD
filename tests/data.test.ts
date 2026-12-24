@@ -89,6 +89,14 @@ test('undo restores a changed row, an unpinned note and a removed occurrence', (
   assert.equal(titles(revert(skipped, s, skipped)).length, 1);
 });
 
+test('undoing "everything erased" brings the streak back too', () => {
+  const d = { ...emptyData(), activeDays: ['2026-03-01', '2026-03-02'] };
+  const gone = { ...emptyData() };
+  const back = revert({ ...gone, activeDays: ['2026-03-03'] }, d, gone);
+  assert.deepEqual(back.activeDays, ['2026-03-01', '2026-03-02', '2026-03-03']);
+  assert.deepEqual(revert(d, { ...d, activeDays: ['2026-03-01'] }, d).activeDays, d.activeDays);
+});
+
 test('sample data leaves your own settings alone', () => {
   const settings = { ...emptyData().settings, currency: '$', weekStart: 1 as const, pinnedNote: 'gone' };
   const d = sampleData(settings);
