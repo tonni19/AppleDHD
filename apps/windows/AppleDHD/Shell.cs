@@ -273,7 +273,7 @@ public sealed partial class MainWindow : Window
 
     // ------------------------------------------------------------ one message at a time, the most pressing first
     (string Text, string? Act, Action? Run)? notice; int noticed;
-    public void Tell(string text, string? act = null, Action? run = null) { notice = (text, act, run); var n = ++noticed; Speak(); Later(act is null ? 4500 : 7000, () => { if (n == noticed) { notice = null; Speak(); } }); }
+    public void Tell(string text, string? act = null, Action? run = null, int stay = 0) { notice = (text, act, run); var n = ++noticed; Speak(); Later(stay > 0 ? stay : act is null ? 4500 : 7000, () => { if (n == noticed) { notice = null; Speak(); } }); }
     string? saidNow, saidIn;
     void Speak()
     {

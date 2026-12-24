@@ -10,7 +10,7 @@ namespace AppleDHD.Setup;
 /// except a Start menu entry, a desktop shortcut if wanted, and the entry under Installed apps.
 ///
 ///   Setup.exe                      asks once, then installs or updates
-///   Setup.exe /S [/open]           the same without questions (for winget and scripts); /open starts the app again
+///   Setup.exe /S [/open]           the same without questions (for winget and scripts); /open starts the app again, /stay never does
 ///   Uninstall.exe [/S]             removes the program; the planner stays unless the box is ticked
 ///   Setup.exe --pack dir out ver   used while building: puts a folder into an installer
 static unsafe class Program
@@ -19,7 +19,13 @@ static unsafe class Program
     static readonly string Root = Environment.GetEnvironmentVariable("DHD_SETUP_ROOT") ?? "";          // tests install somewhere else and leave Windows alone
     static bool Test => Root != "";
     static string Local => Test ? Root : Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
-    static string Home => Path.Combine(Local, "Programs", Name);
+    /// Where it is, or will be: the folder chosen the first time counts for every update.
+    static string Home { get => home ??= Known() ?? Path.Combine(Local, "Programs", Name); set => home = value; }
+    static string? home;
+    static string? Known()
+    {
+        if (Test) return null; using var k = Registry.CurrentUser.OpenSubKey(Key); return k?.GetValue("InstallLocation") is string at && Path.IsPathFullyQualified(at) && Path.GetFileName(at).Equals(Name, StringComparison.OrdinalIgnoreCase) && File.Exists(Path.Combine(at, Exe)) ? at : null;
+    }
     static string Planner => Test ? Path.Combine(Root, "Roaming", Name) : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Name);
     static string StartMenu => Test ? Path.Combine(Root, "Start") : Environment.GetFolderPath(Environment.SpecialFolder.Programs);
     static string Desktop => Test ? Path.Combine(Root, "Desktop") : Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
@@ -34,7 +40,7 @@ static unsafe class Program
             if (args is ["--pack", var dir, var to, var ver]) return Pack(dir, to, ver);
             if (args is ["--remove", var where, ..]) return Remove(where, args.Contains("--planner"), quiet);
             if (Path.GetFileName(Me).StartsWith("Uninstall", StringComparison.OrdinalIgnoreCase)) return AskRemove(quiet);
-            return Install(quiet, args.Any(a => a.Equals("/open", StringComparison.OrdinalIgnoreCase)));
+            stay = args.Any(a => a.Equals("/stay", StringComparison.OrdinalIgnoreCase)); return Install(quiet, args.Any(a => a.Equals("/open", StringComparison.OrdinalIgnoreCase)));
         }
         catch (Exception e)
         {
@@ -93,24 +99,37 @@ static unsafe class Program
         // The Start menu opens the app inside its own folder, and whatever the app starts begins there too. Windows moves no folder that a program stands in,
         // so an installer that stayed there would block itself.
         Environment.CurrentDirectory = Path.GetTempPath();
-        using var pack = Open(out var version, out var total, out var count) ?? throw new Exception("this installer is not complete. download it again.");
+        string version; long total; using (Open(out version, out total, out _) ?? throw new Exception("this installer is not complete. download it again.")) { }
         if (Environment.OSVersion.Version.Build < 19041) throw new Exception("appledhd needs Windows 10 version 2004 or newer.");
-        var update = File.Exists(Path.Combine(Home, Exe)); var icon = true;
-        if (!quiet && !Box.Ask(Shown + " setup", update ? $"update {Shown} to {version}?" : $"install {Shown}?",
-            (update ? "your planner stays as it is." : "a planner for tasks, goals, money, notes and your cycle. everything stays on this computer.") + $"\n\nit is installed for you only, without administrator rights, and takes {total / 1_000_000} MB.", update ? "update" : "install", update ? null : "put it on the desktop too", ref icon)) return 2;
-        var ok = false; string? why = null;
-        void Work(Action<int> at)
+        var was = File.Exists(Path.Combine(Home, Exe)) ? FileVersionInfo.GetVersionInfo(Path.Combine(Home, Exe)) is { FileMajorPart: var a, FileMinorPart: var b, FileBuildPart: var c } ? $"{a}.{b}.{c}" : "?" : null;
+        void Work(bool desktop, Action<int, string> at)
         {
-            try { Unpack(pack, count, total, at); Register(version, total, !update && icon && !quiet); ok = true; }
-            catch (Exception e) { why = Why(e); }
+            using var pack = Open(out _, out _, out var count)!; Unpack(pack, count, total, at); at(98, "Making shortcuts..."); Register(version, total, desktop);
         }
-        if (quiet) Work(_ => { }); else Box.Progress(Shown + " setup", update ? "updating" : "installing", Work);
-        if (!ok) throw new Exception(why ?? "the files could not be written.");
-        if (quiet && (open || closed)) { Process.Start(new ProcessStartInfo(Path.Combine(Home, Exe)) { UseShellExecute = true })?.Dispose(); return 0; }     // someone was using it, or asked to be back
-        if (!quiet && Box.Ask(Shown + " setup", update ? $"{Shown} is up to date" : $"{Shown} is ready", "you will find it in the start menu.", "open it", null, ref icon)) Process.Start(new ProcessStartInfo(Path.Combine(Home, Exe)) { UseShellExecute = true })?.Dispose();
-        return 0;
+        if (quiet)
+        {
+            Work(false, (_, _) => { }); if ((open || closed) && !stay) Start(); return 0;       // someone was using it, or asked to be back
+        }
+        var plan = new Wizard.Plan { Version = version, Was = was, Size = total, Home = Home, Test = Test, Into = Into, Check = Check, Why = Why, Work = (p, at) => { Home = p.Home; Work(p.Desktop && p.Was is null, at); } };
+        if (!Wizard.Run(plan)) return 2; if (plan.Open) Start(); return 0;
     }
-    static void Unpack(BinaryReader pack, int count, long total, Action<int> at)
+    static void Start() => Process.Start(new ProcessStartInfo(Path.Combine(Home, Exe)) { UseShellExecute = true })?.Dispose();
+    /// The program always has a folder of its own: it is replaced as a whole with every update, and nothing else may be in it.
+    static string Into(string path) { path = path.Trim().Trim('"').TrimEnd('\\', '/'); return path == "" || Path.GetFileName(path).Equals(Name, StringComparison.OrdinalIgnoreCase) ? path : Path.Combine(path + (path.EndsWith(':') ? "\\" : ""), Name); }
+    static string? Check(string path)
+    {
+        try
+        {
+            if (!Path.IsPathFullyQualified(path) || path.StartsWith(@"\\", StringComparison.Ordinal)) return "Choose a folder on one of this computer's drives, such as C:\\Apps.";
+            path = Path.GetFullPath(path); if (path.Equals(Path.GetFullPath(Planner), StringComparison.OrdinalIgnoreCase)) return "Your planner is kept in that folder. The program needs another one.";
+            if (Directory.Exists(path) && !File.Exists(Path.Combine(path, Exe)) && Directory.EnumerateFileSystemEntries(path).Any()) return $"There is already something else in {path}. Choose another folder.";
+            var drive = new DriveInfo(Path.GetPathRoot(path)!); if (drive.DriveType is DriveType.Network or DriveType.CDRom || !drive.IsReady) return "Choose a folder on one of this computer's own drives."; if (drive.AvailableFreeSpace < 260_000_000) return "There is not enough room on that drive.";
+            var above = path; while (!Directory.Exists(above)) above = Path.GetDirectoryName(above)!; var probe = Path.Combine(above, $"appledhd-{Environment.ProcessId}.tmp"); File.WriteAllText(probe, ""); File.Delete(probe); return null;
+        }
+        catch (UnauthorizedAccessException) { return "Only an administrator can put files there. Choose a folder of your own, or keep the one Setup suggests."; }
+        catch (Exception e) when (e is IOException or ArgumentException or NotSupportedException) { return "That is not a folder Windows can use. Choose another one."; }
+    }
+    static void Unpack(BinaryReader pack, int count, long total, Action<int, string> at)
     {
         // Written next to the old one and swapped at the very end, so a stop half way leaves the old version working.
         string next = Home + ".new", old = Home + ".old"; Clear(next); Clear(old); Directory.CreateDirectory(next); long done = 0;
@@ -124,16 +143,15 @@ static unsafe class Program
                 if (!path.StartsWith(next + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase)) throw new Exception("this installer is damaged.");
                 Directory.CreateDirectory(Path.GetDirectoryName(path)!);
                 using var f = new FileStream(path, FileMode.Create); var b = new byte[1 << 16];
-                while (left > 0) { var n = r.Read(b, 0, Math.Min(left, b.Length)); if (n <= 0) throw new Exception("this installer is not complete. download it again."); f.Write(b, 0, n); left -= n; done += n; at((int)(done * 96 / total)); }
+                while (left > 0) { var n = r.Read(b, 0, Math.Min(left, b.Length)); if (n <= 0) throw new Exception("this installer is not complete. download it again."); f.Write(b, 0, n); left -= n; done += n; at((int)(done * 96 / total), name.Contains(Path.DirectorySeparatorChar) ? "Copying pictures and fonts..." : "Copying the program..."); }
             }
         }
         File.WriteAllBytes(Path.Combine(next, "Uninstall.exe"), Program_Only());
-        CloseApp(Home); at(97);
+        at(96, "Putting it in place..."); CloseApp(Home);
         if (Directory.Exists(Home)) Shift(Home, old);
         try { Shift(next, Home); }
         catch { if (Directory.Exists(old) && !File.Exists(Path.Combine(Home, Exe))) Shift(old, Home); throw; }
         try { Clear(old); } catch { }                   // a file still in use goes with the next update
-        at(100);
     }
     static byte[] Program_Only() { using var f = new FileStream(Me, FileMode.Open, FileAccess.Read, FileShare.Read); var n = EndOfProgram(f); f.Position = 0; var b = new byte[n]; f.ReadExactly(b); return b; }
     static void Clear(string dir)
@@ -152,6 +170,7 @@ static unsafe class Program
         catch { foreach (var name in moved) Directory.Move(Path.Combine(to, name), Path.Combine(from, name)); throw; }
         try { Directory.Delete(from); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
     }
+    static bool stay;                                   // the app was closed on purpose: it must not come back by itself
     static bool closed;                                 // a window was open and had to go
     static void CloseApp(string home)
     {

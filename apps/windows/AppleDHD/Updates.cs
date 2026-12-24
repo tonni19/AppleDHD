@@ -44,7 +44,7 @@ public static partial class Updates
     public static void Start()
     {
         if (!Can) return; var seen = Version.TryParse(Keep("seen"), out var s) ? s : null; if (seen != Here) Keep("seen", Here.ToString());
-        if (seen is not null && seen < Here) MainWindow.Now.Tell($"appledhd is now version {Here}", "what is new", () => MainWindow.Now.News(null));
+        if (seen is not null && seen < Here) MainWindow.Now.Tell($"appledhd is now version {Here}", "what is new", () => MainWindow.Now.News(null), 20000);
         clock = DispatcherQueue.GetForCurrentThread().CreateTimer(); clock.IsRepeating = false; clock.Interval = TimeSpan.FromSeconds(Given is null ? 15 : 1);
         clock.Tick += async (_, _) => { if (Auto) await Look(true); missed = State == At.Failed ? missed + 1 : 0; clock.Interval = missed switch { 0 => Every, 1 => TimeSpan.FromMinutes(2), 2 => TimeSpan.FromMinutes(10), 3 => TimeSpan.FromMinutes(30), _ => TimeSpan.FromHours(2) }; clock.Start(); }; clock.Start();
     }
@@ -69,7 +69,7 @@ public static partial class Updates
     static void Ready()
     {
         Part = 1; To(At.Ready); if (told == Next!.ToString()) return; told = Next.ToString();
-        if (Stuck) MainWindow.Now.Tell($"version {Next} did not go in last time", "install it", ByHand); else MainWindow.Now.Tell($"version {Next} is ready. it goes in when you close appledhd", "restart now", Restart);
+        if (Stuck) MainWindow.Now.Tell($"version {Next} did not go in last time", "install it", ByHand, 30000); else MainWindow.Now.Tell($"version {Next} is ready. it goes in when you close appledhd", "restart now", Restart, 30000);
     }
     static async Task<string> List(HttpClient web)
     {

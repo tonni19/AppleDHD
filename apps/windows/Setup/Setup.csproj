@@ -25,4 +25,9 @@
     <Company>tonni19</Company>
     <AssemblyTitle>appledhd setup</AssemblyTitle>
   </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="side.png" LogicalName="side.png" />
+    <EmbeddedResource Include="corner.png" LogicalName="corner.png" />
+    <EmbeddedResource Include="..\..\..\LICENSE" LogicalName="LICENSE" />
+  </ItemGroup>
 </Project>
