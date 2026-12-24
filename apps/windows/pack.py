@@ -9,6 +9,7 @@ import os
 import shutil
 import subprocess
 import sys
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -40,7 +41,11 @@ def main():
         if f.name.startswith("planner") or f.suffix in (".log", ".jks", ".keystore"):
             sys.exit(f"this does not belong in the installer: {f}")
     final = OUT / f"AppleDHD-Setup-{version}.exe"
-    r = subprocess.run([str(OUT / "setup" / "Setup.exe"), "--pack", str(PACK), str(final), version])
+    for wait in (3, 10, 0):                     # a virus scanner may still be reading the last one
+        r = subprocess.run([str(OUT / "setup" / "Setup.exe"), "--pack", str(PACK), str(final), version])
+        if not r.returncode or not wait:
+            break
+        time.sleep(wait)
     if r.returncode or not final.exists():
         sys.exit("packing failed")
     size = sum(f.stat().st_size for f in PACK.rglob("*") if f.is_file())

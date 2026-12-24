@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Microsoft.UI;
 using Microsoft.UI.Xaml;
@@ -43,6 +44,10 @@ public static class Kit
 
     static readonly Dictionary<F, FontFamily> faces = [];
     public static FontFamily Face(F f) => faces.TryGetValue(f, out var v) ? v : faces[f] = (FontFamily)Application.Current.Resources[f.ToString()];
+    /// What the app only ever gets from XAML, never makes itself: the compiler would leave these out and the first lookup would fail.
+    const DynamicallyAccessedMemberTypes All = DynamicallyAccessedMemberTypes.All;
+    [DynamicDependency(All, typeof(Style)), DynamicDependency(All, typeof(FontFamily)), DynamicDependency(All, typeof(Geometry)), DynamicDependency(All, typeof(PathGeometry))]
+    [DynamicDependency(All, typeof(Microsoft.UI.Windowing.OverlappedPresenter)), DynamicDependency(All, typeof(TextBox)), DynamicDependency(All, typeof(Button)), DynamicDependency(All, typeof(ScrollViewer)), DynamicDependency(All, typeof(ContentControl)), DynamicDependency(All, typeof(Border)), DynamicDependency(All, typeof(Grid)), DynamicDependency(All, typeof(StackPanel))]
     public static Style Style(string name) => (Style)Application.Current.Resources[name];
     public static TextBlock T(string text, F f, double size, string color = Title, bool wrap = false, int lines = 0, double tall = 1.25) => new TextBlock
     {
