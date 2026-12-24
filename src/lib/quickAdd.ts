@@ -103,8 +103,10 @@ export function readQuickAdd(input: string, today: string): QuickAdd {
   take('(?:(?:it )?takes?(?: me)?(?: about)?|about|for(?: about)?) (?:(\\d{1,3}(?:\\.\\d{1,2})?)|an?) ?(hours?|hrs?|h|minutes?|mins?|m)(?: (?:and )?(\\d{1,2}|a half)(?: ?(?:minutes?|mins?|m))?)?', m => {
     const n = m[1] ? Number(m[1]) : 1;
     const inHours = m[2].toLowerCase().startsWith('h');
-    length = Math.round(inHours ? n * 60 : n) + (m[3] ? (m[3] === 'a half' ? 30 : inHours ? Number(m[3]) : 0) : 0);
-    return length > 0 && length <= 6000;
+    const minutes = Math.round(inHours ? n * 60 : n) + (m[3] ? (m[3] === 'a half' ? 30 : inHours ? Number(m[3]) : 0) : 0);
+    if (minutes <= 0 || minutes > 6000) return false;
+    length = minutes;
+    return true;
   });
 
   // Repeats ------------------------------------------------------------

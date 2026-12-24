@@ -7,44 +7,111 @@ public static class Acts
     static string? Tidy(string s) => s.Trim() is { Length: > 0 } t ? t : null;
 
     // ------------------------------------------------------------ tasks
-    static Repeat? Sensible(Repeat? r, string start) => r?.Until is { } u && Days.Before(u, start) ? r with { Until = start } : r;
-
-    public static Planner AddTask(this Planner d, string id, Draft t, string otherwise)
+    static Planner Change(Planner d, string id, Func<PlanTask, PlanTask> how) => d with { Tasks = Map(d.Tasks, t => t.Id == id, how) };
+    static IReadOnlyList<Session> On(IReadOnlyList<Session> l, string id, Func<Session, Session> how) => Map(l, s => s.Id == id, how);
+    static IReadOnlyList<Session> InOrder(IEnumerable<Session> l) => [.. l.OrderBy(s => s.Date, StringComparer.Ordinal).ThenBy(s => s.Time, StringComparer.Ordinal)];
+    /// What the dialog said, over the fields a task keeps.
+    static PlanTask Fill(PlanTask t, Draft n, string date) => t with
     {
-        if (Tidy(t.Title) is not { } title) return d; var date = t.Date == "" ? otherwise : t.Date;
-        return d with { Tasks = [.. d.Tasks, new PlanTask { Id = id, Title = title, Cat = t.Cat, Date = date, Time = t.Time, Note = Tidy(t.Note), Remind = t.Remind, Repeat = Sensible(t.Repeat, date), CreatedAt = Days.Now() }] };
+        Title = n.Title.Trim(), Cat = n.Cat, Date = date, Time = n.Time, Note = Tidy(n.Note), Remind = n.Remind, Repeat = n.Only is null ? n.Repeat : null, EndDate = n.EndDate, EndTime = n.EndTime,
+        Due = n.Due, Effort = n.Effort, Fixed = n.Fixed, Someday = n.Someday, Steps = [.. n.Steps.Where(s => s.Text.Trim() != "").Select(s => s with { Text = s.Text.Trim() })],
+    };
+
+    public static Planner AddTask(this Planner d, string id, Draft n, string otherwise)
+    {
+        if (Tidy(n.Title) is null) return d; var date = n.Date == "" ? otherwise : n.Date;
+        return d with { Tasks = [.. d.Tasks, Shape.Settle(Fill(new() { Id = id, Title = "", Date = date, CreatedAt = Days.Now() }, n, date))] };
     }
+    /// Up or down within one day. Things at a time are listed by the clock and things without one apart from them, so a move skips over the other kind.
     public static Planner MoveTask(this Planner d, string id, int dir, string date)
     {
-        var day = Rules.OpenFirst(Rules.On(d.Tasks, date)); var from = day.FindIndex(t => t.Id == id); var to = from + dir;
-        if (from < 0 || to < 0 || to >= day.Count || day[to].Done != day[from].Done) return d;
-        (day[from], day[to]) = (day[to], day[from]); var place = day.Select((t, i) => (t.Id, i + 1.0)).ToDictionary(x => x.Id, x => x.Item2);
+        static bool Loose(PlanTask t) => t.Time is null || t.Due;
+        var day = Rules.OpenFirst(Rules.On(d.Tasks, date)); var from = day.FindIndex(t => t.Id == id); if (from < 0) return d;
+        var to = from + dir; while (to >= 0 && to < day.Count && Loose(day[to]) != Loose(day[from])) to += dir;
+        if (to < 0 || to >= day.Count || day[to].Done != day[from].Done) return d;
+        var it = day[from]; day.RemoveAt(from); day.Insert(to, it); var place = new Dictionary<string, double>(); for (var i = 0; i < day.Count; i++) place[day[i].Id] = i + 1;
         return d with { Tasks = Map(d.Tasks, t => place.ContainsKey(t.Id), t => t.Repeat is null ? t with { Order = place[t.Id] } : t with { DayOrder = new Dictionary<string, double>(t.DayOrder ?? new Dictionary<string, double>()) { [date] = place[t.Id] } }) };
     }
-    public static Planner UpdateTask(this Planner d, string id, Draft n)
+    /// Saves the dialog. With `Only` set, that turn of a repeating task leaves the series and becomes a task of its own, under `newId`.
+    public static Planner UpdateTask(this Planner d, string id, Draft n, string? newId = null)
     {
-        if (Tidy(n.Title) is not { } title) return d;
-        return d with { Tasks = Map(d.Tasks, t => t.Id == id, t =>
+        if (Tidy(n.Title) is null || d.Tasks.FirstOrDefault(t => t.Id == id) is not { } task) return d;
+        if (n.Only is { } only && task.Repeat is not null && newId is not null) return TakeOut(d, task, only, newId, single => Shape.Settle(Fill(single, n, n.Date == "" ? only : n.Date)));
+        return Change(d, id, t =>
         {
             var date = n.Date == "" ? t.Date : n.Date;          // an emptied date means "leave it where it was", never "nowhere"
-            return t with
+            var next = Shape.Settle(Fill(t, n, date) with
             {
-                Title = title, Cat = n.Cat, Date = date, Time = n.Time, Note = Tidy(n.Note), Remind = n.Remind, Repeat = Sensible(n.Repeat, date), Order = date == t.Date ? t.Order : 0,
-                Done = n.Repeat is null && (t.Repeat is null ? t.Done : t.DoneDates.Contains(date)), DoneDates = n.Repeat is null ? [] : t.Repeat is null && t.Done ? [date] : t.DoneDates, SkipDates = n.Repeat is null ? [] : t.SkipDates,
-            };
-        }) };
+                Order = date == t.Date ? t.Order : 0, Done = n.Repeat is null && (t.Repeat is null ? t.Done : t.DoneDates.Contains(date)),
+                DoneDates = n.Repeat is null ? [] : t.Repeat is null && t.Done ? [date] : t.DoneDates, SkipDates = n.Repeat is null ? [] : t.SkipDates,
+            });
+            // Time planned after a deadline that has moved closer is no help any more.
+            return next with { Sessions = [.. next.Sessions.Where(s => s.Done || !Days.After(s.Date, next.Date))] };
+        });
     }
-    /// One day of a repeating task moves alone: it leaves the series and becomes a task of its own.
-    public static Planner MoveTaskToDay(this Planner d, string id, string from, string to, string newId)
+    /// Takes one turn out of a repeating task and keeps it as a task of its own.
+    static Planner TakeOut(Planner d, PlanTask task, string start, string newId, Func<PlanTask, PlanTask> shape)
     {
-        if (d.Tasks.FirstOrDefault(t => t.Id == id) is not { } task || from == to) return d;
-        if (task.Repeat is null) return d with { Tasks = Map(d.Tasks, t => t.Id == id, t => t with { Date = to, Order = 0 }) };
-        var skipped = d.SkipOccurrence(id, from); if (Rules.OccursOn(task, to)) return skipped;
-        return skipped with { Tasks = [.. skipped.Tasks, task with { Id = newId, Date = to, Repeat = null, Done = task.DoneDates.Contains(from), DoneDates = [], SkipDates = [], Order = 0, DayOrder = null }] };
+        var span = Shape.Span(task); var single = task with
+        {
+            Id = newId, Date = start, Repeat = null, Done = task.DoneDates.Contains(start), DoneDates = [], SkipDates = [], Order = 0, DayOrder = null,
+            EndDate = span > 0 ? Days.Add(start, span) : task.EndDate, Steps = [.. task.Steps.Select(s => s with { DoneOn = s.DoneOn == start ? start : null })],
+        };
+        var skipped = d.SkipOccurrence(task.Id, start); return skipped with { Tasks = [.. skipped.Tasks, shape(single)] };
     }
-    public static Planner BringTasksTo(this Planner d, IReadOnlyCollection<string> ids, string date) => d with { Tasks = Map(d.Tasks, t => t.Repeat is null && ids.Contains(t.Id), t => t with { Date = date, Order = 0 }) };
-    public static Planner DeleteTask(this Planner d, string id) => d with { Tasks = [.. d.Tasks.Where(t => t.Id != id)] };
-    public static Planner ToggleTask(this Planner d, string id, string date) => d with { Tasks = Map(d.Tasks, t => t.Id == id, t => t.Repeat is null ? t with { Done = !t.Done } : t with { DoneDates = t.DoneDates.Contains(date) ? [.. t.DoneDates.Where(x => x != date)] : [.. t.DoneDates, date] }) };
+    /// Stands for "at the time it already has", because no time at all is a time too.
+    public const string SameTime = "same";
+    /// The same task beginning on another day, and at another time when one is given. It stays exactly as long as it was.
+    static PlanTask Shifted(PlanTask t, string date, string? time = SameTime)
+    {
+        var span = Shape.Span(t); var next = t with { Date = date, Order = date == t.Date ? t.Order : 0, EndDate = span > 0 ? Days.Add(date, span) : t.EndDate };
+        if (time != SameTime && time != t.Time)
+        {
+            next = next with { Time = time }; var length = Shape.Length(t);
+            if (time is null) next = next with { EndTime = null };
+            // Giving a time to something that takes an hour sets that hour aside.
+            else if ((length ?? (t.Due ? null : t.Effort)) is { } takes) next = Until(next, takes);
+        }
+        return Shape.Settle(next);
+    }
+    static PlanTask Until(PlanTask t, int minutes) { var end = Shape.ToMin(t.Time!) + minutes; return t with { EndTime = Shape.ToClock(end), EndDate = end >= 1440 ? Days.Add(t.Date, end / 1440) : null }; }
+    /// Puts a task on another day, at another time, or both. `from` is the day this turn of it began.
+    public static Planner MoveTaskToDay(this Planner d, string id, string from, string to, string newId, string? time = SameTime)
+    {
+        var row = Rules.RowId(id); if (d.Tasks.FirstOrDefault(t => t.Id == row.Task) is not { } task) return d;
+        if (row.Session is { } one) return Change(d, task.Id, t => t with { Sessions = On(t.Sessions, one, s => s with { Date = to, Time = time is null or SameTime ? s.Time : time }) });
+        if (from == to && (time == SameTime || time == task.Time)) return d;
+        if (task.Repeat is null) return Change(d, id, t => Shifted(t with { Someday = false }, to, time));
+        return time == SameTime && Rules.OccursOn(task, to) ? d.SkipOccurrence(id, from) : TakeOut(d, task, from, newId, single => Shifted(single, to, time));
+    }
+    /// Changes when something ends, by how many minutes it lasts.
+    public static Planner SetTaskLength(this Planner d, string id, string start, int minutes, string newId)
+    {
+        var row = Rules.RowId(id); if (d.Tasks.FirstOrDefault(t => t.Id == row.Task) is not { } task) return d;
+        if (row.Session is { } one) return Change(d, task.Id, t => t with { Sessions = On(t.Sessions, one, s => s with { Minutes = minutes }) });
+        PlanTask Stretch(PlanTask t) => t.Time is null ? t : Shape.Settle(Until(t, minutes));
+        return task.Repeat is null ? Change(d, id, Stretch) : TakeOut(d, task, start, newId, Stretch);
+    }
+    public static Planner BringTasksTo(this Planner d, IReadOnlyCollection<string> ids, string date) => d with { Tasks = Map(d.Tasks, t => t.Repeat is null && ids.Contains(t.Id), t => Shifted(t with { Someday = false }, date)) };
+    /// Lets a task wait for some day. One turn of a repeating task is simply left out.
+    public static Planner KeepForSomeday(this Planner d, string id, string date) => d.Tasks.FirstOrDefault(t => t.Id == id) is not { } task ? d : task.Repeat is not null ? d.SkipOccurrence(id, date) : Change(d, id, t => Shape.Settle(t with { Someday = true, Order = 0 }));
+    /// Deletes a task, or takes one planned session off it.
+    public static Planner DeleteTask(this Planner d, string id)
+    {
+        var row = Rules.RowId(id); var o = row.Session is { } one ? Change(d, row.Task, t => Shape.Settle(t with { Sessions = [.. t.Sessions.Where(s => s.Id != one)] })) : d with { Tasks = [.. d.Tasks.Where(t => t.Id != id)] };
+        return d.Timer?.TaskId is { } timed && (timed == id || row.Session is null && Rules.RowId(timed).Task == id) ? o with { Timer = null } : o;
+    }
+    /// `date` is the day this turn of the task began.
+    public static Planner ToggleTask(this Planner d, string id, string date)
+    {
+        var row = Rules.RowId(id);
+        return Change(d, row.Task, t => row.Session is { } one ? t with { Sessions = On(t.Sessions, one, s => s with { Done = !s.Done }) } : t.Repeat is null ? t with { Done = !t.Done }
+            : t with { DoneDates = t.DoneDates.Contains(date) ? [.. t.DoneDates.Where(x => x != date)] : [.. t.DoneDates, date] });
+    }
+    public static Planner ToggleStep(this Planner d, string id, string step, string date) => Change(d, Rules.RowId(id).Task, t => t with { Steps = Map(t.Steps, s => s.Id == step, s => s with { DoneOn = Rules.StepDone(t with { Date = date }, s) ? null : date }) });
+    public static Planner AddStep(this Planner d, string id, Step step) => step.Text.Trim() == "" ? d : Change(d, Rules.RowId(id).Task, t => t with { Steps = [.. t.Steps, step] });
+    /// Sets the time planned for something due, keeping whatever was already worked.
+    public static Planner PlanTask(this Planner d, string id, IEnumerable<Session> sessions) => Change(d, id, t => Shape.Settle(t with { Sessions = InOrder([.. t.Sessions.Where(s => s.Done), .. sessions]) }));
     public static Planner SkipOccurrence(this Planner d, string id, string date) => d with { Tasks = Map(d.Tasks, t => t.Id == id && t.Repeat is not null && !t.SkipDates.Contains(date), t => t with { SkipDates = [.. t.SkipDates, date], DoneDates = [.. t.DoneDates.Where(x => x != date)] }) };
 
     // ------------------------------------------------------------ goals
@@ -57,13 +124,19 @@ public static class Acts
         var log = new Dictionary<string, double>(g.Log); var v = Rules.Round2(Math.Clamp(hours, 0, 24)); if (v <= 0) log.Remove(date); else log[date] = v; return g with { Log = log };
     }) };
     public static Planner AddGoalHours(this Planner d, string id, string date, double by) => d.Goals.FirstOrDefault(g => g.Id == id) is { } g ? d.SetGoalHours(id, date, g.Log.GetValueOrDefault(date) + by) : d;
-    public static Planner StartTimer(this Planner d, string goal, double now) => d.StopTimer(now) with { Timer = new(goal, now) };
+    public static Planner StartTimer(this Planner d, string goal, double now) => d.StopTimer(now) with { Timer = new(goal, null, null, null, now) };
+    /// Starts working on a task for so many minutes, or for as long as it takes. Whatever was already being timed is written down first.
+    public static Planner StartWork(this Planner d, string id, string date, int? minutes, double now) => d.StopTimer(now) with { Timer = new(null, id, date, minutes, now) };
+    /// A little longer, counted from now when the time was already up.
+    public static Planner ExtendTimer(this Planner d, int minutes, double now) => d.Timer is not { } t ? d : d with { Timer = t with { Minutes = Math.Max(t.Minutes ?? 0, (int)Math.Ceiling((now - t.StartedAt) / 60000)) + minutes } };
     public static Planner CancelTimer(this Planner d) => d with { Timer = null };
     /// Writes down the time worked, each side of midnight on its own day. A timer left running counts for eight hours at most, and under a minute is a slip of the finger.
     public static Planner StopTimer(this Planner d, double now)
     {
-        if (d.Timer is not { } t) return d; var o = d with { Timer = null }; var end = Math.Min(now, t.StartedAt + 8 * 3600000.0); if (end - t.StartedAt < 60000) return o;
-        for (var from = t.StartedAt; from < end;) { var day = Days.Iso(Days.When(from)); var to = Math.Min(end, Days.At(Days.Add(day, 1), null)); o = o.AddGoalHours(t.GoalId, day, (to - from) / 3600000); from = to; }
+        if (d.Timer is not { } t) return d; var o = d with { Timer = null }; var end = Math.Min(now, t.StartedAt + 8 * 3600000.0);
+        if (t.GoalId is not { } goal) { var worked = (int)Rules.Round((end - t.StartedAt) / 60000); return t.TaskId is { } task && worked > 0 ? Change(o, Rules.RowId(task).Task, x => x with { Worked = (x.Worked ?? 0) + worked }) : o; }
+        if (end - t.StartedAt < 60000) return o;
+        for (var from = t.StartedAt; from < end;) { var day = Days.Iso(Days.When(from)); var to = Math.Min(end, Days.At(Days.Add(day, 1), null)); o = o.AddGoalHours(goal, day, (to - from) / 3600000); from = to; }
         return o;
     }
 

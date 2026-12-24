@@ -3,7 +3,12 @@ namespace AppleDHD;
 // What the planner holds. The names and the shape are the ones the web app saves, so a backup from one opens in the other.
 // Everything here is replaced, never changed in place: undo is only a matter of keeping the planner from before.
 
-public sealed record Repeat(string Every, string? Until);
+/// `Days` are the weekdays of a weekly repeat, 0 for Sunday; null means the weekday it began on.
+public sealed record Repeat(string Every, string? Until, IReadOnlyList<int>? Days = null);
+/// One small piece of a task. `DoneOn` is the turn it was ticked for, so a repeating task starts afresh each time.
+public sealed record Step(string Id, string Text, string? DoneOn);
+/// Time set aside to work towards something that is due later.
+public sealed record Session(string Id, string Date, string Time, int Minutes, bool Done);
 
 public sealed record PlanTask
 {
@@ -14,6 +19,24 @@ public sealed record PlanTask
     public required string Date { get; init; }
     /// "HH:MM", or null for the whole day.
     public string? Time { get; init; }
+    /// The last day, when it is not the first.
+    public string? EndDate { get; init; }
+    /// "HH:MM" on the last day. Only ever together with a time.
+    public string? EndTime { get; init; }
+    /// The date and time are when it has to be finished, not when it happens.
+    public bool Due { get; init; }
+    /// Minutes it will probably take, for anything without a start and an end.
+    public int? Effort { get; init; }
+    /// Minutes worked on it with the timer.
+    public int? Worked { get; init; }
+    /// Happens whether or not anyone ticks it: a class, a meeting, a birthday.
+    public bool Fixed { get; init; }
+    /// Kept for some day, so it belongs to no date.
+    public bool Someday { get; init; }
+    public IReadOnlyList<Step> Steps { get; init; } = [];
+    public IReadOnlyList<Session> Sessions { get; init; } = [];
+    /// Set only on the row standing for one session, never saved. Such a row looks like any other task, with an id of "task#session".
+    public string? Session { get; init; }
     public bool Done { get; init; }
     public string? Note { get; init; }
     /// Minutes before the task to say so; null for never.
@@ -60,13 +83,17 @@ public sealed record Note
     public double UpdatedAt { get; init; }
 }
 
-public sealed record GoalTimer(string GoalId, double StartedAt);
+/// What is being worked on: a goal, or a task (or one session of it) on a day. Without minutes it runs until it is stopped.
+public sealed record WorkTimer(string? GoalId, string? TaskId, string? Date, int? Minutes, double StartedAt);
 
 public sealed record Settings
 {
     public static readonly string[] Keys = ["calendar", "today", "upcoming", "goals", "cycle", "budget", "notes"];
     public static string Label(string key) => key switch { "today" => "today's plan", "goals" => "extra goals", "cycle" => "menstrual cycle", "budget" => "budget planner", "notes" => "notepad", _ => key };
 
+    public static readonly string[] Pickable = ["goals", "notes", "budget", "cycle"];
+
+    public string Look { get; init; } = "peach";
     public string Currency { get; init; } = "৳";
     /// 0 for Sunday to 6 for Saturday.
     public int WeekStart { get; init; }
@@ -82,6 +109,20 @@ public sealed record Settings
     public string? PinnedNote { get; init; }
     public bool GuideSeen { get; init; }
     public bool Streak { get; init; } = true;
+    /// The part of the day that gets planned.
+    public string DayStart { get; init; } = "08:00";
+    public string DayEnd { get; init; } = "22:00";
+    /// The most planned work one day may hold, in minutes.
+    public int DailyLimit { get; init; } = 180;
+    public IReadOnlyList<int> RestDays { get; init; } = [];
+    /// "morning", "afternoon", "evening", or null for no preference.
+    public string? BestTime { get; init; }
+    /// The reminder a new timed task starts with; null for none.
+    public int? RemindBy { get; init; } = 10;
+    /// The two pages of your own in a phone's tab bar.
+    public IReadOnlyList<string> Tabs { get; init; } = ["goals", "notes"];
+    /// The last evening the day was closed, so it is asked once.
+    public string? Wrapped { get; init; }
 
     public bool Shows(string key) => Sections[key];
 }
@@ -97,7 +138,7 @@ public sealed record Planner
     public IReadOnlyList<Note> Lists { get; init; } = [];
     public IReadOnlyList<string> ActiveDays { get; init; } = [];
     public Settings Settings { get; init; } = new();
-    public GoalTimer? Timer { get; init; }
+    public WorkTimer? Timer { get; init; }
 
     public bool Empty => Tasks.Count + Goals.Count + Periods.Count + Spends.Count + BudgetNotes.Count + Lists.Count == 0;
 }
@@ -113,4 +154,13 @@ public sealed record Draft
     public string Note { get; init; } = "";
     public int? Remind { get; init; }
     public Repeat? Repeat { get; init; }
+    public string? EndDate { get; init; }
+    public string? EndTime { get; init; }
+    public bool Due { get; init; }
+    public int? Effort { get; init; }
+    public bool Fixed { get; init; }
+    public bool Someday { get; init; }
+    public IReadOnlyList<Step> Steps { get; init; } = [];
+    /// For a repeating task: the one date being changed, or null to change every time.
+    public string? Only { get; init; }
 }

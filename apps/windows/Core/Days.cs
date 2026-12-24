@@ -6,7 +6,7 @@ namespace AppleDHD;
 /// Days are kept as "2026-12-25": they sort as words, and no time zone can move them.
 public static partial class Days
 {
-    public static readonly string[] Months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+    public static readonly string[] Months = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
     public static readonly string[] Short = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
     public static readonly string[] Long = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 
@@ -26,6 +26,14 @@ public static partial class Days
     public static string Pretty(string s) { var d = Of(s); return $"{d.Day} {Months[d.Month - 1][..3]}"; }
     public static string PrettyFull(string s) => $"{Pretty(s)} {Of(s).Year}";
     public static string Clock(string t) { var h = int.Parse(t[..2]); return $"{(h % 12 == 0 ? 12 : h % 12)}:{t[3..5]} {(h < 12 ? "AM" : "PM")}"; }
+
+    /// "45 min", "1 hr", "2 hr 30".
+    public static string HowLong(double minutes) { var m = (int)Math.Max(0, Rules.Round(minutes)); return m < 60 ? $"{m} min" : m % 60 == 0 ? $"{m / 60} hr" : $"{m / 60} hr {m % 60}"; }
+    /// "3:00 – 4:30 PM", saying AM or PM twice only when they differ.
+    public static string TimeRange(string from, string to) { string a = Clock(from), b = Clock(to); return $"{(a[^2..] == b[^2..] ? a[..^3] : a)} – {b}"; }
+    public static int Dow(string s) => (int)Of(s).DayOfWeek;
+    /// The minute of the day a moment falls in, on this PC.
+    public static int MinuteOf(double ms) { var d = When(ms); return d.Hour * 60 + d.Minute; }
 
     public static string Relative(string s, string today) => Between(today, s) switch { 0 => "today", 1 => "tomorrow", -1 => "yesterday", _ => Pretty(s) };
     /// "today", or the name of the weekday: a day by the word people use for it.
