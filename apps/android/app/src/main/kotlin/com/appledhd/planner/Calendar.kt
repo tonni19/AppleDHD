@@ -55,7 +55,48 @@ private fun Modifier.dashedLine(color: Color, radius: Int) = drawBehind { val w 
                 Segments(weekly, Triple(false, "month", "month"), Triple(true, "week", "week")) { weekly = it }
                 IconBtn("chevronLeft", "previous $what") { step(-1) }; IconBtn("chevronRight", "next $what") { step(1) }
             }
-            if (weekly) Hours((0..6).map { Days.add(from, it) }, 70) else { Month(rows); Legend() }
+            if (weekly) WeekRows(from) else { Month(rows); Legend() }
+        }
+    }
+}
+
+/** A week to read: every day with what is on it by its full name. What has an hour comes first with the hour in front, then whatever can be done at any time. */
+@Composable private fun Ui.WeekRows(from: String) = Down(5) {
+    val by = remember(D.tasks, from) { Rules.inRange(D.tasks, from, Days.add(from, 6)) }
+    for (i in 0..6) {
+        val d = Days.add(from, i)
+        val past = d < today; val isToday = d == today; val chosen = d == shownDay
+        val every = by[d].orEmpty()
+        fun gone(t: PlanTask) = t.done || Plan.goneBy(t, d, today, min)
+        val l = every.sortedWith(compareBy({ gone(it) }, { it.time == null || it.due }, { if (it.due) "" else it.time ?: "" }))
+        val left = every.count { !it.done && !it.fixed }
+        val says = if (past) (if (every.isEmpty()) "nothing" else "") else if (left > 0) "$left to do" else if (every.any { it.fixed }) "" else "free"
+        val held = over("week", d)
+        val ink = if (past) C.said else C.title
+        Row(Modifier.fillMaxWidth().takes(this@WeekRows, "week", d).sticker(if (held) C.glow else if (isToday) Gold.soft else if (past) Color.Transparent else C.sunk, 18, if (chosen || held) 2.5 else 0, ink = C.ink).padding(8.dp, if (past) 2.dp else 6.dp), Arrangement.spacedBy(8.dp)) {
+            Across(7, Modifier.width(104.dp).tap(Days.prettyFull(d) + if (says == "") "" else ", $says", chosen = chosen, still = true, radius = 14) { chose(d) }.heightIn(42.dp)) {
+                if (isToday) DayMark(d.substring(8).toInt(), true, true, 30, 17, F.Show) else T("${d.substring(8).toInt()}", F.Show, 17, ink, Modifier.width(30.dp), align = TextAlign.Center)
+                Down(0) { T(if (isToday) "today" else Days.SHORT[Days.dow(d)], F.Show, 14.5, ink, tall = 1.15f); if (says != "") Aside(says, 14) }
+            }
+            Flow(5, Modifier.weight(1f)) { for (t in l) key(t.id, t.date) { InWeek(t, d, gone(t)) } }
+            if (!past) Box(Modifier.tap("add something on ${Days.prettyFull(d)}", radius = 14) { editTask(null, d) }.size(42.dp).dashedLine(C.ink.copy(alpha = 0.26f), 14), Alignment.Center) { Sign("plus", 15, C.said, weight = 3f) }
+        }
+    }
+    Aside("press the circle when it is done, press the name to change it, or hold it and carry it to another day", m = Modifier.fillMaxWidth().padding(top = 5.dp), wrap = true, align = TextAlign.Center)
+}
+/** One thing on a day of the week. What cannot be moved stays quiet, and so does what is done or gone by. */
+@Composable private fun Ui.InWeek(t: PlanTask, on: String, dim: Boolean) {
+    val c = catOf(t.cat)
+    val many = Shape.daysOf(t)
+    val quiet = t.fixed || dim
+    val time = t.time
+    val whenIs = if (many > 1) "day ${Days.between(t.date, on) + 1} of $many" else if (time != null) (if (t.due) "due " else "") + Days.clock(time).replace(":00", "") else if (t.due) "due" else ""
+    Across(1, Modifier.alpha(if (dim && !t.done) 0.72f else 1f).carried(this, t, on).sticker(if (quiet) Color.Transparent else C.paper, 14, if (quiet) 0 else 2, if (quiet) null else lift).heightIn(42.dp)) {
+        if (t.fixed) Box(Modifier.size(29.dp, 38.dp), Alignment.Center) { Sign("calendar", 15, C.said, weight = 2.6f) }
+        else Box(Modifier.tap("mark ${t.title} as ${if (t.done) "not done" else "done"}", quiet = true, radius = 14) { toggle(t) }.size(38.dp, 42.dp), Alignment.Center) { Box(Modifier.size(21.dp).sticker(if (t.done) C.faint else c.soft, 10.5, 2.5, ink = if (t.done) C.faint else c.color), Alignment.Center) { if (t.done) Sign("check", 11, C.paper, weight = 4f) } }
+        Across(6, Modifier.weight(1f, false).tap("change ${t.title}", quiet = true, radius = 14) { editTask(t.id, t.date) }.heightIn(42.dp).padding(end = 11.dp)) {
+            if (whenIs != "") T(whenIs, F.Strong, 13.5, if (quiet) C.said else C.title)
+            T(t.title, if (t.fixed) F.Text else F.Strong, 13.5, if (quiet) C.said else C.word, Modifier.weight(1f, false), wrap = true, struck = t.done)
         }
     }
 }

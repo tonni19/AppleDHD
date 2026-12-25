@@ -44,7 +44,35 @@ public sealed partial class MainWindow
         if (!S.Shows("calendar")) return null; var v = View; string from = Days.WeekFrom(ShownDay, S.WeekStart), to = Days.Add(from, 6); DateOnly a = Days.Of(from), b = Days.Of(to);
         var atToday = ShownDay == today && (weekly || v == MonthOf(today)); var title = !weekly ? atToday || mode >= Mode.Desk ? $"{Days.Months[v.M - 1]} {v.Y}" : MonthName(v, today) : a.Month == b.Month ? $"{a.Day} – {b.Day} {Days.Months[b.Month - 1]}" : $"{Days.Pretty(from)} – {Days.Pretty(to)}"; void Step(int by) { if (weekly) Pick(Days.Add(ShownDay, 7 * by)); else Turn(by); }
         var what = weekly ? "week" : "month"; var head = Row(10, Art("calendar", 38), Fill(T(title, F.Show, 24, tall: 1.15).Head(2)), atToday ? null : ChipBtn("today", RedSoft, RedInk, ToToday, 42, 14, key: "to today"), Segments(weekly, [(false, "month", "month"), (true, "week", "week")], x => { weekly = x; Draw(); }), IconBtn("chevronLeft", $"previous {what}", () => Step(-1), key: "step back"), IconBtn("chevronRight", $"next {what}", () => Step(1), key: "step on"));
-        var card = Stand(Stack(11, head, weekly ? Hours([.. Enumerable.Range(0, 7).Select(i => Days.Add(from, i))], 70) : Month(rows), weekly ? null : Legend()), new(15, 12, 15, 13)); AutomationProperties.SetName(card, "calendar"); return Mark("calendar", card);
+        var card = Stand(Stack(11, head, weekly ? WeekRows(from) : Month(rows), weekly ? null : Legend()), new(15, 12, 15, 13)); AutomationProperties.SetName(card, "calendar"); return Mark("calendar", card);
+    }
+
+    /// A week to read: every day with what is on it by its full name. What has an hour comes first with the hour in front, then whatever can be done at any time.
+    FrameworkElement WeekRows(string from)
+    {
+        var by = Rules.InRange(D.Tasks, from, Days.Add(from, 6)); var min = Days.MinuteOf(now); var page = new StackPanel { Spacing = 5 };
+        for (var i = 0; i < 7; i++)
+        {
+            var d = Days.Add(from, i); bool past = Days.Before(d, today), isToday = d == today, chosen = d == ShownDay; var every = by.GetValueOrDefault(d) ?? []; bool Over(PlanTask t) => t.Done || Plan.GoneBy(t, d, today, min);
+            var l = every.OrderBy(t => t.Time is null || t.Due).ThenBy(t => t.Due ? "" : t.Time ?? "", StringComparer.Ordinal).OrderBy(Over).ToList(); var left = every.Count(t => !t.Done && !t.Fixed);
+            var says = past ? every.Count > 0 ? "" : "nothing" : left > 0 ? $"{left} to do" : every.Any(t => t.Fixed) ? "" : "free"; var ink = past ? Said : Kit.Title;
+            var number = isToday ? DayMark(int.Parse(d[8..]), true, true, 30, 17, F.Show) : new Border { MinWidth = 30, VerticalAlignment = VerticalAlignment.Center, Child = T($"{int.Parse(d[8..])}", F.Show, 17, ink).Mid() };
+            var plate = Btn(Row(7, number, Fill(Stack(-1, T(isToday ? "today" : Days.Short[Days.Dow(d)], F.Show, 14.5, ink, tall: 1.15), says == "" ? null : Aside(says, 14)).Middle())), Days.PrettyFull(d) + (says == "" ? "" : $", {says}"), () => Pick(d), "Still", "week " + d, radius: 14).Chosen(chosen); plate.Width = 104; plate.Height = 42; plate.VerticalAlignment = VerticalAlignment.Top;
+            var add = past ? null : Btn(Dashed(Mid(Icon("plus", 15, Said, 3)), 14, new(0), deep: 0.26, line: 2), $"add something on {Days.PrettyFull(d)}", () => EditTask(null, d), key: "add " + d, tip: "add something", radius: 14).Sized(42, 42).Highest();
+            var face = new Border { CornerRadius = new(18), Background = isToday ? B(Kit.Of("important").Soft) : past ? None : B(Sunk), BorderBrush = chosen ? B(Ink) : None, BorderThickness = new(chosen ? 2.5 : 0) };
+            var cell = new Grid { Children = { face, Row(8, plate, Fill(Flow(5, [.. l.Select(t => InWeek(t, d, Over(t)))])), add).At(8, past ? 2 : 6, 8, past ? 2 : 6) } }; Takes(cell, face, d); page.Children.Add(cell);
+        }
+        return Stack(10, page, Aside("press the circle when it is done, press the name to change it, or drag it to another day", wrap: true).Mid());
+    }
+    /// One thing on a day of the week. What cannot be moved stays quiet, and so does what is done or gone by.
+    FrameworkElement InWeek(PlanTask t, string on, bool dim)
+    {
+        var c = Of(t.Cat); var many = Shape.DaysOf(t); var quiet = t.Fixed || dim; var ink = quiet ? Said : Word;
+        var when = many > 1 ? $"day {Days.Between(t.Date, on) + 1} of {many}" : t.Time is { } at ? (t.Due ? "due " : "") + Days.Clock(at).Replace(":00", "") : t.Due ? "due" : "";
+        FrameworkElement first; if (t.Fixed) first = new Grid { Width = 29, Height = 38, Children = { Icon("calendar", 15, Said, 2.6) } };
+        else { var tick = Tick(t.Done, $"mark {t.Title} as {(t.Done ? "not done" : "done")}", $"week tick {t.Id} {on}", () => Toggle(t), t.Done ? c with { Color = Faint, OnSolid = Paper } : c, 21, line: 2.5); tick.Padding = new(8); tick.Margin = new(0, -1, -1, -1); first = tick; }
+        var words = new Tap(Row(6, when == "" ? null : T(when, F.Heavy, 13.5, quiet ? Said : Kit.Title).Middle(), Fill(T(t.Title, t.Fixed ? F.Bold : F.Heavy, 13.5, ink, wrap: true).Struck(t.Done).Middle())).At(0, 0, 11), $"change {t.Title}", () => EditTask(t.Id, t.Date), $"week edit {t.Id} {on}", hand: true);
+        var b = Box(Row(1, first, Fill(words)), quiet ? "" : Paper, 14, new(0), 2, quiet ? null : Lift); if (quiet) ((Border)b.Children[^1]).BorderBrush = None; b.MinHeight = 42; if (dim && !t.Done) b.Opacity = 0.72; if (!t.Fixed) Draggable(b, t, on); return b;
     }
 
     static Grid Seven(double gap) { var g = new Grid { ColumnSpacing = gap, RowSpacing = gap }; for (var i = 0; i < 7; i++) g.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) }); return g; }
