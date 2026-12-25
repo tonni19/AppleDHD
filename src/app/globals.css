@@ -307,6 +307,33 @@ button:disabled {
   --add: clamp(52px, calc(100vh - 640px), 62px);
 }
 
+.ap-side-pair {
+  display: contents;
+}
+
+@media (max-height: 779px) {
+  .ap-side-words {
+    --row: clamp(38px, calc((100vh - 418px - var(--timer, 0px)) / 6), 48px);
+  }
+
+  .ap-side-words .ap-side-pair {
+    display: flex;
+    flex: none;
+    gap: 4px;
+  }
+
+  .ap-side-words .ap-side-pair .ap-side-item {
+    flex: 1 1 0 !important;
+    gap: 6px !important;
+    padding: 0 6px !important;
+    font-size: 14.5px !important;
+  }
+
+  .ap-side-words .ap-side-pair .ap-key {
+    display: none;
+  }
+}
+
 /* Lower than this there is no window to speak of, and the menu comes first. */
 @media (max-height: 560px) {
   .ap-side-scene {

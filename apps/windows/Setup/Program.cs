@@ -104,7 +104,8 @@ static unsafe class Program
         var was = File.Exists(Path.Combine(Home, Exe)) ? FileVersionInfo.GetVersionInfo(Path.Combine(Home, Exe)) is { FileMajorPart: var a, FileMinorPart: var b, FileBuildPart: var c } ? $"{a}.{b}.{c}" : "?" : null;
         void Work(bool desktop, Action<int, string> at)
         {
-            using var pack = Open(out _, out _, out var count)!; Unpack(pack, count, total, at); at(98, "Making shortcuts..."); Register(version, total, desktop);
+            using var pack = Open(out _, out _, out var count)!; try { Unpack(pack, count, total, at); } catch { try { Clear(Home + ".new"); } catch { } throw; }       // nothing half done stays behind
+            at(98, "Making shortcuts..."); Register(version, total, desktop);
         }
         if (quiet)
         {
@@ -132,7 +133,7 @@ static unsafe class Program
     static void Unpack(BinaryReader pack, int count, long total, Action<int, string> at)
     {
         // Written next to the old one and swapped at the very end, so a stop half way leaves the old version working.
-        string next = Home + ".new", old = Home + ".old"; Clear(next); Clear(old); Directory.CreateDirectory(next); long done = 0;
+        string next = Path.GetFullPath(Home + ".new"), old = Path.GetFullPath(Home + ".old"); Clear(next); Clear(old); Directory.CreateDirectory(next); long done = 0;
         for (var part = 0; part < count; part++)
         {
             var files = pack.ReadInt32(); var bytes = pack.ReadBytes(pack.ReadInt32());

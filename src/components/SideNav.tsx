@@ -111,15 +111,18 @@ export function SideNav({ tabs, active, says, streak, artwork, timer, onSelect, 
 
       <div aria-hidden="true" style={{ flex: 'none', alignSelf: 'stretch', margin: labels ? '6px 6px' : '4px 10px', borderTop: '3px dotted color-mix(in srgb, var(--ink) 45%, transparent)' }} />
 
-      {item('search', 'search', 'search', onSearch, '/')}
-      {item('settings', 'settings', 'settings', onSettings, ',', 'settings')}
+      {/* In a low window these two share a line, and the café keeps its full size. */}
+      <div className="ap-side-pair">
+        {item('search', 'search', 'search', onSearch, '/')}
+        {item('settings', 'settings', 'settings', onSettings, ',', 'settings')}
+      </div>
 
       {timer && <div style={{ flex: 'none', marginTop: 8 }}>{timer}</div>}
 
     </div>
       {labels && artwork && (
         // As big as the room left under the menu, and never so small that it stops being a café.
-        <Scene className="ap-side-scene" style={{ flex: '1 0 0px', height: 0, minHeight: timer ? 0 : 96, maxHeight: 172, margin: 'auto 0 0' }} />
+        <Scene className="ap-side-scene" style={{ flex: '1 0 0px', height: 0, minHeight: timer ? 0 : 120, maxHeight: 172, margin: 'auto 0 0' }} />
       )}
     </nav>
   );

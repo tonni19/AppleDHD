@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { catOf, CATS, EDGE, FONT, INK } from '@/lib/constants';
+import { catOf, CATS, EDGE, FONT, INK, SLIP } from '@/lib/constants';
 import { dayHeading, daysBetween, MONTHS, prettyFull, weekdayLabels } from '@/lib/date';
 import { isOpen, isRoutine, leadTask, monthGrid, occurrencesInRange, openFirst, tasksForDate, type CycleMark } from '@/lib/logic';
 import { daysOf } from '@/lib/shape';
@@ -86,7 +86,7 @@ export function CalendarCard(props: Props) {
 
           const bg = !cell.inMonth ? 'transparent'
             : c ? c.soft
-            : mark === 'logged' ? 'var(--cycle-soft)'
+            : mark === 'logged' ? SLIP.cycle
             : allDone ? 'var(--sunk)'
             : 'transparent';
 

@@ -80,7 +80,7 @@ static unsafe partial class Wizard
         {
             case Page.Welcome: Go(p.Was is not null ? Page.Work : Page.Licence); break;
             case Page.Licence: Go(Page.Folder); break;
-            case Page.Folder: var to = p.Into(Text(folder)); if (p.Check(to) is { } wrong) { Box.Tell("appledhd Setup", "That folder cannot be used", wrong, true); SetFocus(folder); break; } p.Home = to; Go(Page.Icons); break;
+            case Page.Folder: var to = p.Into(Text(folder)); if (p.Check(to) is { } wrong) { Box.Tell("appledhd Setup", "That folder cannot be used", wrong, true); SetFocus(folder); break; } p.Home = Path.GetFullPath(to); Go(Page.Icons); break;
             case Page.Icons: p.Desktop = SendMessageW(desktop, 0xF0, 0, 0) == 1; Go(Page.Work); break;
             case Page.Done: p.Open = SendMessageW(open, 0xF0, 0, 0) == 1; DestroyWindow(win); break;
             case Page.Failed: Go(Page.Work); break;

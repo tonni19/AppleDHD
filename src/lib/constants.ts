@@ -16,6 +16,12 @@ export const WALL = 'var(--wall)';
 /** What every card is made of. Sections are told apart by their drawing, not by painting whole cards. */
 export const CARD = 'var(--card)';
 
+/** A day of the calendar, in the colour of the wall behind it, and one with a period on it. */
+export const SLIP = {
+  day: 'color-mix(in srgb, var(--room) 30%, var(--card))',
+  cycle: 'color-mix(in srgb, var(--cycle) 20%, var(--card))',
+} as const;
+
 export type CatKey = 'mild' | 'important' | 'vimp';
 
 export interface CatInfo {

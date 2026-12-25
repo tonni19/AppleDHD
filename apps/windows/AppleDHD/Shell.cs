@@ -203,13 +203,13 @@ public sealed partial class MainWindow : Window
 
     FrameworkElement SideBar()
     {
-        var slim = mode == Mode.Low; var at = Here.Name is "search" or "settings" ? Here.Name : Side && Tab is "calendar" or "more" ? "home" : Tab; var chip = TimerChip(); var tall = root.ActualHeight; var each = Labels ? Math.Round(Math.Clamp((tall - 370 - (chip is null ? 0 : 62)) / 7, 38, 50)) : slim ? 44 : 64;
+        var slim = mode == Mode.Low; var at = Here.Name is "search" or "settings" ? Here.Name : Side && Tab is "calendar" or "more" ? "home" : Tab; var chip = TimerChip(); var tall = root.ActualHeight; var pair = Labels && tall < 780; var each = Labels ? Math.Round(pair ? Math.Clamp((tall - 418 - (chip is null ? 0 : 62)) / 6, 38, 48) : Math.Clamp((tall - 370 - (chip is null ? 0 : 62)) / 7, 38, 50)) : slim ? 44 : 64;
         var all = new StackPanel { Spacing = Labels ? 5 : slim ? 3 : 6, HorizontalAlignment = Labels ? HorizontalAlignment.Stretch : HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top };
-        Button Item(string key, string slot, string label, Action go, string? hint = null, string? says = null)
+        Button Item(string key, string slot, string label, Action go, string? hint = null, string? says = null, bool half = false)
         {
-            var on = at == key; UIElement inner; FrameworkElement? cap = hint is null || !Labels ? null : Cap(hint), word = says is null || !Labels ? null : T(says, F.Hand, 15, Said); if (word is not null) { word.MaxWidth = 96; if (cap is not null) cap.Visibility = Visibility.Collapsed; }
-            if (Labels) inner = Row(11, Art(slot, 32, deep: 0), Fill(T(label, F.Soft, 16)), word, cap); else inner = Mid2(Stack(2, Art(slot, slim ? 28 : 32, deep: 0), slim ? null : T(label, F.Soft, 12.5, tall: 1.1).Mid()));
-            double r = Labels ? 17 : slim ? 15 : 20; var b = Btn(on ? Box(inner, Card, r, Labels ? new(9.5, 0, 9.5, 0) : new(0), 2.5, Lift, Ink) : new Border { Padding = Labels ? new(12, 0, 12, 0) : new(0), Child = inner }, label, go, on ? "Press" : "Quiet", key, Labels ? null : label, r).Chosen(on);
+            var on = at == key; UIElement inner; FrameworkElement? cap = hint is null || !Labels || half ? null : Cap(hint), word = says is null || !Labels ? null : T(says, F.Hand, 15, Said); if (word is not null) { word.MaxWidth = 96; if (cap is not null) cap.Visibility = Visibility.Collapsed; }
+            if (Labels) inner = Row(half ? 6 : 11, Art(slot, 32, deep: 0), Fill(T(label, F.Soft, half ? 14.5 : 16)), word, cap); else inner = Mid2(Stack(2, Art(slot, slim ? 28 : 32, deep: 0), slim ? null : T(label, F.Soft, 12.5, tall: 1.1).Mid()));
+            double r = Labels ? 17 : slim ? 15 : 20; var b = Btn(on ? Box(inner, Card, r, Labels ? new(half ? 3.5 : 9.5, 0, half ? 3.5 : 9.5, 0) : new(0), 2.5, Lift, Ink) : new Border { Padding = Labels ? new(half ? 6 : 12, 0, half ? 6 : 12, 0) : new(0), Child = inner }, label, go, on ? "Press" : "Quiet", key, Labels ? null : label, r).Chosen(on);
             // Under the mouse the words make room for the key that does the same.
             if (word is not null && cap is not null) { b.PointerEntered += (_, _) => (word.Visibility, cap.Visibility) = (Visibility.Collapsed, Visibility.Visible); b.PointerExited += (_, _) => (word.Visibility, cap.Visibility) = (Visibility.Visible, Visibility.Collapsed); }
             b.Height = each; if (!Labels) b.Width = slim ? 48 : 72; return b;
@@ -217,9 +217,12 @@ public sealed partial class MainWindow : Window
         if (Labels) { var head = Row(10, Fill(T("appledhd", F.Show, 25, tall: 1.1)), S.Streak ? Mark("streak", Streak()) : null); head.Height = 56; all.Children.Add(head.At(0, 0, 0, 8)); }
         all.Children.Add(Mark("add", AddButton(slim, Math.Clamp(tall - 640, 52, 62)))); var tabs = Stack(all.Spacing, [.. ShownTabs.Select((t, i) => Item(t, TabArt[t], Called(t), () => Select(t), $"{i + 1}", Stands(t)))]); all.Children.Add(Mark("tabs", tabs));
         all.Children.Add(new Microsoft.UI.Xaml.Shapes.Line { X2 = Labels ? 204 : slim ? 32 : 56, Stroke = B(Ink, 0.45), StrokeThickness = 3, StrokeDashArray = [0, 2], StrokeDashCap = PenLineCap.Round, Margin = Labels ? new(6, 6, 6, 6) : new(8, 4, 8, 4) });
-        all.Children.Add(Item("search", "search", "search", () => Go("search"), "/")); all.Children.Add(Mark("settings", Item("settings", "settings", "settings", () => { if (Here.Name != "settings") Go("settings"); }, ","))); if (chip is not null) all.Children.Add(chip.At(0, 8));
+        // In a low window these two share a line, and the café keeps its full size.
+        FrameworkElement find = Item("search", "search", "search", () => Go("search"), "/", half: pair), set = Mark("settings", Item("settings", "settings", "settings", () => { if (Here.Name != "settings") Go("settings"); }, ",", half: pair));
+        if (pair) { var two = new Grid { ColumnSpacing = 4, ColumnDefinitions = { new() { Width = new(1, GridUnitType.Star) }, new() { Width = new(1, GridUnitType.Star) } }, Children = { find, set } }; Grid.SetColumn(set, 1); all.Children.Add(two); } else { all.Children.Add(find); all.Children.Add(set); }
+         if (chip is not null) all.Children.Add(chip.At(0, 8));
         var cafe = Labels && S.ArtworkEnabled; var room = tall - (Floored ? FloorTall : 0); var bar = new Grid { Width = Labels ? 256 : slim ? 68 : 96, Height = room, VerticalAlignment = VerticalAlignment.Top, RowDefinitions = { new() { Height = GridLength.Auto }, new() { Height = new(1, GridUnitType.Star) } } };
-        var roll = Scroll("side", all, Labels ? new(22, 14, 18, 6) : new(10, Top + (slim ? 2 : 8), 8, 14)); roll.MaxHeight = Math.Max(120, room - (cafe && chip is null ? 96 : 0)); bar.Children.Add(roll);
+        var roll = Scroll("side", all, Labels ? new(22, 14, 18, 6) : new(10, Top + (slim ? 2 : 8), 8, 14)); roll.MaxHeight = Math.Max(120, room - (cafe && chip is null ? 120 : 0)); bar.Children.Add(roll);
         // As big as the room left under the menu, and never so small that it stops being a café.
         if (cafe) { var stand = new Grid { VerticalAlignment = VerticalAlignment.Bottom, Children = { Cafe(172) } }; Grid.SetRow(stand, 1); bar.Children.Add(stand); }
         AutomationProperties.SetName(bar, "sections"); return bar;

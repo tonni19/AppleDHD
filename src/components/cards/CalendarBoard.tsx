@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState, type DragEvent } from 'react';
 import { useRoomBelow } from '@/hooks/useRoomBelow';
-import { CARD, catOf, DONE, FONT, INK } from '@/lib/constants';
+import { CARD, catOf, DONE, FONT, INK, SLIP } from '@/lib/constants';
 import { addDays, daysBetween, MONTHS, parseISO, pretty, prettyFull, startOfWeek, weekdayLabels } from '@/lib/date';
 import { DRAG_TYPE, dragProps } from '@/lib/drag';
 import { isRoutine, monthGrid, occurrencesInRange, openFirst, type CycleMark, type MonthCell } from '@/lib/logic';
@@ -194,7 +194,7 @@ function Month({ view, tasks, cycleMap, selected, today, settings: { weekStart, 
               className="ap-day"
               style={{
                 position: 'relative', boxSizing: 'border-box', minWidth: 0, height: tall, padding: '5px 5px 0', borderRadius: 14,
-                background: over === cell.key ? 'var(--glow)' : mark === 'logged' ? 'var(--cycle-soft)' : isSel ? 'var(--paper)' : cell.inMonth ? 'var(--sunk)' : 'transparent',
+                background: over === cell.key ? 'var(--glow)' : mark === 'logged' ? SLIP.cycle : isSel ? 'var(--paper)' : cell.inMonth ? SLIP.day : 'transparent',
                 // Only the chosen day has an outline, so it cannot be mistaken for any other.
                 border: isSel || over === cell.key ? `2.5px solid ${INK}` : mark === 'predicted' ? '2px dashed var(--cycle)' : '2px solid transparent',
                 boxShadow: isSel ? 'var(--lift)' : 'none',

@@ -46,6 +46,8 @@ public static class Kit
     /// The one strong colour. It marks the thing to do next, so a screen has one of it, or two.
     public static string Red => On.Red;
     public static string OnRed => On.OnRed; public static string RedSoft => On.RedSoft; public static string RedInk => On.RedInk;
+    /// A day of the calendar, in the colour of the wall behind it, and one with a period on it.
+    public static string Slip => Mix(On.Room, 0.3, On.Card); public static string RoseSlip => Mix(Rose.Color, 0.2, On.Card);
     public static string Wall => On.Wall; public static string Card => On.Card; public static string Paper => On.Paper; public static string Sunk => On.Sunk; public static string Pale => On.Pale; public static string Hair => On.Hair;
     public static string Word => On.Word; public static string Title => On.Title; public static string Said => On.Said; public static string Faint => On.Faint; public static string Lit => On.Lit; public static string Glow => On.Glow;
     /// Tonni's line in the café, so the floor is drawn with the same ink.
