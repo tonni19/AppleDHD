@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type CSSProperties } from 'react';
+import type { Shared } from '@/hooks/useCloud';
 import { useLayout } from '@/hooks/useLayout';
 import { EDGE, FONT, INK } from '@/lib/constants';
 import { DOW_LONG, DOW_SHORT, howLong } from '@/lib/date';
@@ -53,6 +54,8 @@ interface Props {
   onStartTour: () => void;
   onShowShortcuts: () => void;
   streak: StreakInfo;
+  cloud: Shared;
+  now: number;
 }
 
 const CURRENCIES: { sign: string; name: string; coin: StickerName }[] = [
@@ -60,7 +63,7 @@ const CURRENCIES: { sign: string; name: string; coin: StickerName }[] = [
   { sign: '£', name: 'pound', coin: 'pound' }, { sign: '¥', name: 'yen or yuan', coin: 'yen' }, { sign: '₦', name: 'naira', coin: 'naira' }, { sign: '₨', name: 'rupee', coin: 'rs' },
 ];
 
-export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImport, onLoadSample, onResetAll, onStartTour, onShowShortcuts, streak }: Props) {
+export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImport, onLoadSample, onResetAll, onStartTour, onShowShortcuts, streak, cloud, now }: Props) {
   const { side } = useLayout();
   const full = data.tasks.length + data.goals.length + data.lists.length + data.periods.length + data.spends.length + data.budgetNotes.length > 0;
   const s = data.settings;
@@ -309,7 +312,7 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
     <>
       <SectionLabel>your data</SectionLabel>
       <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15.5, color: 'var(--muted)', marginTop: -4, marginBottom: 10 }}>
-        appledhd keeps everything on this device and sends it nowhere. keep a backup somewhere safe.
+        {cloud.on ? 'appledhd keeps everything on this device, and a copy in your own google drive. nobody else gets it.' : 'appledhd keeps everything on this device and sends it nowhere. keep a backup somewhere safe.'}
       </div>
 
       {/* Private browsing and blocked site data mean nothing survives the tab
@@ -338,6 +341,7 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
         <ConfirmRow
           title="restore from a backup"
           hint="replaces what is on this device"
+          all={cloud.on}
           ask={full}
           onConfirm={onImport}
           badge={{ icon: 'upload', bg: 'var(--budget-soft)', color: 'var(--budget-ink)' }}
@@ -345,23 +349,26 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
         <ConfirmRow
           title="load sample data"
           hint="fills the app with an example week to explore"
+          all={cloud.on}
           ask={full}
           onConfirm={onLoadSample}
           badge={{ icon: 'refresh', bg: 'var(--imp-soft)', color: 'var(--imp-ink)' }}
         />
       </SettingGroup>
 
-      <EraseButton onConfirm={onResetAll} />
+      <EraseButton onConfirm={onResetAll} all={cloud.on} />
       <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 14.5, color: 'var(--muted)', textAlign: 'center', marginTop: 10 }}>
         appledhd · your planner, on your device
       </div>
     </>
   );
 
-  if (!side) return <>{about}{rest}{safety}</>;
+  const shared = cloud.can ? <Together cloud={cloud} now={now} /> : null;
+
+  if (!side) return <>{shared}{about}{rest}{safety}</>;
   return (
     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1fr) minmax(0,1fr)', gap: 28, alignItems: 'start', maxWidth: 1040, margin: '0 auto' }}>
-      <div>{about}{safety}</div>
+      <div>{shared}{about}{safety}</div>
       <div>{rest}</div>
     </div>
   );
@@ -386,19 +393,57 @@ function useSecondTap(ask: boolean, run: () => void) {
   return { armed, tap };
 }
 
-function ConfirmRow({ title, hint, ask, onConfirm, badge }: { title: string; hint: string; ask: boolean; onConfirm: () => void; badge: { icon: IconName; bg: string; color: string } }) {
+/** Whether the devices share a planner, and what can be done about it. */
+function Together({ cloud: c, now }: { cloud: Shared; now: number }) {
+  const { armed, tap } = useSecondTap(true, c.remove);
+  const ago = (t: number) => {
+    const m = Math.floor((now - t) / 60000), many = (n: number, what: string) => `${n} ${what}${n === 1 ? '' : 's'} ago`;
+    return m < 1 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? many(Math.floor(m / 60), 'hour') : many(Math.floor(m / 1440), 'day');
+  };
+  const chip = (text: string, act: () => void, main = false) => (
+    <button type="button" onClick={act} style={{ ...chipStyle(main ? 'var(--accent)' : 'var(--soft)', main ? 'var(--on-accent)' : 'var(--muted)'), flex: 'none', height: 42, padding: '0 14px', fontSize: 13.5 }}>{text}</button>
+  );
+  const bad = c.at === 'failed';
+  return (
+    <>
+      <SectionLabel>your devices</SectionLabel>
+      <p style={note}>{c.on
+        ? 'what you change on one is on the others a moment later. it goes through your own google drive, in a folder only appledhd can open.'
+        : 'sign in with google on each of them, and they share one planner. it is kept in your own google drive, in a folder only appledhd can open.'}</p>
+      <SettingGroup>
+        {!c.on ? (
+          <SettingRow title="not signed in" hint={c.why || 'your planner is only on this device'} trailing={chip('sign in with google', c.signIn, true)} />
+        ) : (
+          <>
+            <SettingRow
+              title={c.email || 'your google account'}
+              hint={c.at === 'busy' ? 'syncing now' : bad ? c.why : `up to date${c.last ? `, ${ago(c.last)}` : ''}`}
+              leading={<RowBadge icon="check" bg={bad ? 'var(--soft)' : 'var(--mild-soft)'} color={bad ? 'var(--muted)' : 'var(--mild-ink)'} />}
+              trailing={chip('sync now', c.look)}
+            />
+            {c.devices.map(d => <SettingRow key={d.id} title={d.name} hint={d.here ? 'this device' : `last wrote something ${ago(d.seen)}`} />)}
+            <SettingRow title="sign out on this device" hint="your planner stays here, and on your other devices" onClick={c.signOut} trailing={<RowBadge icon="undo" bg="var(--soft)" color="var(--muted)" />} />
+            <SettingRow title={armed ? 'tap again to delete it' : 'delete the copy in google drive'} hint={armed ? 'all your devices stop syncing. each keeps the planner it has' : 'for when you want to stop syncing altogether'} onClick={tap} trailing={<RowBadge icon="trash" bg="var(--vimp-soft)" color="var(--vimp-ink)" />} />
+          </>
+        )}
+      </SettingGroup>
+    </>
+  );
+}
+
+function ConfirmRow({ title, hint, all, ask, onConfirm, badge }: { title: string; hint: string; all: boolean; ask: boolean; onConfirm: () => void; badge: { icon: IconName; bg: string; color: string } }) {
   const { armed, tap } = useSecondTap(ask, onConfirm);
   return (
     <SettingRow
       title={armed ? 'tap again to go ahead' : title}
-      hint={armed ? 'it takes the place of everything you have now' : hint}
+      hint={armed ? (all ? 'it takes the place of what you have now, on every device' : 'it takes the place of everything you have now') : hint}
       onClick={tap}
       trailing={<RowBadge {...badge} />}
     />
   );
 }
 
-function EraseButton({ onConfirm }: { onConfirm: () => void }) {
+function EraseButton({ onConfirm, all }: { onConfirm: () => void; all: boolean }) {
   const { armed, tap } = useSecondTap(true, onConfirm);
   return (
     <button
@@ -411,7 +456,7 @@ function EraseButton({ onConfirm }: { onConfirm: () => void }) {
         fontFamily: FONT.display, fontWeight: 700, fontSize: 15, color: armed ? '#ffffff' : 'var(--vimp-ink)',
       }}
     >
-      <Icon name="trash" size={16} strokeWidth={2.8} />{armed ? 'tap again to erase it all' : 'erase everything'}
+      <Icon name="trash" size={16} strokeWidth={2.8} />{armed ? (all ? 'tap again to erase it on every device' : 'tap again to erase it all') : 'erase everything'}
     </button>
   );
 }

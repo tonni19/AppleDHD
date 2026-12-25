@@ -1,10 +1,10 @@
 'use client';
 
-import { useMemo, useRef, useState, type DragEvent } from 'react';
+import { useMemo, useRef } from 'react';
 import { useRoomBelow } from '@/hooks/useRoomBelow';
 import { CARD, catOf, DONE, FONT, INK, SLIP } from '@/lib/constants';
 import { addDays, daysBetween, MONTHS, parseISO, pretty, prettyFull, startOfWeek, weekdayLabels } from '@/lib/date';
-import { DRAG_TYPE, dragProps } from '@/lib/drag';
+import { dragProps } from '@/lib/drag';
 import { isRoutine, monthGrid, occurrencesInRange, openFirst, type CycleMark, type MonthCell } from '@/lib/logic';
 import { whenOf } from '@/lib/say';
 import { daysOf } from '@/lib/shape';
@@ -13,7 +13,9 @@ import type { Settings, Task } from '@/lib/types';
 import { SectionIcon } from '../icons/SectionIcon';
 import { IconButton, Segments } from '../ui/primitives';
 import { Legend } from './CalendarCard';
-import { TimeGrid, type GridActions } from './TimeGrid';
+import type { GridActions } from './TimeGrid';
+import { useDrop } from './useDrop';
+import { WeekBoard } from './WeekBoard';
 
 export type CalendarMode = 'month' | 'week';
 
@@ -48,6 +50,7 @@ export function CalendarBoard(props: Props) {
   const { weekStart, cardOpacity: alpha } = props.settings;
   const weekFrom = startOfWeek(selected, weekStart);
   const weekTo = addDays(weekFrom, 6);
+  const drop = useDrop(props.onMoveTask);
 
   const step = (dir: 1 | -1) => {
     if (mode === 'week') {
@@ -78,41 +81,15 @@ export function CalendarBoard(props: Props) {
       </div>
 
       {mode === 'month' ? <Month {...props} /> : (
-        <TimeGrid
-          {...props.grid} tasks={props.tasks} days={Array.from({ length: 7 }, (_, i) => addDays(weekFrom, i))} today={today} nowMs={props.nowMs} settings={props.settings}
-          fit selected={selected} onSelectDate={props.onSelectDate}
+        <WeekBoard
+          from={weekFrom} tasks={props.tasks} today={today} nowMs={props.nowMs} selected={selected} drop={drop}
+          onSelectDate={props.onSelectDate} onToggle={props.grid.onToggle} onEditTask={props.onEditTask} onAddTask={props.onAddTask}
         />
       )}
 
       {mode === 'month' && <Legend showCycle={Object.keys(props.cycleMap).length > 0} />}
     </section>
   );
-}
-
-// ---------------------------------------------------------------- dragging
-
-/** Makes a day accept a dropped task. */
-function useDrop(onMoveTask: Props['onMoveTask']) {
-  const [over, setOver] = useState<string | null>(null);
-  const target = (date: string) => ({
-    onDragOver: (e: DragEvent) => {
-      if (!e.dataTransfer.types.includes(DRAG_TYPE)) return;
-      e.preventDefault();
-      e.dataTransfer.dropEffect = 'move';
-      if (over !== date) setOver(date);
-    },
-    onDragLeave: (e: DragEvent) => {
-      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(o => (o === date ? null : o));
-    },
-    onDrop: (e: DragEvent) => {
-      e.preventDefault();
-      setOver(null);
-      const [id, from, on = from] = e.dataTransfer.getData(DRAG_TYPE).split('|');
-      // Picked up by its second day, it still moves by as many days as it was carried.
-      if (id && from && on !== date) onMoveTask(id, from, addDays(from, daysBetween(on, date)));
-    },
-  });
-  return { over, target };
 }
 
 const countWords = (n: number) => (n ? `, ${n} ${n === 1 ? 'thing' : 'things'}` : ', nothing planned');

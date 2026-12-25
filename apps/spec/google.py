@@ -52,6 +52,9 @@ class Google(BaseHTTPRequestHandler):
 
     do_GET = do_POST = do_PATCH = do_DELETE = any
 
+    def do_OPTIONS(self):                                     # a browser asks first whether it may
+        self.say(204, **{"Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE", "Access-Control-Allow-Headers": "authorization, content-type"})
+
     def answer(self, path, q, body):
         if path == "/_files":
             return self.say(200, [{**f, "body": json.loads(zlib.decompress(f["body"], -15))} for f in files.values()])

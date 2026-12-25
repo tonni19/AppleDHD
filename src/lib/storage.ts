@@ -80,6 +80,11 @@ export function onSavedElsewhere(key: string, handler: (value: string | null) =>
   return () => window.removeEventListener('storage', onStorage);
 }
 
+/** What is saved at this very moment, where that can be read without waiting. */
+export function readNow(key: string): string | null {
+  try { return driver?.shared === false ? null : window.localStorage.getItem(key); } catch { return null; }
+}
+
 /** True when the current driver cannot outlive the session, so the UI can warn. */
 export function storageIsEphemeral(): boolean {
   if (typeof window === 'undefined') return true;

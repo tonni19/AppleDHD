@@ -29,6 +29,7 @@ import { useNow } from '@/hooks/useNow';
 import { useOffline } from '@/hooks/useOffline';
 import { Room } from '@/components/Scene';
 import { useShortcuts, type Shortcut } from '@/hooks/useShortcuts';
+import { useCloud } from '@/hooks/useCloud';
 import { useStore, type Store } from '@/hooks/useStore';
 import type { CalendarMode } from './cards/CalendarBoard';
 import { MonthArrows, monthName } from './cards/CalendarCard';
@@ -129,6 +130,7 @@ export function AppShell() {
   // One-off confirmations that are not undoable, like a file being saved. Some
   // carry a single action, such as opening a system setting.
   const [notice, setNotice] = useState<Notice | null>(null);
+  const cloud = useCloud(store, useCallback((message: string) => setNotice({ message }), []));
   /** Said once that this browser keeps nothing. */
   const [warned, setWarned] = useState(false);
   // The task a tapped reminder was for, marked on its day for a few seconds.
@@ -392,6 +394,8 @@ export function AppShell() {
   const finishTour = useCallback(() => {
     updateQuiet(d => A.setSettings(d, { guideSeen: true }));
   }, [updateQuiet]);
+  const { signIn } = cloud;
+  const haveOne = useCallback(() => { finishTour(); push(screen('settings')); signIn(); }, [finishTour, push, signIn]);
   // Android's back button drives the same stack as the on-screen back arrow, then
   // leads home, and from there lets the OS close the app.
   useEffect(() => onHardwareBack(() => {
@@ -563,6 +567,8 @@ export function AppShell() {
       onStartTour={() => { selectTab('home'); updateQuiet(d => A.setSettings(d, { guideSeen: false })); }}
       onShowShortcuts={() => push(sheet('shortcuts'))}
       streak={streak}
+      cloud={cloud}
+      now={now}
     />
   );
 
@@ -1164,6 +1170,7 @@ export function AppShell() {
         <Tour
           onClose={finishTour}
           onAddFirst={() => { finishTour(); openTaskSheet(null, today); }}
+          onHaveOne={cloud.can && !cloud.on ? haveOne : null}
         />
       )}
 

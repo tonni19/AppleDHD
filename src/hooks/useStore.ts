@@ -1,10 +1,11 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { emptyData } from '@/lib/defaults';
 import { initNative } from '@/lib/native';
 import { KEY, loadData, parseSaved, saveData } from '@/lib/persist';
-import { onSavedElsewhere } from '@/lib/storage';
+import { onSavedElsewhere, readNow } from '@/lib/storage';
+import type { Held } from '@/lib/cloud';
 import type { PersistedData } from '@/lib/types';
 import { revert } from '@/lib/undo';
 
@@ -37,7 +38,11 @@ export interface Store {
   undo: UndoEntry | null;
   runUndo: () => void;
   dismissUndo: () => void;
+  /** The same planner, for what keeps it together with the person's other devices. */
+  held: Held;
 }
+
+const savedNow = () => parseSaved(readNow(KEY));
 
 const UNDO_TTL = 7000;
 const SAVE_DELAY = 400;
@@ -54,6 +59,8 @@ export function useStore(): Store {
   const latest = useRef(data);
   /** True while `latest` holds something storage does not. */
   const dirty = useRef(false);
+  /** When a hand last changed something here. */
+  const touched = useRef(0);
   const saveTimer = useRef<number | undefined>(undefined);
   const undoTimer = useRef<number | undefined>(undefined);
 
@@ -75,18 +82,20 @@ export function useStore(): Store {
   }, [attempt]);
 
   // ---- save ------------------------------------------------------------
-  const flush = useCallback(() => {
+  const settle = useCallback((): Promise<boolean> => {
     window.clearTimeout(saveTimer.current);
-    if (!dirty.current) return;
+    if (!dirty.current) return Promise.resolve(true);
     dirty.current = false;
-    saveData(latest.current).then(
-      () => setProblem(p => (p?.kind === 'unsaved' ? null : p)),
+    return saveData(latest.current).then(
+      () => { setProblem(p => (p?.kind === 'unsaved' ? null : p)); return true; },
       () => {
         dirty.current = true;
         setProblem({ kind: 'unsaved' });
+        return false;
       },
     );
   }, []);
+  const flush = useCallback(() => { void settle(); }, [settle]);
 
   const commit = useCallback((next: PersistedData) => {
     latest.current = next;
@@ -134,12 +143,14 @@ export function useStore(): Store {
     const before = latest.current;
     const after = fn(before);
     if (after === before) return;
+    touched.current = Date.now();
     commit(after);
     if (undoLabel) armUndo({ label: undoLabel, run: now => revert(now, before, after) });
   }, [armUndo, commit]);
 
   const replaceAll = useCallback((next: PersistedData, undoLabel?: string) => {
     const before = latest.current;
+    touched.current = Date.now();
     commit(next);
     if (undoLabel) armUndo({ label: undoLabel, run: () => before });
   }, [armUndo, commit]);
@@ -162,5 +173,18 @@ export function useStore(): Store {
   const retry = useCallback(() => { setProblem(null); setAttempt(n => n + 1); }, []);
   const dismissProblem = useCallback(() => setProblem(null), []);
 
-  return { data, ready, problem, retry, dismissProblem, update, replaceAll, undo, runUndo, dismissUndo };
+  const held = useMemo<Held>(() => ({
+    now: () => latest.current,
+    fresh: () => {
+      if (dirty.current) return latest.current;
+      const theirs = savedNow();
+      if (theirs && JSON.stringify(theirs) !== JSON.stringify(latest.current)) { latest.current = theirs; setData(theirs); }
+      return latest.current;
+    },
+    take: next => { commit(next); return settle(); },
+    settle,
+    touched: () => touched.current,
+  }), [commit, settle]);
+
+  return { data, ready, problem, retry, dismissProblem, update, replaceAll, undo, runUndo, dismissUndo, held };
 }

@@ -24,7 +24,7 @@ interface Step {
 }
 
 /** The words fit the device: nobody taps an apple in a tab bar that is not there. */
-const stepsFor = ({ side, labels, dayBeside }: AppLayout): Step[] => [
+const stepsFor = ({ side, labels, dayBeside }: AppLayout, shares: boolean): Step[] => [
   {
     title: 'hi, welcome to appledhd',
     text: "a planner that lives on your own device. let's take a quick look around, one thing at a time. it takes less than a minute.",
@@ -63,7 +63,7 @@ const stepsFor = ({ side, labels, dayBeside }: AppLayout): Step[] => [
     target: 'tabs',
     title: 'your other pages',
     text: side
-      ? "goals, cycle, budget and notes each have a page of their own. the one you're on stands out in pink."
+      ? "goals, cycle, budget and notes each have a page of their own. the one you're on stands out."
       : 'the calendar, two pages you pick yourself, and everything else under more, settings too.',
     radius: side ? 24 : 40,
   },
@@ -76,7 +76,7 @@ const stepsFor = ({ side, labels, dayBeside }: AppLayout): Step[] => [
   {
     target: 'settings',
     title: 'make it yours',
-    text: "hide what you don't use and change how it looks. everything stays on this device, so back it up now and then from here.",
+    text: `hide what you don't use and change how it looks. ${shares ? 'sign in there to have the same planner on your phone and computer.' : 'everything stays on this device, so back it up now and then from here.'}`,
     radius: side ? 24 : 999,
   },
   {
@@ -109,11 +109,13 @@ interface Props {
   onClose: () => void;
   /** The closing card's main button: finish and open the add sheet. */
   onAddFirst: () => void;
+  /** Somebody who already has a planner elsewhere. Null where devices cannot share one, or already do. */
+  onHaveOne: (() => void) | null;
 }
 
-export function Tour({ onClose, onAddFirst }: Props) {
+export function Tour({ onClose, onAddFirst, onHaveOne }: Props) {
   const appLayout = useLayout();
-  const STEPS = useMemo(() => stepsFor(appLayout), [appLayout]);
+  const STEPS = useMemo(() => stepsFor(appLayout, onHaveOne !== null), [appLayout, onHaveOne]);
   const rootRef = useRef<HTMLDivElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
   const [index, setIndex] = useState(0);
@@ -277,6 +279,12 @@ export function Tour({ onClose, onAddFirst }: Props) {
         <p style={{ margin: '0 0 14px', fontFamily: FONT.body, fontWeight: 700, fontSize: 15, lineHeight: 1.45, color: 'var(--title)' }}>
           {step.text}
         </p>
+
+        {first && onHaveOne && (
+          <button type="button" onClick={onHaveOne} style={{ display: 'block', height: 42, margin: '-8px 0 6px -10px', padding: '0 10px', borderRadius: 12, background: 'transparent', border: 'none', fontFamily: FONT.body, fontWeight: 800, fontSize: 14.5, color: 'var(--muted)' }}>
+            i have it on another device
+          </button>
+        )}
 
         <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
           {/* Progress: which step of how many, without numbers to parse. */}
