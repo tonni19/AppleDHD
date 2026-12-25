@@ -19,13 +19,18 @@ public static class Store
     /// What went wrong with the file, and where the old copy is when it could not be read.
     public static (string Kind, string? File)? Problem { get; private set; }
 
+    /// The planner is on the disk as it is now.
+    public static event Action? Written;
+    /// There was a planner here when the app started.
+    public static bool Found { get; private set; }
+
     static DispatcherQueueTimer? soon, forget; static bool dirty;
 
     public static void Open()
     {
         var q = DispatcherQueue.GetForCurrentThread(); soon = q.CreateTimer(); soon.Interval = TimeSpan.FromMilliseconds(400); soon.IsRepeating = false; soon.Tick += (_, _) => Flush();
         forget = q.CreateTimer(); forget.Interval = TimeSpan.FromSeconds(7); forget.IsRepeating = false; forget.Tick += (_, _) => { Last = null; Changed?.Invoke(); };
-        if (!File.Exists(Main) && !File.Exists(Spare)) return;
+        if (!File.Exists(Main) && !File.Exists(Spare)) return; Found = true;
         if (Try(Main) is { } p) { Data = p; return; }
         string? old = null; try { if (File.Exists(Main)) { old = At($"planner-unreadable-{DateTime.Now:yyyyMMdd-HHmmss}.json"); File.Copy(Main, old, true); } } catch (Exception e) { App.Log(e.Message); }
         if (Try(Spare) is { } s) { Data = s; Problem = ("spare", old); } else Problem = ("broken", old);
@@ -48,6 +53,10 @@ public static class Store
     public static void Known() { Problem = null; Changed?.Invoke(); }
     /// Puts another planner in the place of this one, whole.
     public static void Replace(Planner p, string label) => Put(_ => p, label, true, true);
+    /// What came from another device. It is nobody's last step here, so it cannot be taken back here either.
+    public static void Take(Planner p) => Put(_ => p, null, true);
+    /// A copy of the planner as it is, under a name of its own.
+    public static void Aside(string name) { try { if (File.Exists(Main)) { Directory.CreateDirectory(Copies); File.Copy(Main, Path.Combine(Copies, $"{name}-{DateTime.Now:yyyyMMdd-HHmmss}.json"), true); } } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { App.Log(e.Message); } }
 
     public static void Flush()
     {
@@ -56,7 +65,7 @@ public static class Store
         {
             Directory.CreateDirectory(Home); var next = Main + ".new"; File.WriteAllText(next, Saved.Write(Data));
             if (File.Exists(Main) && (!File.Exists(Spare) || File.GetLastWriteTime(Spare).Date < DateTime.Today) && Problem?.Kind != "broken") { File.Copy(Main, Spare, true); File.SetLastWriteTime(Spare, DateTime.Now); }
-            Daily(); File.Move(next, Main, true); dirty = false; if (Problem?.Kind == "unsaved") Known();
+            Daily(); File.Move(next, Main, true); dirty = false; if (Problem?.Kind == "unsaved") Known(); Written?.Invoke();
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { App.Log(e.Message); if (Problem?.Kind != "unsaved") { Problem = ("unsaved", null); Changed?.Invoke(); } }
     }

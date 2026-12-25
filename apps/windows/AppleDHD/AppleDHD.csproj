@@ -32,6 +32,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\Core\**\*.cs" LinkBase="Core" />
+    <!-- The app's registration at Google, for syncing. It is not in the repository; without it the app is built without syncing. -->
+    <EmbeddedResource Include="..\..\google-app.json" LogicalName="google-app.json" Condition="Exists('..\..\google-app.json')" />
     <Content Include="Assets\**" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\..\CHANGELOG.md" Link="Assets\changelog.md" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="Microsoft.WindowsAppSDK.WinUI" Version="2.7.2" />

@@ -69,10 +69,14 @@ public sealed partial class MainWindow : Window
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "appledhd.ico")); Settle();
         root.SizeChanged += (_, e) => { var m = Fit(e.NewSize.Width, e.NewSize.Height - Top); if (m != mode || first) { mode = m; if (DayBeside && Here.Name == "day") { var d = Here.Param; stack.RemoveAt(stack.Count - 1); if (stack.Count == 0 || !stack.Any(p => p.Name == "home")) stack = [new("home")]; selected = d; } if (Side && Here.Name is "calendar" or "more") stack = [new("home")]; Fresh(); if (touring) DispatcherQueue.TryEnqueue(ShowStop); } else { if (Math.Abs(e.NewSize.Height - e.PreviousSize.Height) > 2) Fitted(); if (touring) DispatcherQueue.TryEnqueue(ShowStop); } if (first) { first = false; Begin(); } };
         host.KeyDown += Key; host.CharacterReceived += Char; host.PointerPressed += (_, e) => { if (e.GetCurrentPoint(root).Properties.IsXButton1Pressed) { e.Handled = true; Back(); } };
-        Store.Changed += Draw; Store.Changed += Watch; var t = DispatcherQueue.CreateTimer(); t.Interval = TimeSpan.FromSeconds(20); t.Tick += (_, _) => Clock(); t.Start(); Activated += (_, e) => { if (e.WindowActivationState != WindowActivationState.Deactivated) { Clock(); Asked(); } };
-        AppWindow.Closing += (_, _) => { Store.Place(spot.X, spot.Y, spot.Width, spot.Height, AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Maximized } ? 1 : 0); Store.Flush(); Updates.Leaving(); };
+        Store.Changed += Draw; Store.Changed += Watch; var t = DispatcherQueue.CreateTimer(); t.Interval = TimeSpan.FromSeconds(20); t.Tick += (_, _) => Clock(); t.Start(); Activated += (_, e) => { var front = e.WindowActivationState != WindowActivationState.Deactivated; if (front) { Clock(); Asked(); } Cloud.Front(front); }; host.PreviewKeyDown += (_, _) => typed = DateTime.UtcNow;
+        AppWindow.Closing += async (_, e) => { if (leaving) return; Store.Place(spot.X, spot.Y, spot.Width, spot.Height, AppWindow.Presenter is OverlappedPresenter { State: OverlappedPresenterState.Maximized } ? 1 : 0); Store.Flush(); if (Cloud.Leaving) { leaving = true; e.Cancel = true; AppWindow.Hide(); await Cloud.Leave(); Updates.Leaving(); Close(); } else Updates.Leaving(); };
     }
-    bool first = true, fitting;
+    bool first = true, fitting, leaving; DateTime typed;
+    /// Somebody is in the middle of something that must not change under their hands.
+    public bool Working => carrying || DateTime.UtcNow - typed < TimeSpan.FromSeconds(2.5) && FocusManager.GetFocusedElement(root.XamlRoot) is TextBox;
+    /// Back from the browser.
+    public void Forward() { if (!Store.Test) { Activate(); App.Front(); } }
     /// The month, the hours and the café are as tall as the window leaves them, so they are laid out again once a drag of its edge pauses.
     void Fitted() { if (fitting) return; fitting = true; Later(90, () => { fitting = false; if (!carrying) Draw(); }); }
     /// The window in the colours of the look that is on.
@@ -80,7 +84,7 @@ public sealed partial class MainWindow : Window
     {
         Kit.On = Look.Of(S.Look); kept.Clear(); root.Background = B(Wall); var bar = AppWindow.TitleBar; bar.ButtonBackgroundColor = bar.ButtonInactiveBackgroundColor = C(Wall, 0); bar.ButtonForegroundColor = bar.ButtonHoverForegroundColor = bar.ButtonPressedForegroundColor = C(Kit.Title); bar.ButtonInactiveForegroundColor = C(Kit.Said); bar.ButtonHoverBackgroundColor = C(Ink, 0.12); bar.ButtonPressedBackgroundColor = C(Ink, 0.2);
     }
-    void Begin() { Remind.Start(); Updates.Changed += () => { if (Here.Name == "settings" && !carrying) Draw(); }; Updates.Start(); Watch(); Asked(); if (!S.GuideSeen && Here.Name == "home") StartTour(); }
+    void Begin() { Remind.Start(); Updates.Changed += () => { if (Here.Name == "settings" && !carrying) Draw(); }; Updates.Start(); Cloud.Changed += () => { if (Here.Name == "settings" && !carrying) Draw(); }; Cloud.Start(); Watch(); Asked(); if (!S.GuideSeen && Here.Name == "home") StartTour(); }
 
     static Mode Fit(double w, double h) => w < 600 ? Mode.Phone : h < 464 && w < 1100 ? Mode.Low : w < 700 ? Mode.Phone : w < 1000 ? Mode.Tablet : w < 1280 ? Mode.TabletWide : w < 1680 ? Mode.Desk : Mode.Wide;
     /// Where it was last time, if that is still on a screen; otherwise a good size in the middle.

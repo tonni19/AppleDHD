@@ -68,6 +68,8 @@ replay_pid*.log
 apps/windows/**/bin/
 apps/windows/**/obj/
 apps/windows/out/
+# the app's registration at Google holds a secret
+apps/google-app.json
 apps/android/.gradle/
 apps/android/.kotlin/
 apps/android/local.properties

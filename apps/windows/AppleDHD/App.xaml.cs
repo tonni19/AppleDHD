@@ -32,6 +32,8 @@ public partial class App : Application
         }
         catch (Exception e) { Log(e.ToString()); throw; }
     }
+    /// Windows may only make the button blink: a program that is not in front cannot always put itself there.
+    public static void Front() { if (Current is App { window: { } w }) SetForegroundWindow(WinRT.Interop.WindowNative.GetWindowHandle(w)); }
     /// One window at a time: starting it again brings the open one forward, and hands it the reminder that was clicked.
     static bool Alone()
     {
