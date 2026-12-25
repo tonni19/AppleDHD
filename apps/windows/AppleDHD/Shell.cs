@@ -47,7 +47,7 @@ public sealed partial class MainWindow : Window
     void Pop() { if (stack.Count < 2) return; stack.RemoveAt(stack.Count - 1); Fresh(); }
     void Select(string tab) { if (stack.Count == 1 && Here.Name == tab) return; stack = [new(tab)]; Fresh(); }
     /// Another page starts at its top, with nothing left over from the last one.
-    void Fresh(string? but = null) { foreach (var k in scrolls.Keys.Where(k => k != but).ToList()) scrolls.Remove(k); kept.Clear(); sorting = false; armed = ""; writing = null; Draw(); }
+    void Fresh(string? but = null) { foreach (var k in scrolls.Keys.Where(k => k != but).ToList()) scrolls.Remove(k); kept.Clear(); placed.Clear(); sorting = false; armed = ""; writing = null; Draw(); }
 
     // ------------------------------------------------------------ what stays while the page around it is made again
     readonly Dictionary<string, ScrollViewer> scrolls = []; readonly Dictionary<string, FrameworkElement> kept = []; readonly Dictionary<string, FrameworkElement> marks = [];

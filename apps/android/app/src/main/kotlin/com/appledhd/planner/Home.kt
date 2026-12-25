@@ -13,9 +13,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import com.appledhd.planner.core.*
 import kotlin.math.abs
@@ -36,7 +38,7 @@ fun Ui.bring(vararg ids: String) = store.act(if (ids.size == 1) "moved to today"
         Mode.Phone -> Under("home", if (art) ({ CafeRoom() }) else null) { Down(14, Modifier.padding(14.dp, r.top + 10.dp, 18.dp, if (art) 8.dp else r.clear)) { PhoneHead(); NowCard(); Evening(); MissedCard(); SlippedLine(); TodayFlow(); Pinned(); Ahead(false); Someday(false) } }
         Mode.Low -> Row(Modifier.fillMaxSize(), Arrangement.spacedBy(4.dp)) { Pile("home", Modifier.weight(1f)) { NowCard(); SmallCalendar() }; Pile("home-rest", Modifier.weight(1f)) { Evening(); MissedCard(); SlippedLine(); TodayFlow(); Pinned(); Ahead(false); Someday(false); GoalsCard(false); CycleCard(false); BudgetCard(false); NotesCard(false) } }
         Mode.Tablet -> Under("home", if (art) ({ Box(Modifier.fillMaxWidth(), Alignment.BottomCenter) { Cafe(minOf(384.dp, r.w * 0.5f)) } }) else null) {
-            Down(16, Modifier.padding(6.dp, r.top + 14.dp, 24.dp, 24.dp)) { Greeting(); NowCard(); Board(3); Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) { Box(Modifier.weight(1.15f)) { DayCard() }; Down(14, Modifier.weight(1f)) { Evening(); MissedCard(); SlippedCard(); Pinned(); Someday(true); Ahead(true); GoalsCard(true); CycleCard(true); BudgetCard(true); NotesCard(true) } } }
+            Down(16, Modifier.padding(6.dp, r.top + 14.dp, 24.dp, 24.dp)) { Greeting(); NowCard(); Board(3); Balanced(1.15f) { DayCard(); Evening(); MissedCard(); SlippedCard(); Pinned(); Someday(true); Ahead(true); GoalsCard(true); CycleCard(true); BudgetCard(true); NotesCard(true) } }
         }
         else -> {
             val wide = mode == Mode.Wide
@@ -46,10 +48,7 @@ fun Ui.bring(vararg ids: String) = store.act(if (ids.size == 1) "moved to today"
                 Pile("home", Modifier.weight(1f)) {
                     if (narrow) Greeting()
                     Board(null)
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Down(14, Modifier.weight(1f)) { if (!wide) Ahead(true); Someday(true); CycleCard(true) }
-                        Down(14, Modifier.weight(1f)) { if (!wide) { Pinned(); GoalsCard(true) }; BudgetCard(true); NotesCard(true) }
-                    }
+                    Balanced { if (!wide) { Ahead(true); Pinned(); GoalsCard(true) }; Someday(true); CycleCard(true); BudgetCard(true); NotesCard(true) }
                 }
                 val day: @Composable ColumnScope.() -> Unit = { NowCard(); Evening(); MissedCard(); SlippedCard(); DayCard() }
                 Box(Modifier.width(if (narrow) 350.dp else if (wide) 420.dp else 392.dp)) {
@@ -58,6 +57,31 @@ fun Ui.bring(vararg ids: String) = store.act(if (ids.size == 1) "moved to today"
                 if (aside) Pile("home-aside", Modifier.width(360.dp)) { Ahead(true); Pinned(); GoalsCard(true) }
             }
         }
+    }
+}
+private const val BOTH = 2
+/**
+ * Two columns of cards. Each goes under the shorter one, so hiding a section never leaves a hole beside the others, and a last card that would stand alone on its line takes both.
+ * Where they went is kept until home is opened again or a card comes or goes: a card that jumps across because another one grew is hard to follow.
+ */
+@Composable private fun Balanced(part: Float = 1f, all: @Composable () -> Unit) {
+    val kept = remember { arrayOf(intArrayOf()) }
+    Layout(all, Modifier.fillMaxWidth()) { cards, c ->
+        val gap = 14.dp.roundToPx(); val between = 16.dp.roundToPx(); val even = 24.dp.roundToPx()
+        val first = maxOf(0, ((c.maxWidth - between) * part / (part + 1)).toInt())
+        val old = kept[0].takeIf { it.size == cards.size }
+        val to = IntArray(cards.size)
+        val ends = IntArray(2)
+        val at = cards.mapIndexed { i, m ->
+            val n = old?.get(i) ?: if (i == cards.lastIndex && abs(ends[0] - ends[1]) <= even) BOTH else if (ends[1] < ends[0]) 1 else 0
+            to[i] = n
+            val p = m.measure(Constraints.fixedWidth(if (n == BOTH) c.maxWidth else if (n == 0) first else maxOf(0, c.maxWidth - between - first)))
+            val y = if (n == BOTH) maxOf(ends[0], ends[1]) else ends[n]
+            if (n == BOTH) ends.fill(y + p.height + gap) else ends[n] += p.height + gap
+            Triple(p, if (n == 1) first + between else 0, y)
+        }
+        kept[0] = to
+        layout(c.maxWidth, maxOf(0, maxOf(ends[0], ends[1]) - gap)) { for ((p, x, y) in at) p.place(x, y) }
     }
 }
 /** A column that scrolls on its own, with room for the hard shadows its cards throw. */

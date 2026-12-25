@@ -1,6 +1,9 @@
 package com.appledhd.planner
 
 import com.appledhd.planner.core.*
+import androidx.compose.ui.test.onNodeWithText
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -27,6 +30,12 @@ class LargeShots : Stage() {
     @Test @Config(qualifiers = "w1180dp-h820dp-land-mdpi") fun wide() = all("w")
     @Test @Config(qualifiers = "w800dp-h1280dp-mdpi") fun tablet() = all("t")
     @Test @Config(qualifiers = "w891dp-h411dp-land-hdpi") fun side() = all("s")
+    /** With a section switched off and nothing in the planner, the cards still fill both columns. */
+    @Test @Config(qualifiers = "w1534dp-h692dp-land-mdpi") fun hole() {
+        open(sample = false) { copy(sections = sections + ("cycle" to false)) }; act { scroll("home").dispatchRawDelta(9000f) }; shot("d-hole")
+        fun left(title: String) = c.onNodeWithText(title).fetchSemanticsNode().positionInRoot.x
+        assertEquals(left("nothing ahead"), left("no budget set"), 40f); assertEquals(left("no goals yet"), left("no notes yet"), 40f); assertTrue(left("no goals yet") > left("nothing ahead") + 200)
+    }
     @Test @Config(qualifiers = "w1534dp-h692dp-land-mdpi") fun short() { open(); shot("d-short") }
 }
 /** Somebody who needs the letters half as large again. */

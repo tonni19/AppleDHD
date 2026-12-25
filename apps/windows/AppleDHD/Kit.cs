@@ -295,6 +295,27 @@ public sealed partial class Tiles : Panel
     protected override Size ArrangeOverride(Size size) { double n = Count(size.Width), w = Math.Max(0, (size.Width - Gap * (n - 1)) / n), y = 0; foreach (var r in Rows(size.Width)) { double x = 0, h = r.Max(c => c.DesiredSize.Height); foreach (var c in r) { c.Arrange(new(x, y, w, c.DesiredSize.Height)); x += w + Gap; } y += h + Gap; } return size; }
 }
 
+/// Two columns of cards. Each card goes under the shorter one, so hiding a section never leaves a hole beside the others, and a last card that would stand alone on its line takes both.
+/// Where they went is kept in [Put] until home is opened again or a card comes or goes: a card that jumps across because another one grew is hard to follow.
+public sealed partial class Heap : Panel
+{
+    const int Both = 2;
+    public double Gap { get; set; } = 14; public double Between { get; set; } = 16; public double Part { get; set; } = 1; public required Dictionary<string, int[]> Put { get; init; } public required string Key { get; init; }
+    /// Goes down the columns with every card: where it stands, given its height at the width it has there.
+    double Walk(double room, Action<UIElement, Rect>? place)
+    {
+        var old = Put.TryGetValue(Key, out var was) && was.Length == Children.Count ? was : null; var to = new int[Children.Count]; var ends = new double[2]; double w = Math.Max(0, room - Between), first = w * Part / (Part + 1);
+        for (var i = 0; i < to.Length; i++)
+        {
+            var n = to[i] = old?[i] ?? (i == to.Length - 1 && Math.Abs(ends[0] - ends[1]) <= 24 ? Both : ends[1] < ends[0] ? 1 : 0); var wide = n == Both ? room : n == 0 ? first : w - first; var c = Children[i]; if (place is null) c.Measure(new(wide, double.PositiveInfinity));
+            var h = c.DesiredSize.Height; var y = n == Both ? ends.Max() : ends[n]; place?.Invoke(c, new(n == 1 ? first + Between : 0, y, wide, h)); if (n == Both) ends[0] = ends[1] = y + h + Gap; else ends[n] += h + Gap;
+        }
+        Put[Key] = to; return Math.Max(0, ends.Max() - Gap);
+    }
+    protected override Size MeasureOverride(Size room) => new(room.Width, Walk(room.Width, null));
+    protected override Size ArrangeOverride(Size size) { Walk(size.Width, (c, r) => c.Arrange(r)); return size; }
+}
+
 public static class More
 {
     public static T Tall<T>(this T el, double least) where T : FrameworkElement { el.MinHeight = least; return el; }

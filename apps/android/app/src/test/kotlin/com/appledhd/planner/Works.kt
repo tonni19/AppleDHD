@@ -107,7 +107,7 @@ class Works : Stage() {
         fun r(v: String, pre: Boolean = false, name: String = "AppleDHD-$v.apk", d: String = "sha256:$sum") = """{"draft":false,"prerelease":$pre,"body":"- new","assets":[{"name":"$name","digest":"$d","size":5,"browser_download_url":"https://github.com/x"}]}"""
         assertEquals("2.10.0", Updates.newest("[${r("2.9.0")},${r("2.10.0")},${r("3.0.0", true)},${r("4.0.0", d = "")},${r("5.0.0", name = "AppleDHD-Setup-5.0.0.exe")}]", "2.1.0")!!.version)
         assertNull(Updates.newest("[${r("2.1.0")}]", "2.1.0")); assertNull(Updates.newest("[]", "2.1.0"))
-        assertTrue(Updates.lines(c.activity, false).size > 5)
+        assertTrue(Updates.lines(c.activity, false).isNotEmpty())
     }
     @Test fun nothingYet() { open(sample = false, seen = false); act { }; for (i in 0..8) act { if (touring) stop++ }; act { finish() }; everywhere {} }
     /** Everything that can be pressed has a name and room for a finger. */

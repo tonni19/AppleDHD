@@ -1,6 +1,6 @@
 'use client';
 
-import type { CSSProperties, ReactNode } from 'react';
+import { Children, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useLayout } from '@/hooks/useLayout';
 import { CARD, FONT } from '@/lib/constants';
 import { DOW_LONG, MONTHS, parseISO } from '@/lib/date';
@@ -116,12 +116,39 @@ function Greeting({ data, today, streak }: HomeProps) {
   );
 }
 
-/** Two stacks side by side, so a short card never leaves a hole beside a tall one. */
-function Stacks({ left, right }: { left: ReactNode; right: ReactNode }) {
+/** Across both columns, for a last card that would stand alone on its line. */
+const BOTH = 2;
+/**
+ * Two columns side by side. Each card goes under the shorter one, so hiding a section never leaves a hole beside the others.
+ * Where they go is worked out when home opens or a card comes or goes, not while something in them changes: a card that jumps across is hard to follow.
+ */
+function Stacks({ parts = '1fr', children }: { parts?: string; children: ReactNode }) {
+  const cards = Children.toArray(children);
+  const box = useRef<HTMLDivElement>(null);
+  const seen = useRef('');
+  const [places, setPlaces] = useState<number[]>([]);
+  // After every drawing, because a card shows and hides by itself; the check against the last time ends it.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    const tall = cards.map((_, i) => box.current?.querySelector<HTMLElement>(`[data-card="${i}"]`)?.offsetHeight ?? 0);
+    const shown = tall.map(h => (h ? 1 : 0)).join('');
+    if (shown === seen.current) return;
+    seen.current = shown;
+    const last = shown.lastIndexOf('1');
+    const ends = [0, 0];
+    setPlaces(tall.map((h, i) => {
+      if (i === last && Math.abs(ends[0] - ends[1]) <= 24) return BOTH;
+      const to = ends[1] < ends[0] ? 1 : 0;
+      ends[to] += h;
+      return to;
+    }));
+  });
+  const column = (n: number) => cards.map((c, i) => ((places[i] ?? i % 2) === n ? <div key={i} data-card={i} style={{ display: 'flow-root' }}>{c}</div> : null));
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', columnGap: 16, alignItems: 'start' }}>
-      <div>{left}</div>
-      <div>{right}</div>
+    <div ref={box} style={{ display: 'grid', gridTemplateColumns: `minmax(0,${parts}) minmax(0,1fr)`, columnGap: 16, alignItems: 'start' }}>
+      <div>{column(0)}</div>
+      <div>{column(1)}</div>
+      <div style={{ gridColumn: '1 / -1' }}>{column(BOTH)}</div>
     </div>
   );
 }
@@ -215,21 +242,19 @@ function TabletHome(props: HomeProps) {
       <Greeting {...props} />
       {props.nowCard}
       <Board {...props} rows={3} />
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.15fr) minmax(0,1fr)', columnGap: 16, alignItems: 'start' }}>
-        <div>{props.dayPage}</div>
-        <div>
-          <WrapCard {...props} />
-          <MissedCard {...props} />
-          <SlippedCard {...props} />
-          <PinnedCard {...props} fixed />
-          <SomedayCard {...props} fixed />
-          <UpcomingCard {...props} fixed />
-          <GoalsCard {...props} fixed />
-          <CycleCard {...props} fixed />
-          <BudgetCard {...props} fixed />
-          <NotesCard {...props} fixed />
-        </div>
-      </div>
+      <Stacks parts="1.15fr">
+        <div style={{ marginBottom: 14 }}>{props.dayPage}</div>
+        <WrapCard {...props} />
+        <MissedCard {...props} />
+        <SlippedCard {...props} />
+        <PinnedCard {...props} fixed />
+        <SomedayCard {...props} fixed />
+        <UpcomingCard {...props} fixed />
+        <GoalsCard {...props} fixed />
+        <CycleCard {...props} fixed />
+        <BudgetCard {...props} fixed />
+        <NotesCard {...props} fixed />
+      </Stacks>
       {props.data.settings.artworkEnabled && <Scene width={560} style={{ height: 384, margin: '22px auto calc(-1 * var(--content-bottom))' }} />}
     </main>
   );
@@ -246,10 +271,15 @@ function DeskHome(props: HomeProps) {
         {/* The day is named in its own card beside the month; only a rail with no room for the streak needs a line up here. */}
         {mode === 'tabletWide' ? <Greeting {...props} /> : <h1 className="sr-only">home</h1>}
         <Board {...props} rows={null} />
-        <Stacks
-          left={wide ? <><SomedayCard {...props} fixed /><CycleCard {...props} fixed /></> : <><UpcomingCard {...props} fixed /><SomedayCard {...props} fixed /><CycleCard {...props} fixed /></>}
-          right={wide ? <><BudgetCard {...props} fixed /><NotesCard {...props} fixed /></> : <><PinnedCard {...props} fixed /><GoalsCard {...props} fixed /><BudgetCard {...props} fixed /><NotesCard {...props} fixed /></>}
-        />
+        <Stacks>
+          {!wide && <UpcomingCard {...props} fixed />}
+          {!wide && <PinnedCard {...props} fixed />}
+          {!wide && <GoalsCard {...props} fixed />}
+          <SomedayCard {...props} fixed />
+          <CycleCard {...props} fixed />
+          <BudgetCard {...props} fixed />
+          <NotesCard {...props} fixed />
+        </Stacks>
       </Column>
       <Column width={mode === 'tabletWide' ? 350 : wide ? 420 : 392} label="the day">
         {props.nowCard}

@@ -2,6 +2,10 @@
 
 What changed for the people who use it. The newest version is on top.
 
+## 2.1.1
+
+- The cards on home share the two columns evenly. With a section switched off there was a hole beside the others.
+
 ## 2.1.0
 
 - A new look, in peach, matcha or blueberry, with one clear card for what to do now.

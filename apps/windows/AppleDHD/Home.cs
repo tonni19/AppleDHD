@@ -39,16 +39,18 @@ public sealed partial class MainWindow
             case Mode.Low:
                 var rest = Column("home-rest", Evening(), MissedCard(), SlippedLine(), TodayFlow(), Pinned(), Ahead(false), Someday(false), GoalsCard(false), CycleCard(false), BudgetCard(false), NotesCard(false)); return Cols(4, (1, Column("home", NowCard(), SmallCalendar())), (1, rest));
             case Mode.Tablet:
-                var cards = Cols(16, (1.15, DayCard()), (1, Stack(14, Evening(), MissedCard(), SlippedCard(), Pinned(), Someday(true), Ahead(true), GoalsCard(true), CycleCard(true), BudgetCard(true), NotesCard(true)))); foreach (var c in cards.Children) ((FrameworkElement)c).VerticalAlignment = VerticalAlignment.Top;
+                var cards = Pair(1.15, DayCard(), Evening(), MissedCard(), SlippedCard(), Pinned(), Someday(true), Ahead(true), GoalsCard(true), CycleCard(true), BudgetCard(true), NotesCard(true));
                 var all = Stack(16, Greeting(), NowCard(), Board(3), cards); all.Margin = new(6, Top + 2, 24, art ? 22 : 26); var foot = Cafe(384); foot.MaxWidth = 560; return Scroll("home", art ? Under(all, foot, 0) : all, new(0));
         }
         var wide = mode == Mode.Wide; var narrow = mode == Mode.TabletWide; var aside = wide && (S.Shows("upcoming") || S.Shows("goals") || Pinnable is not null);
-        var left = wide ? Stack(14, Someday(true), CycleCard(true)) : Stack(14, Ahead(true), Someday(true), CycleCard(true)); var right = wide ? Stack(14, BudgetCard(true), NotesCard(true)) : Stack(14, Pinned(), GoalsCard(true), BudgetCard(true), NotesCard(true)); left.VerticalAlignment = right.VerticalAlignment = VerticalAlignment.Top;
-        var under = left.Children.Count == 0 ? right : right.Children.Count == 0 ? (UIElement)left : Cols(16, (1, left), (1, right));
+        var under = Pair(1, wide ? null : Ahead(true), wide ? null : Pinned(), wide ? null : GoalsCard(true), Someday(true), CycleCard(true), BudgetCard(true), NotesCard(true));
         var middle = Column("home", narrow ? Greeting() : null, Board(null), under); double w = narrow ? 350 : wide ? 420 : 392; UIElement?[] day = [NowCard(), Evening(), MissedCard(), SlippedCard(), DayCard()];
         FrameworkElement beside; if (narrow && art) { var stack = Stack(16, day); stack.Margin = new(5, Top + 2, 11, 18); beside = Scroll("home-day", Under(stack, Cafe(232), root.ActualHeight - FloorTall), new(0)); } else beside = Column("home-day", day); beside.Width = w;
         return (aside ? Row(4, Fill(middle), beside, Column("home-aside", Ahead(true), Pinned(), GoalsCard(true)).Wide(360)) : Row(4, Fill(middle), beside)).At(0, 0, 8);
     }
+    readonly Dictionary<string, int[]> placed = [];
+    /// Two columns of cards, balanced for the ones that are there. The first is [part] times as wide as the second.
+    Heap? Pair(double part, params UIElement?[] all) { var h = new Heap { Part = part, Put = placed, Key = $"{mode} {string.Concat(all.Select(e => e is null ? '-' : '+'))}" }; foreach (var e in all) if (e is not null) h.Children.Add(e); return h.Children.Count > 0 ? h : null; }
     /// A column that scrolls on its own, with room for the hard shadows its cards throw.
     Border Column(string key, params UIElement?[] all) => Scroll(key, Stack(16, all), new(5, Top + 2, 11, 26));
     /// Something at the very end of a page, or at the foot of the window when the page is short.
