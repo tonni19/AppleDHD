@@ -41,13 +41,13 @@ const signs = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "appledhd",
+  title: "AppleDHD",
   description: "A hand-drawn personal planner — calendar, tasks, goals, cycle, budget and notes, kept on your own device.",
-  applicationName: "appledhd",
+  applicationName: "AppleDHD",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
-    title: "appledhd",
+    title: "AppleDHD",
     // Transparent status bar so the artwork runs under it, as it will natively.
     statusBarStyle: "black-translucent",
   },

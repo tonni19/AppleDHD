@@ -65,7 +65,7 @@ import kotlin.math.abs
     fun length(n: Int?) = store.set { copy(cycleLength = n) }
     val left: @Composable () -> Unit = { Down(14) {
         Lay(bg = Rose.soft, radius = 22, pad = PaddingValues(15.dp, 12.dp, 15.dp, 14.dp)) {
-            if (c.lastStart == null) Aside("log your first period and appledhd will predict the next one. after two or more it averages your own cycle instead of guessing.", 17, ink, wrap = true)
+            if (c.lastStart == null) Aside("log your first period and AppleDHD will predict the next one. after two or more it averages your own cycle instead of guessing.", 17, ink, wrap = true)
             else Down(0) {
                 Aside(if (c.ongoing != null) "period ongoing" else if ((until ?: 0) < 0) "was expected" else if ((until ?: 0) <= 1) "next expected" else "next expected in $until days", 17, ink)
                 T(if (c.ongoing != null) "day ${maxOf(1, Days.between(c.ongoing!!.start, today) + 1)}" else if ((until ?: 0) < -1) "${-until!!} days ago" else Days.relative(c.nextStart!!, today), F.Show, 30, ink, tall = 1.2f)
@@ -111,7 +111,7 @@ import kotlin.math.abs
     val under = per * gone - spent
     val tone = if (under >= 0) Green else Gold
     val overview: @Composable () -> Unit = {
-        if (set <= 0) Empty("no budget set", "say how much you plan to spend and appledhd tracks the rest. you can log spending without one too.", { Art("budget", 44) }) { ChipBtn("set a budget", Plum.color, Plum.onSolid, tall = 44, size = 15, icon = "plus") { editBudget() } }
+        if (set <= 0) Empty("no budget set", "say how much you plan to spend and AppleDHD tracks the rest. you can log spending without one too.", { Art("budget", 44) }) { ChipBtn("set a budget", Plum.color, Plum.onSolid, tall = 44, size = 15, icon = "plus") { editBudget() } }
         else Down(13) {
             Across(7) { for ((k, name) in listOf("day" to "today", "week" to "this week", "month" to "this month")) Scope(name, scope == k, Modifier.weight(1f)) { budgetView = k } }
             Lay(radius = 22, pad = PaddingValues(14.dp, 11.dp, 14.dp, 14.dp)) { Column {

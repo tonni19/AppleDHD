@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   // to its id forever. Change it before the first submission if you want a
   // different domain.
   appId: 'com.appledhd.planner',
-  appName: 'appledhd',
+  appName: 'AppleDHD',
 
   // `next build` with output: 'export' writes here.
   webDir: 'out',

@@ -110,8 +110,8 @@ private fun Ui.visit(i: Intent) = try { context.startActivity(i.addFlags(Intent.
     } } } } }
     val alerts: @Composable () -> Unit = { Part("alerts") { Group {
         val blocked = S.notifications && !Remind.allowed(context)
-        row { Item("task reminders", "they come even while appledhd is closed") { Switch(S.notifications, "task reminders") { v -> store.set { copy(notifications = v) }; if (v) askForReminders() } } }
-        if (blocked) row { Does("android is holding them back", "notifications are off for appledhd. tap to allow them.", "bell", Gold.soft, Gold.ink) { if (Remind.mayAsk(context) && askForReminders()) Unit else visit(Intent(ACTION_APP_NOTIFICATION_SETTINGS).putExtra(EXTRA_APP_PACKAGE, context.packageName)) } }
+        row { Item("task reminders", "they come even while AppleDHD is closed") { Switch(S.notifications, "task reminders") { v -> store.set { copy(notifications = v) }; if (v) askForReminders() } } }
+        if (blocked) row { Does("android is holding them back", "notifications are off for AppleDHD. tap to allow them.", "bell", Gold.soft, Gold.ink) { if (Remind.mayAsk(context) && askForReminders()) Unit else visit(Intent(ACTION_APP_NOTIFICATION_SETTINGS).putExtra(EXTRA_APP_PACKAGE, context.packageName)) } }
         if (S.notifications && Build.VERSION.SDK_INT >= 31 && !(context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).canScheduleExactAlarms()) row { Does("reminders on the dot", "android is letting them run a few minutes late. tap to allow exact timing.", "clock", Gold.soft, Gold.ink) { visit(Intent(ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:${context.packageName}"))) } }
         if (S.notifications) row { Item("usual reminder", "what a new task with a time starts with") { Choice("usual reminder", S.remindBy, listOf(null to "none", 0 to "at the time", 5 to "5 min before", 10 to "10 min before", 30 to "30 min before", 60 to "1 hour before").let { l -> if (l.any { it.first == S.remindBy }) l else l + (S.remindBy to "${S.remindBy} min before") }) { v -> store.set { copy(remindBy = v) } } } }
     } } }
@@ -120,7 +120,7 @@ private fun Ui.visit(i: Intent) = try { context.startActivity(i.addFlags(Intent.
         row { Item("look for them by itself", "from github, over wi-fi. it asks for the newest version and sends nothing about you") { Switch(Updates.auto, "look for new versions by itself") { Updates.auto = it; if (it) Updates.look(this@SettingsPage, true) } } }
         if (Updates.lines(context, false).isNotEmpty()) row { Does("what is new in ${BuildConfig.VERSION_NAME}", "the changes, in a few lines", "note", C.pale, C.said) { news(false) } }
     } } }
-    val safe: @Composable () -> Unit = { Part("your data", if (cloud?.on == true) "appledhd keeps everything on this device, and a copy in your own google drive. nobody else gets it." else "appledhd keeps everything on this device and sends it nowhere. keep a backup somewhere safe.") { Down(13) {
+    val safe: @Composable () -> Unit = { Part("your data", if (cloud?.on == true) "AppleDHD keeps everything on this device, and a copy in your own google drive. nobody else gets it." else "AppleDHD keeps everything on this device and sends it nowhere. keep a backup somewhere safe.") { Down(13) {
         Group {
             row { Does("back up to a file", "saves every task, goal, note and record", "download", Green.soft, Green.ink) { backUp() } }
             asks("restore", "restore from a backup", "from this app, the website or your computer", "upload", Plum.soft, Plum.ink) { restore() }
@@ -129,9 +129,9 @@ private fun Ui.visit(i: Intent) = try { context.startActivity(i.addFlags(Intent.
         }
         val hot = armed == "erase"
         Big(if (hot && cloud?.on == true) "press again to erase it on every device" else if (hot) "press again to erase it all" else "erase everything", if (hot) Danger.ink else Danger.soft, if (hot) Color.White else Danger.ink, Modifier.fillMaxWidth(), 52, 15, "trash") { sure("erase", true) { store.replace(Planner(settings = S.copy(pinnedNote = null)), "everything erased"); selected = null; turned = null } }
-        Aside("appledhd ${BuildConfig.VERSION_NAME} · your planner, on your device", 15, m = Modifier.fillMaxWidth(), align = TextAlign.Center)
+        Aside("AppleDHD ${BuildConfig.VERSION_NAME} · your planner, on your device", 15, m = Modifier.fillMaxWidth(), align = TextAlign.Center)
     } } }
-    val devices: @Composable () -> Unit = { cloud?.takeIf { it.can }?.let { c -> Part("your devices", if (c.on) "what you change on one is on the others a moment later. it goes through your own google drive, in a folder only appledhd can open." else "sign in with google on each of them, and they share one planner. it is kept in your own google drive, in a folder only appledhd can open.") { Together(c, armed == "uncloud") { sure("uncloud", true) { c.delete() } } } } }
+    val devices: @Composable () -> Unit = { cloud?.takeIf { it.can }?.let { c -> Part("your devices", if (c.on) "what you change on one is on the others a moment later. it goes through your own google drive, in a folder only AppleDHD can open." else "sign in with google on each of them, and they share one planner. it is kept in your own google drive, in a folder only AppleDHD can open.") { Together(c, armed == "uncloud") { sure("uncloud", true) { c.delete() } } } } }
     Screen("settings", C.card, { Header("settings", null, Plain, back, "settings") }) {
         if (side) Beside(28, 1040, 1f to { Down(20) { devices(); use(); help(); fresh(); safe() } }, 1f to { Down(20) { day(); look(); ahead(); money(); alerts() } })
         else Down(20) { devices(); use(); help(); day(); menu(); look(); ahead(); money(); alerts(); fresh(); safe() }
@@ -141,7 +141,7 @@ private fun Ui.visit(i: Intent) = try { context.startActivity(i.addFlags(Intent.
 @Composable private fun Ui.Together(c: Cloud, hot: Boolean, delete: () -> Unit) {
     fun ago(t: Double): String { val m = ((now - t) / 60000).toInt(); return if (m < 1) "just now" else if (m < 60) "$m min ago" else if (m < 1440) "${many(m / 60, "hour")} ago" else "${many(m / 1440, "day")} ago" }
     Group {
-        if (c.state == "asking") row { Item("asking google", "it wants to know whether appledhd may keep your planner in its own folder") { ChipBtn("never mind", C.pale, C.said) { c.asking(false) } } }
+        if (c.state == "asking") row { Item("asking google", "it wants to know whether AppleDHD may keep your planner in its own folder") { ChipBtn("never mind", C.pale, C.said) { c.asking(false) } } }
         else if (!c.on) row { Item("not signed in", c.why.ifEmpty { "your planner is only on this device" }) { ChipBtn("sign in with google", C.red, C.onRed) { signIn() } } }
         else {
             val bad = c.state == "failed"
@@ -174,7 +174,7 @@ fun Ui.backUp() = files.save("appledhd-backup-$today.json", "application/json") 
 fun Ui.restore() = files.open { from ->
     val text = from.readNBytesUpTo(50_000_000)
     val d = text?.let { Saved.read(it.toString(Charsets.UTF_8)) }
-    if (d == null) tell("that file is not an appledhd backup, so nothing was changed") else { selected = null; turned = null; store.replace(d, "restored from backup") }
+    if (d == null) tell("that file is not an AppleDHD backup, so nothing was changed") else { selected = null; turned = null; store.replace(d, "restored from backup") }
 }
 /** The whole of it, or nothing when it is larger than any planner could be. */
 private fun InputStream.readNBytesUpTo(most: Int): ByteArray? { val out = java.io.ByteArrayOutputStream(); val b = ByteArray(1 shl 16); while (true) { val n = read(b); if (n < 0) return out.toByteArray(); out.write(b, 0, n); if (out.size() > most) return null } }

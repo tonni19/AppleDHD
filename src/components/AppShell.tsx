@@ -269,7 +269,7 @@ export function AppShell() {
   const importBackup = useCallback((file: File) => {
     file.text().then(
       text => { replaceAll(deserialise(text), 'restored from backup'); setSelected(null); setView(null); },
-    ).catch(() => setNotice({ message: 'that file is not an appledhd backup, so nothing was changed' }));
+    ).catch(() => setNotice({ message: 'that file is not an AppleDHD backup, so nothing was changed' }));
   }, [replaceAll]);
 
   // Physical confirmation for the actions that change something. Reads the
@@ -488,7 +488,7 @@ export function AppShell() {
   // ---- where you are ---------------------------------------------------
   const openNoteTitle = nav.screen.name === 'note' ? data.lists.find(l => l.id === nav.screen.param)?.title : undefined;
   const pageTitle = dayParam ? prettyFull(dayParam) : openNoteTitle ?? PAGE_TITLE[nav.screen.name];
-  useEffect(() => { document.title = pageTitle ? `${pageTitle} · appledhd` : 'appledhd'; }, [pageTitle]);
+  useEffect(() => { document.title = pageTitle ? `${pageTitle} · AppleDHD` : 'AppleDHD'; }, [pageTitle]);
 
   const { look, weekStart } = data.settings;
   const picking = useMemo(() => ({ today, weekStart }), [today, weekStart]);

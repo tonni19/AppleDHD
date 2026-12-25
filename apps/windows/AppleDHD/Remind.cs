@@ -7,7 +7,7 @@ using Windows.UI.Notifications;
 
 namespace AppleDHD;
 
-/// The reminders are handed to Windows a month ahead, so they come whether appledhd is open or not and nothing has to run for them.
+/// The reminders are handed to Windows a month ahead, so they come whether AppleDHD is open or not and nothing has to run for them.
 /// Windows learns of the app only when there is a first reminder to show.
 public static partial class Remind
 {
@@ -56,7 +56,7 @@ public static partial class Remind
     }
     static void Register()
     {
-        using (var k = Registry.CurrentUser.CreateSubKey(Classes + @"AppUserModelId\" + Who)) { k.SetValue("DisplayName", "appledhd"); k.SetValue("IconUri", Path.Combine(AppContext.BaseDirectory, "Assets", "appledhd.png")); k.SetValue("IconBackgroundColor", "FFFAE5D8"); }
+        using (var k = Registry.CurrentUser.CreateSubKey(Classes + @"AppUserModelId\" + Who)) { k.SetValue("DisplayName", "AppleDHD"); k.SetValue("IconUri", Path.Combine(AppContext.BaseDirectory, "Assets", "appledhd.png")); k.SetValue("IconBackgroundColor", "FFFAE5D8"); }
         using (var k = Registry.CurrentUser.CreateSubKey(Classes + "appledhd")) { k.SetValue("", "URL:appledhd"); k.SetValue("URL Protocol", ""); using var c = k.CreateSubKey(@"shell\open\command"); c.SetValue("", $"\"{Environment.ProcessPath}\" \"%1\""); }
     }
 }

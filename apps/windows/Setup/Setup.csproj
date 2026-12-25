@@ -12,7 +12,7 @@
     <Version>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)..\VERSION').Trim())</Version>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Product>AppleDHD</Product>
-    <Description>appledhd setup</Description>
+    <Description>AppleDHD setup</Description>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
@@ -23,7 +23,7 @@
     <UseSystemResourceKeys>true</UseSystemResourceKeys>
     <DebugType>none</DebugType>
     <Company>tonni19</Company>
-    <AssemblyTitle>appledhd setup</AssemblyTitle>
+    <AssemblyTitle>AppleDHD setup</AssemblyTitle>
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="side.png" LogicalName="side.png" />

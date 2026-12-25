@@ -28,7 +28,7 @@ k = 290 / max(logo.size)
 logo = logo.resize((round(logo.width * k), round(logo.height * k)), Image.LANCZOS)
 p.paste(logo, ((W - logo.width) // 2, 92), logo)
 f = ImageFont.truetype(str(A / "Fredoka-Bold.ttf"), 84)
-d.text((W / 2, 452), "appledhd", font=f, fill=ink, anchor="mm")
+d.text((W / 2, 452), "AppleDHD", font=f, fill=ink, anchor="mm")
 out = HERE / "windows" / "Setup"
 p.save(out / "side.png", optimize=True)
 small = Image.open(A / "logo.png").convert("RGBA").crop(Image.open(A / "logo.png").convert("RGBA").getbbox())

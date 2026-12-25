@@ -148,7 +148,7 @@ export async function renderListPng(list: ListNote, today: string): Promise<Note
 
   x.fillStyle = '#7d5347';
   x.font = `400 24px ${bodyFont}`;
-  x.fillText('appledhd · ' + prettyFull(today), bx + inner + 28, y + 34);
+  x.fillText('AppleDHD · ' + prettyFull(today), bx + inner + 28, y + 34);
 
   y += 66;
   x.strokeStyle = 'rgba(107,50,38,.35)';

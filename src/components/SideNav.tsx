@@ -103,7 +103,7 @@ export function SideNav({ tabs, active, says, streak, artwork, timer, onSelect, 
       {labels ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 'none', marginBottom: 10, minHeight: 56 }}>
           <span style={{ flex: 1 }}>
-            <button type="button" onClick={onHome} aria-label="appledhd, go to today" className="ap-quiet" style={{ margin: '0 -8px', padding: '0 8px', minHeight: 44, borderRadius: 14, fontFamily: FONT.display, fontWeight: 700, fontSize: 25, lineHeight: 1, color: 'var(--title)' }}>appledhd</button>
+            <button type="button" onClick={onHome} aria-label="AppleDHD, go to today" className="ap-quiet" style={{ margin: '0 -8px', padding: '0 8px', minHeight: 44, borderRadius: 14, fontFamily: FONT.display, fontWeight: 700, fontSize: 25, lineHeight: 1, color: 'var(--title)' }}>AppleDHD</button>
           </span>
           {streak && <span data-tour="streak" style={{ display: 'contents' }}><StreakBadge info={streak} /></span>}
           {onFold && <FoldButton slim={false} onClick={onFold} />}

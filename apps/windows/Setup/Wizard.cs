@@ -25,7 +25,7 @@ static unsafe partial class Wizard
     {
         p = plan; k = GetDpiForSystem() / 96.0; OleInitialize(0); var start = new GdiIn { Version = 1 }; nint gdi; GdiplusStartup(&gdi, &start, null); side = Picture("side.png"); corner = Picture("corner.png"); white = GetStockObject(0);
         text = Font(9, 400); bold = Font(9, 700); title = Font(14, 600); var self = GetModuleHandleW(null);
-        fixed (char* name = "AppleDHDSetup", caption = "appledhd Setup")
+        fixed (char* name = "AppleDHDSetup", caption = "AppleDHD Setup")
         {
             var c = new Class { Size = (uint)sizeof(Class), Proc = &Proc, Instance = self, Icon = LoadIconW(self, 32512), IconSmall = LoadIconW(self, 32512), Cursor = LoadCursorW(0, 32512), Back = white, Name = name }; RegisterClassExW(&c);
             const uint style = 0x00CA0000; var r = new Rect { R = S(W), B = S(H) }; AdjustWindowRectEx(&r, style, 0, 0); int w = r.R - r.L, h = r.B - r.T; win = CreateWindowExW(0, name, caption, style | 0x02000000, (GetSystemMetrics(0) - w) / 2, (GetSystemMetrics(1) - h) / 2, w, h, 0, 0, self, 0);
@@ -45,24 +45,24 @@ static unsafe partial class Wizard
         switch (to)
         {
             case Page.Welcome:
-                var same = p.Was == p.Version; Say(same ? "Install appledhd again" : update ? $"Update appledhd to {p.Version}" : "Welcome to appledhd", title, L, 24, Wide, 32);
-                Say(update ? (same ? $"Version {p.Was} is already on this computer. Setup can install it again, which repairs missing or damaged files." : $"This computer has version {p.Was}. Setup will replace it with version {p.Version}.") + "\n\nYour planner stays as it is: every task, goal, note and record.\n\nIf appledhd is open, it is closed first and saves on its way out."
+                var same = p.Was == p.Version; Say(same ? "Install AppleDHD again" : update ? $"Update AppleDHD to {p.Version}" : "Welcome to AppleDHD", title, L, 24, Wide, 32);
+                Say(update ? (same ? $"Version {p.Was} is already on this computer. Setup can install it again, which repairs missing or damaged files." : $"This computer has version {p.Was}. Setup will replace it with version {p.Version}.") + "\n\nYour planner stays as it is: every task, goal, note and record.\n\nIf AppleDHD is open, it is closed first and saves on its way out."
                     : $"Setup will install version {p.Version} on this computer.\n\nA planner for tasks, goals, money, notes and your cycle. Everything you enter stays on this computer.\n\nIt is installed for you only, so no administrator rights are needed.\n\nClick Next to continue, or Cancel to leave Setup.", text, L, 68, Wide, 250); if (update) go = same ? "&Install" : "&Update"; break;
             case Page.Licence:
                 var area = Add("EDIT", Resource("LICENSE").Replace("\r", "").Replace("\n", "\r\n"), 0x50210844, 22, Head + 16, W - 44, 214, 0, text, 0x200); SendMessageW(area, 0xB1, 0, 0);
                 agree = Add("BUTTON", "I &accept the licence", 0x50030009, 22, Head + 242, W - 44, 22, 20, text); var no = Add("BUTTON", "I &do not accept the licence", 0x50000009, 22, Head + 266, W - 44, 22, 21, text); SendMessageW(agreed ? agree : no, 0xF1, 1, 0); prior = true; on = agreed; focus = agreed ? next : no; break;
             case Page.Folder:
-                Say("Setup will install appledhd into this folder. To choose another one, click Browse.", text, 22, Head + 20, W - 44, 40); folder = Add("EDIT", p.Home, 0x50010080, 22, Head + 62, W - 150, 25, 22, text, 0x200); Add("BUTTON", "B&rowse...", 0x50010000, W - 118, Head + 61, 96, 27, 23, text);
+                Say("Setup will install AppleDHD into this folder. To choose another one, click Browse.", text, 22, Head + 20, W - 44, 40); folder = Add("EDIT", p.Home, 0x50010080, 22, Head + 62, W - 150, 25, 22, text, 0x200); Add("BUTTON", "B&rowse...", 0x50010000, W - 118, Head + 61, 96, 27, 23, text);
                 Say($"It takes {p.Size / 1_000_000} MB. Your planner is kept apart from the program, so updates never touch it.", text, 22, Head + 108, W - 44, 40); prior = true; break;
             case Page.Icons:
-                Say("Where would you like to find appledhd?", text, 22, Head + 20, W - 44, 22); var menu = Add("BUTTON", "In the Start menu", 0x58000002, 22, Head + 50, W - 44, 24, 0, text); SendMessageW(menu, 0xF1, 1, 0);
+                Say("Where would you like to find AppleDHD?", text, 22, Head + 20, W - 44, 22); var menu = Add("BUTTON", "In the Start menu", 0x58000002, 22, Head + 50, W - 44, 24, 0, text); SendMessageW(menu, 0xF1, 1, 0);
                 desktop = Add("BUTTON", "On the &desktop too", 0x50010003, 22, Head + 78, W - 44, 24, 24, text); SendMessageW(desktop, 0xF1, p.Desktop ? 1 : 0, 0); Say("Setup is ready. Click Install to begin, or Back to change something.", text, 22, Head + 124, W - 44, 40); prior = true; go = "&Install"; break;
             case Page.Work:
-                doing = Say(update ? "Closing appledhd and getting ready..." : "Getting ready...", text, 22, Head + 24, W - 44, 22); bar = Add("msctls_progress32", "", 0x50000000, 22, Head + 50, W - 44, 20, 0, text); on = false; focus = 0;
+                doing = Say(update ? "Closing AppleDHD and getting ready..." : "Getting ready...", text, 22, Head + 24, W - 44, 22); bar = Add("msctls_progress32", "", 0x50000000, 22, Head + 50, W - 44, 20, 0, text); on = false; focus = 0;
                 over = false; failed = null; at = 0; doingNow = ""; new Thread(() => { try { p.Work(p, (n, what) => { at = n; doingNow = what; }); } catch (Exception e) { failed = e; } over = true; }).Start(); SetTimer(win, 1, 60, 0); break;
             case Page.Done:
-                Say(update ? p.Was == p.Version ? "appledhd is installed again" : "appledhd is up to date" : "appledhd is ready", title, L, 24, Wide, 32); Say(update ? $"You have version {p.Version} now. The settings of the app say what is new in it." : "You will find it in the Start menu.\n\nNew versions arrive by themselves. You can switch that off in the settings of the app.", text, L, 68, Wide, 110);
-                open = Add("BUTTON", "&Open appledhd now", 0x50010003, L, 176, Wide, 24, 25, text); SendMessageW(open, 0xF1, p.Open ? 1 : 0, 0); go = "&Finish"; break;
+                Say(update ? p.Was == p.Version ? "AppleDHD is installed again" : "AppleDHD is up to date" : "AppleDHD is ready", title, L, 24, Wide, 32); Say(update ? $"You have version {p.Version} now. The settings of the app say what is new in it." : "You will find it in the Start menu.\n\nNew versions arrive by themselves. You can switch that off in the settings of the app.", text, L, 68, Wide, 110);
+                open = Add("BUTTON", "&Open AppleDHD now", 0x50010003, L, 176, Wide, 24, 25, text); SendMessageW(open, 0xF1, p.Open ? 1 : 0, 0); go = "&Finish"; break;
             case Page.Failed:
                 Say("That did not work", title, L, 24, Wide, 32); Say(p.Why(failed!) + "\n\nNothing was changed" + (update ? ", the version you had still works" : "") + ". Close what is in the way and try again.", text, L, 68, Wide, 200); go = "&Try again"; stop = "Close"; break;
         }
@@ -71,7 +71,7 @@ static unsafe partial class Wizard
     }
     static (string, string) Heading => page switch
     {
-        Page.Licence => ("Licence", "Please read this before you install appledhd."), Page.Folder => ("Where to install it", "Choose the folder for the program."), Page.Icons => ("Shortcuts", "Choose how you want to start appledhd."),
+        Page.Licence => ("Licence", "Please read this before you install AppleDHD."), Page.Folder => ("Where to install it", "Choose the folder for the program."), Page.Icons => ("Shortcuts", "Choose how you want to start AppleDHD."),
         _ => (p.Was is not null ? "Updating" : "Installing", "This takes a few seconds."),
     };
     static void Next()
@@ -80,7 +80,7 @@ static unsafe partial class Wizard
         {
             case Page.Welcome: Go(p.Was is not null ? Page.Work : Page.Licence); break;
             case Page.Licence: Go(Page.Folder); break;
-            case Page.Folder: var to = p.Into(Text(folder)); if (p.Check(to) is { } wrong) { Box.Tell("appledhd Setup", "That folder cannot be used", wrong, true); SetFocus(folder); break; } p.Home = Path.GetFullPath(to); Go(Page.Icons); break;
+            case Page.Folder: var to = p.Into(Text(folder)); if (p.Check(to) is { } wrong) { Box.Tell("AppleDHD Setup", "That folder cannot be used", wrong, true); SetFocus(folder); break; } p.Home = Path.GetFullPath(to); Go(Page.Icons); break;
             case Page.Icons: p.Desktop = SendMessageW(desktop, 0xF0, 0, 0) == 1; Go(Page.Work); break;
             case Page.Done: p.Open = SendMessageW(open, 0xF0, 0, 0) == 1; DestroyWindow(win); break;
             case Page.Failed: Go(Page.Work); break;
@@ -89,11 +89,11 @@ static unsafe partial class Wizard
     static void Leave()
     {
         if (page == Page.Work) return; if (page is Page.Done or Page.Failed) { p.Open = false; DestroyWindow(win); return; }
-        fixed (char* t = "appledhd Setup", m = p.Was is null ? "appledhd is not installed yet. Leave Setup?" : "The update is not done yet. Leave Setup?") if (MessageBoxW(win, m, t, 0x24) == 6) DestroyWindow(win);
+        fixed (char* t = "AppleDHD Setup", m = p.Was is null ? "AppleDHD is not installed yet. Leave Setup?" : "The update is not done yet. Leave Setup?") if (MessageBoxW(win, m, t, 0x24) == 6) DestroyWindow(win);
     }
     static void Browse()
     {
-        char* name = stackalloc char[260]; fixed (char* t = "Choose the folder that appledhd goes into.")
+        char* name = stackalloc char[260]; fixed (char* t = "Choose the folder that AppleDHD goes into.")
         {
             var b = new Folder { Owner = win, Name = name, Title = t, Flags = 0x41 }; var id = SHBrowseForFolderW(&b); if (id == 0) return; char* path = stackalloc char[1024]; if (SHGetPathFromIDListW(id, path) != 0) SetWindowTextW(folder, p.Into(new string(path))); CoTaskMemFree(id);
         }

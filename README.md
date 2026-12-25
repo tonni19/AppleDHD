@@ -1,6 +1,6 @@
-<p align="center"><img src="public/logo.png" alt="appledhd logo: a smiling apple cut in half" width="150"></p>
+<p align="center"><img src="public/logo.png" alt="AppleDHD logo: a smiling apple cut in half" width="150"></p>
 
-<h1 align="center">appledhd</h1>
+<h1 align="center">AppleDHD</h1>
 <p align="center"><b>One thing at a time.</b><br>
 A hand-drawn planner made with ADHD in mind. Free, no account needed, and what you write stays yours.</p>
 
@@ -20,7 +20,7 @@ A hand-drawn planner made with ADHD in mind. Free, no account needed, and what y
 <a href="CHANGELOG.md">What is new</a>
 </p>
 
-<p align="center"><img src="docs/hero.webp" alt="appledhd on a computer, a tablet and a phone"></p>
+<p align="center"><img src="docs/hero.webp" alt="AppleDHD on a computer, a tablet and a phone"></p>
 
 ---
 
@@ -45,7 +45,7 @@ A hand-drawn planner made with ADHD in mind. Free, no account needed, and what y
 
 ## Overview
 
-Most planners open on everything you have not done. appledhd opens on **one thing you could do now**, with its first small step and a button to start. The rest of the day waits underneath. Things that slipped past are offered back, not held against you.
+Most planners open on everything you have not done. AppleDHD opens on **one thing you could do now**, with its first small step and a button to start. The rest of the day waits underneath. Things that slipped past are offered back, not held against you.
 
 <table>
 <tr>
@@ -141,14 +141,14 @@ The Windows and Android apps add reminders with buttons, a copy of your planner 
 | Breaks work up and gives it a place in the day | [Learning to plan and manage time in a therapy group](https://pubmed.ncbi.nlm.nih.gov/20231319/) reduced inattention in adults with ADHD more than supportive therapy did (Solanto and others, 2010, a controlled trial) |
 | Suggests and never fills your day by itself, keeps the screen calm, and lets you hide what you do not use | A design choice: too much at once is its own problem |
 
-These studies support the ideas, not this app. appledhd itself has not been tested in a study. It is a planner, not medical advice or treatment.
+These studies support the ideas, not this app. AppleDHD itself has not been tested in a study. It is a planner, not medical advice or treatment.
 
 ---
 
 ## Your data
 
 - **It stays with you.** The planner is kept on your device. You do not need an account, no server of ours stores your planner, and there are no ads and no tracking.
-- **On several devices, if you want.** Sign in with Google and your devices share one planner. It is kept in your own Google Drive, in a folder only appledhd can open, and you can delete it from Settings. The [privacy page](https://appledhd.vercel.app/privacy/) says exactly what is kept where.
+- **On several devices, if you want.** Sign in with Google and your devices share one planner. It is kept in your own Google Drive, in a folder only AppleDHD can open, and you can delete it from Settings. The [privacy page](https://appledhd.vercel.app/privacy/) says exactly what is kept where.
 - **What goes online.** The website loads itself, and after that it also works offline. The Windows and Android apps ask GitHub whether there is a newer version, and send nothing about you. You can switch that off.
 - **Backups are up to you.** On the web, clearing your browser's data clears the planner too. Settings has *back up to a file* and *restore from a backup*. The same file works in every version.
 - **On Android,** the phone's own backup may keep a copy of app data in your Google account, if you have that turned on.
@@ -293,4 +293,4 @@ Fonts and libraries by others are listed in [THIRD-PARTY.md](THIRD-PARTY.md).
 
 Copyright (c) 2026 Sadia Noman Tonni. **All rights reserved.**
 
-You may use appledhd for free and read its code to learn from it. You may not copy, change, publish or sell the code, the name, the drawings or the design without written permission. The [full licence](LICENSE) says exactly what is allowed and how to ask.
+You may use AppleDHD for free and read its code to learn from it. You may not copy, change, publish or sell the code, the name, the drawings or the design without written permission. The [full licence](LICENSE) says exactly what is allowed and how to ask.

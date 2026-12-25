@@ -100,7 +100,7 @@ export function BudgetScreen(props: Props) {
       <EmptyState
         icon={<SectionIcon slot="budget" size={44} />}
         title="no budget set"
-        hint="say how much you plan to spend and appledhd tracks the rest. you can log spending without one too."
+        hint="say how much you plan to spend and AppleDHD tracks the rest. you can log spending without one too."
         action={
           <button type="button" onClick={props.onOpenSettings} style={{ ...chipStyle('var(--budget)', 'var(--budget-on)'), height: 44, padding: '0 16px', fontSize: 15 }}>
             <Icon name="plus" size={15} strokeWidth={3} />set a budget

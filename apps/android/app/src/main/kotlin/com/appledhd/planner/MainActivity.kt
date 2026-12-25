@@ -41,7 +41,7 @@ class MainActivity : ComponentActivity(), Files {
         val cloud = Cloud.of(this)
         val answer = if (r.resultCode == RESULT_OK) Play.end(this, r.data) else null
         val pass = answer?.let(Play::granted)
-        if (pass != null) cloud.enter(pass) else if (answer == null) cloud.asking(false) else cloud.refused("the box for appledhd's own folder in google drive was not ticked, so there is nowhere to keep the planner. try again and tick it")
+        if (pass != null) cloud.enter(pass) else if (answer == null) cloud.asking(false) else cloud.refused("the box for AppleDHD's own folder in google drive was not ticked, so there is nowhere to keep the planner. try again and tick it")
     }
     private fun signIn() {
         val cloud = Cloud.of(this)

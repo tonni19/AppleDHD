@@ -116,7 +116,7 @@ export class Cloud {
       this.aside(data);
       this.notes = this.begin('');
     }
-    const failed = back === 'box' ? "the box for appledhd's own folder in google drive was not ticked, so there is nowhere to keep the planner. try again and tick it"
+    const failed = back === 'box' ? "the box for AppleDHD's own folder in google drive was not ticked, so there is nowhere to keep the planner. try again and tick it"
       : back === 'no' ? 'you were not signed in. nothing was changed' : back === 'failed' ? 'google could not be reached. try again in a moment' : '';
     if (failed) this.say(failed);
     if (!this.notes) { this.show({ why: failed }); return; }

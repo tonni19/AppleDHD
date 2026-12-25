@@ -171,7 +171,7 @@ fun notePicture(ui: Ui, n: Note): Bitmap {
     p.style = Paint.Style.FILL; p.color = tint.toArgb(); c.drawCircle(126f, y + 46, 30f, p); p.style = Paint.Style.STROKE; p.strokeWidth = 8f; p.color = C.ink.toArgb(); c.drawCircle(126f, y + 46, 28f, p)
     fun put(x: StaticLayout, left: Float, top: Float) { c.save(); c.translate(left, top); x.draw(c); c.restore() }
     put(title, 184f, y); y += title.height + 6
-    put(write("appledhd · ${Days.prettyFull(ui.today)}", R.font.text, 46f, C.said, 1400), 186f, y); y += 104
+    put(write("AppleDHD · ${Days.prettyFull(ui.today)}", R.font.text, 46f, C.said, 1400), 186f, y); y += 104
     p.strokeWidth = 4f; p.color = C.ink.copy(alpha = 0.14f).toArgb()
     for (l in lines) { val h = row(l); put(l, 96f, y + (h - l.height) / 2f); c.drawLine(96f, y + h, 1584f, y + h, p); y += h }
     return b

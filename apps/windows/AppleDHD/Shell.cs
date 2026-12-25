@@ -63,7 +63,7 @@ public sealed partial class MainWindow : Window
 
     public MainWindow()
     {
-        Now = this; Title = "appledhd"; Store.Open();
+        Now = this; Title = "AppleDHD"; Store.Open();
         ExtendsContentIntoTitleBar = true; host.Content = root; Content = host; foreach (var l in (Grid[])[room, frame, floor, menu, over, drag, said, guide]) root.Children.Add(l); SetTitleBar(drag);
         AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Standard; Dress();
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "appledhd.ico")); Settle();
@@ -130,7 +130,7 @@ public sealed partial class MainWindow : Window
         if (Here.Name == "search" && Side) { if (!sheets.Any(s => s.Name == "search")) Search(); }
         // The home pages roll under the caption buttons. The wall comes down over them there, so the two are never read through each other.
         if (on.Name == "home") frame.Children.Add(new Border { Height = Top, VerticalAlignment = VerticalAlignment.Top, IsHitTestVisible = false, Background = new LinearGradientBrush { StartPoint = new(0, 0), EndPoint = new(0, 1), GradientStops = { new() { Color = C(Wall), Offset = 0 }, new() { Color = C(Wall), Offset = 0.86 }, new() { Color = C(Wall, 0), Offset = 1 } } } });
-        Title = Here.Name switch { "home" => "appledhd", "day" => $"{Days.PrettyFull(Here.Param ?? today)} · appledhd", "note" => $"{D.Lists.FirstOrDefault(l => l.Id == Here.Param)?.Title ?? "note"} · appledhd", "focus" => "one thing · appledhd", var n => $"{(n == "notes" ? "notepad" : n)} · appledhd" };
+        Title = Here.Name switch { "home" => "AppleDHD", "day" => $"{Days.PrettyFull(Here.Param ?? today)} · AppleDHD", "note" => $"{D.Lists.FirstOrDefault(l => l.Id == Here.Param)?.Title ?? "note"} · AppleDHD", "focus" => "one thing · AppleDHD", var n => $"{(n == "notes" ? "notepad" : n)} · AppleDHD" };
         Awake(Here.Name == "focus" && Timed is not null); Speak();
         if (!inPage) { if (at is null) host.Focus(FocusState.Programmatic); return; }
         var back = kept.Values.Contains(at) ? at : key is null ? null : Find(frame, key) ?? Find(menu, key); (back is { IsEnabled: true } ? back : host).Focus(state == FocusState.Unfocused ? FocusState.Programmatic : state);
@@ -219,7 +219,7 @@ public sealed partial class MainWindow : Window
             if (word is not null && cap is not null) { b.PointerEntered += (_, _) => (word.Visibility, cap.Visibility) = (Visibility.Collapsed, Visibility.Visible); b.PointerExited += (_, _) => (word.Visibility, cap.Visibility) = (Visibility.Visible, Visibility.Collapsed); }
             b.Height = each; if (!Labels) b.Width = slim ? 48 : 72; return b;
         }
-        if (Labels) { var name = Btn(new Border { Padding = new(8, 6, 8, 6), Child = T("appledhd", F.Show, 25, tall: 1.1) }, "appledhd, go to today", Homeward, "Quiet", "home name", radius: 14); name.HorizontalAlignment = HorizontalAlignment.Left; var head = Row(4, Fill(name.At(-8, 0, 0, 0)), S.Streak ? Mark("streak", Streak()) : null, Quiet("chevronLeft", "fold the side bar", Fold, 17, "fold", 36).At(0, 0, -10, 0)); head.Height = 56; all.Children.Add(head.At(0, 0, 0, 8)); }
+        if (Labels) { var name = Btn(new Border { Padding = new(8, 6, 8, 6), Child = T("AppleDHD", F.Show, 25, tall: 1.1) }, "AppleDHD, go to today", Homeward, "Quiet", "home name", radius: 14); name.HorizontalAlignment = HorizontalAlignment.Left; var head = Row(4, Fill(name.At(-8, 0, 0, 0)), S.Streak ? Mark("streak", Streak()) : null, Quiet("chevronLeft", "fold the side bar", Fold, 17, "fold", 36).At(0, 0, -10, 0)); head.Height = 56; all.Children.Add(head.At(0, 0, 0, 8)); }
         else if (Roomy) all.Children.Add(Quiet("chevronRight", "open the side bar", Fold, 18, "fold"));
         all.Children.Add(Mark("add", AddButton(slim, Math.Clamp(tall - 640, 52, 62)))); var tabs = Stack(all.Spacing, [.. ShownTabs.Select((t, i) => Item(t, TabArt[t], Called(t), () => Select(t), $"{i + 1}", Stands(t)))]); all.Children.Add(Mark("tabs", tabs));
         all.Children.Add(new Microsoft.UI.Xaml.Shapes.Line { X2 = Labels ? 204 : slim ? 32 : 56, Stroke = B(Ink, 0.45), StrokeThickness = 3, StrokeDashArray = [0, 2], StrokeDashCap = PenLineCap.Round, Margin = Labels ? new(6, 6, 6, 6) : new(8, 4, 8, 4) });

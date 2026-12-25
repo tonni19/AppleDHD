@@ -6,7 +6,7 @@ using Microsoft.Win32;
 
 namespace AppleDHD.Setup;
 
-/// Installs, updates and removes appledhd for the current person only. No administrator rights, no services, nothing outside its own folder
+/// Installs, updates and removes AppleDHD for the current person only. No administrator rights, no services, nothing outside its own folder
 /// except a Start menu entry, a desktop shortcut if wanted, and the entry under Installed apps.
 ///
 ///   Setup.exe                      asks once, then installs or updates
@@ -15,7 +15,7 @@ namespace AppleDHD.Setup;
 ///   Setup.exe --pack dir out ver   used while building: puts a folder into an installer
 static unsafe class Program
 {
-    const string Name = "AppleDHD", Shown = "appledhd", Exe = "AppleDHD.exe", Key = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\AppleDHD";
+    const string Name = "AppleDHD", Shown = "AppleDHD", Exe = "AppleDHD.exe", Key = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\AppleDHD";
     static readonly string Root = Environment.GetEnvironmentVariable("DHD_SETUP_ROOT") ?? "";          // tests install somewhere else and leave Windows alone
     static bool Test => Root != "";
     static string Local => Test ? Root : Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
@@ -45,7 +45,7 @@ static unsafe class Program
         catch (Exception e)
         {
             if (quiet && args.Any(a => a.Equals("/open", StringComparison.OrdinalIgnoreCase)) && File.Exists(Path.Combine(Home, Exe))) Process.Start(new ProcessStartInfo(Path.Combine(Home, Exe)) { UseShellExecute = true })?.Dispose();      // the old version still works
-            if (!quiet) Box.Tell(Shown, "that did not work", Why(e) + "\n\nnothing was changed. if appledhd is open, close it and try again.", true);
+            if (!quiet) Box.Tell(Shown, "that did not work", Why(e) + "\n\nnothing was changed. if AppleDHD is open, close it and try again.", true);
             return 1;
         }
     }
@@ -88,8 +88,8 @@ static unsafe class Program
     /// The small build carries no texts for Windows' own errors, only their names, and those help nobody.
     static string Why(Exception e) => (e.HResult & 0xFFFF, e.Message.Contains(' ')) switch
     {
-        (32 or 33, _) => "another program is using one of appledhd's files.",
-        (5, _) when e is IOException or UnauthorizedAccessException => "windows did not allow appledhd's files to be replaced. another program may be using them.",
+        (32 or 33, _) => "another program is using one of AppleDHD's files.",
+        (5, _) when e is IOException or UnauthorizedAccessException => "windows did not allow AppleDHD's files to be replaced. another program may be using them.",
         (39 or 112, _) => "there is not enough room on the disk.",
         (_, true) => e.Message,
         _ => $"windows reported error {e.HResult:X8}."
@@ -100,7 +100,7 @@ static unsafe class Program
         // so an installer that stayed there would block itself.
         Environment.CurrentDirectory = Path.GetTempPath();
         string version; long total; using (Open(out version, out total, out _) ?? throw new Exception("this installer is not complete. download it again.")) { }
-        if (Environment.OSVersion.Version.Build < 19041) throw new Exception("appledhd needs Windows 10 version 2004 or newer.");
+        if (Environment.OSVersion.Version.Build < 19041) throw new Exception("AppleDHD needs Windows 10 version 2004 or newer.");
         var was = File.Exists(Path.Combine(Home, Exe)) ? FileVersionInfo.GetVersionInfo(Path.Combine(Home, Exe)) is { FileMajorPart: var a, FileMinorPart: var b, FileBuildPart: var c } ? $"{a}.{b}.{c}" : "?" : null;
         void Work(bool desktop, Action<int, string> at)
         {
@@ -189,7 +189,10 @@ static unsafe class Program
     static void Register(string version, long total, bool desktop)
     {
         var exe = Path.Combine(Home, Exe);
-        Directory.CreateDirectory(StartMenu); Shortcut.Write(Path.Combine(StartMenu, Shown + ".lnk"), exe, Home);
+        Directory.CreateDirectory(StartMenu);
+        // Written over, a shortcut would keep the small letters of its old name; deleted, it would lose its place in the Start menu.
+        foreach (var at in new[] { StartMenu, Desktop }) { var l = Path.Combine(at, Shown + ".lnk"); if (File.Exists(l)) File.Move(l, l); }
+        Shortcut.Write(Path.Combine(StartMenu, Shown + ".lnk"), exe, Home);
         if (desktop) { Directory.CreateDirectory(Desktop); Shortcut.Write(Path.Combine(Desktop, Shown + ".lnk"), exe, Home); }
         if (Test) return;
         using var k = Registry.CurrentUser.CreateSubKey(Key); var un = Path.Combine(Home, "Uninstall.exe");
@@ -202,7 +205,7 @@ static unsafe class Program
     static int AskRemove(bool quiet)
     {
         var home = Path.GetDirectoryName(Me)!; var all = false;
-        if (!File.Exists(Path.Combine(home, Exe))) throw new Exception("appledhd is not in this folder.");
+        if (!File.Exists(Path.Combine(home, Exe))) throw new Exception("AppleDHD is not in this folder.");
         if (!quiet && !Box.Ask(Shown, $"remove {Shown}?", "your planner stays on this computer, in case you come back.", "remove", "also delete my planner: every task, goal, note and record", ref all)) return 2;
         // A program cannot delete itself while it runs, so a copy in the temporary folder finishes the job.
         var copy = Path.Combine(Path.GetTempPath(), $"AppleDHD-remove-{Environment.ProcessId}.exe"); File.Copy(Me, copy, true);

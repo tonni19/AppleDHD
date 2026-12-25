@@ -63,7 +63,7 @@ export function CycleScreen({ periods, cycleLength, today, onAdd, onEdit, onDele
           </>
         ) : (
           <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 17, lineHeight: 1.35, color: 'var(--cycle-ink)' }}>
-            log your first period and appledhd will predict the next one. after two or more it averages your own cycle instead of guessing.
+            log your first period and AppleDHD will predict the next one. after two or more it averages your own cycle instead of guessing.
           </div>
         )}
       </div>

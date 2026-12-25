@@ -312,7 +312,7 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
     <>
       <SectionLabel>your data</SectionLabel>
       <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 15.5, color: 'var(--muted)', marginTop: -4, marginBottom: 10 }}>
-        {cloud.on ? 'appledhd keeps everything on this device, and a copy in your own google drive. nobody else gets it.' : 'appledhd keeps everything on this device and sends it nowhere. keep a backup somewhere safe.'}
+        {cloud.on ? 'AppleDHD keeps everything on this device, and a copy in your own google drive. nobody else gets it.' : 'AppleDHD keeps everything on this device and sends it nowhere. keep a backup somewhere safe.'}
       </div>
 
       {/* Private browsing and blocked site data mean nothing survives the tab
@@ -358,7 +358,7 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
 
       <EraseButton onConfirm={onResetAll} all={cloud.on} />
       <div style={{ fontFamily: FONT.hand, fontWeight: 400, fontSize: 14.5, color: 'var(--muted)', textAlign: 'center', marginTop: 10 }}>
-        appledhd · your planner, on your device
+        AppleDHD · your planner, on your device
       </div>
     </>
   );
@@ -408,8 +408,8 @@ function Together({ cloud: c, now }: { cloud: Shared; now: number }) {
     <>
       <SectionLabel>your devices</SectionLabel>
       <p style={note}>{c.on
-        ? 'what you change on one is on the others a moment later. it goes through your own google drive, in a folder only appledhd can open.'
-        : 'sign in with google on each of them, and they share one planner. it is kept in your own google drive, in a folder only appledhd can open.'}</p>
+        ? 'what you change on one is on the others a moment later. it goes through your own google drive, in a folder only AppleDHD can open.'
+        : 'sign in with google on each of them, and they share one planner. it is kept in your own google drive, in a folder only AppleDHD can open.'}</p>
       <SettingGroup>
         {!c.on ? (
           <SettingRow title="not signed in" hint={c.why || 'your planner is only on this device'} trailing={chip('sign in with google', c.signIn, true)} />

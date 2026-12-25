@@ -11,7 +11,7 @@ import com.appledhd.planner.core.*
 import java.io.File
 import java.io.IOException
 
-fun log(e: Throwable) { Log.w("appledhd", e) }
+fun log(e: Throwable) { Log.w("AppleDHD", e) }
 
 /** The planner on this phone: one file, written a moment after every change, with yesterday's kept beside it. */
 class Store(private val context: Context, private val home: File = context.filesDir) {
@@ -41,7 +41,7 @@ class Store(private val context: Context, private val home: File = context.files
     init { open() }
     private fun open() {
         if (!main.exists() && !spare.exists()) {
-            // The first appledhd for Android was the website in a frame, and kept its planner here.
+            // The first AppleDHD for Android was the website in a frame, and kept its planner here.
             context.getSharedPreferences("CapacitorStorage", Context.MODE_PRIVATE).getString("appledhd.data", null)?.let(Saved::read)?.let { data = it; found = true; dirty = true; flush() }
             return
         }

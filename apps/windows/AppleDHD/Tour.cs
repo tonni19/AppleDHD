@@ -18,7 +18,7 @@ public sealed partial class MainWindow
     bool touring; int step;
     List<Stop> Stops() => [.. new Stop[]
     {
-        new(null, "hi, welcome to appledhd", "a planner that lives on your own computer. let's take a quick look around, one thing at a time. it takes less than a minute."),
+        new(null, "hi, welcome to AppleDHD", "a planner that lives on your own computer. let's take a quick look around, one thing at a time. it takes less than a minute."),
         new("now", "start here", "one thing to do now, so there is nothing to choose. start it with a timer, put it off, or ask for another.", 32),
         new("calendar", "your month", DayBeside ? "pick any day and it opens next to the month. switch to a week when you want more detail, and drag a task to move it to another day." : "press any day to see what's on it. the dots are your tasks, and a day takes its colour from whatever sits at the top.", 32),
         new("today", DayBeside ? "the day" : "the rest of today", DayBeside ? "everything on the day you picked. add to it by typing the way you would say it, like “essay friday 5pm”." : "what is coming, by the clock, with the free time in between. press a circle when something is done.", 32),

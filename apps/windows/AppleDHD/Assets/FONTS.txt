@@ -1,4 +1,4 @@
-The letters in appledhd come from three open fonts, cut down and renamed for this app:
+The letters in AppleDHD come from three open fonts, cut down and renamed for this app:
 
   Fredoka       Copyright 2016 The Fredoka Project Authors (https://github.com/hafontia/Fredoka-One)
   Nunito        Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)

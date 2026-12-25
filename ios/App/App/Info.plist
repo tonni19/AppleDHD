@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-        <string>appledhd</string>
+        <string>AppleDHD</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -51,7 +51,7 @@
 	     API is touched without this string, so its absence is a crash, not a
 	     denied permission. Add-only: the app never reads the library. -->
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>appledhd saves a note as an image to your photo library when you tap save.</string>
+	<string>AppleDHD saves a note as an image to your photo library when you tap save.</string>
 	<key>UIRequiredDeviceCapabilities</key>
 	<array>
 		<string>armv7</string>

@@ -26,7 +26,7 @@ interface Step {
 /** The words fit the device: nobody taps an apple in a tab bar that is not there. */
 const stepsFor = ({ side, labels, dayBeside }: AppLayout, shares: boolean): Step[] => [
   {
-    title: 'hi, welcome to appledhd',
+    title: 'hi, welcome to AppleDHD',
     text: "a planner that lives on your own device. let's take a quick look around, one thing at a time. it takes less than a minute.",
   },
   {

@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.dp
 
 private class Stop(val at: String?, val title: String, val text: String, val round: Int = 24)
 private fun Ui.stops() = listOf(
-    Stop(null, "hi, welcome to appledhd", "a planner that lives on your own device. let's take a quick look around, one thing at a time. it takes less than a minute."),
+    Stop(null, "hi, welcome to AppleDHD", "a planner that lives on your own device. let's take a quick look around, one thing at a time. it takes less than a minute."),
     Stop("now", "start here", "one thing to do now, so there is nothing to choose. start it with a timer, put it off, or ask for another.", 32),
     Stop("calendar", "your month", if (dayBeside) "pick any day and it opens next to the month. switch to a week when you want more detail, and hold a task to carry it to another day." else "press any day to see what's on it. the dots are your tasks, and a day takes its colour from whatever sits at the top.", 32),
     Stop("today", if (dayBeside) "the day" else "the rest of today", if (dayBeside) "everything on the day you picked. add to it by typing the way you would say it, like “essay friday 5pm”." else "what is coming, by the clock, with the free time in between. press a circle when something is done.", 32),

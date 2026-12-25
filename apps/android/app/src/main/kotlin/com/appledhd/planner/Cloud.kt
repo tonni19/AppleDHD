@@ -35,7 +35,7 @@ import java.util.zip.InflaterInputStream
 
 /**
  * The same planner on every device a person signs in on. It goes through their own Google Drive, in the folder Drive keeps for this app: each device has
- * one file there with all it knows, and reads the files of the others. Nobody else's computer is in between, and appledhd can open nothing else in that Drive.
+ * one file there with all it knows, and reads the files of the others. Nobody else's computer is in between, and AppleDHD can open nothing else in that Drive.
  */
 class Cloud(private val context: Context, private val store: Store, private val keys: Keys, private val google: String = "https://www.googleapis.com", home: File = context.noBackupFilesDir) {
     /** Who hands out the permission: Android itself, or a test. */

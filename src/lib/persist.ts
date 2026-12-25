@@ -438,6 +438,6 @@ function isPlanner(raw: unknown): boolean {
 /** Reads a backup file. Throws when the file is not one. */
 export function deserialise(text: string): PersistedData {
   const raw: unknown = JSON.parse(text);
-  if (!isPlanner(raw)) throw new Error('not an appledhd backup');
+  if (!isPlanner(raw)) throw new Error('not an AppleDHD backup');
   return migrate(raw);
 }

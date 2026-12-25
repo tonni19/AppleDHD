@@ -53,7 +53,7 @@ object Updates {
         if (!can(ui.context)) return
         val here = BuildConfig.VERSION_NAME
         val seen = book.getString("seen", null)
-        if (seen != here) { book.edit().putString("seen", here).apply(); if (seen != null && lines(app, false).isNotEmpty()) ui.tell("appledhd is now version $here", "what is new", 15000) { ui.news(false) } }
+        if (seen != here) { book.edit().putString("seen", here).apply(); if (seen != null && lines(app, false).isNotEmpty()) ui.tell("AppleDHD is now version $here", "what is new", 15000) { ui.news(false) } }
         if (auto && System.currentTimeMillis() - book.getLong("looked", 0) > 4 * 3600_000L) look(ui, true)
     }
 
@@ -89,7 +89,7 @@ object Updates {
                 next = found.version; notes = found.notes
                 val metered = (app.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager).isActiveNetworkMetered
                 if (!withContext(Dispatchers.IO) { whole(found) }) {
-                    if (!get || metered && !asked) { state = "found"; ui.tell("version ${found.version} of appledhd is out", "get it", 12000) { look(ui, true, true) }; return@launch }
+                    if (!get || metered && !asked) { state = "found"; ui.tell("version ${found.version} of AppleDHD is out", "get it", 12000) { look(ui, true, true) }; return@launch }
                     part = 0f; state = "coming"
                     withContext(Dispatchers.IO) { fetch(found) }
                 }
