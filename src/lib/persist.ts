@@ -277,6 +277,8 @@ function toSettings(raw: unknown, legacyCycle: number | null): Settings {
     remindBy: o.remindBy === undefined ? DEFAULT_SETTINGS.remindBy : o.remindBy === null ? null : Math.max(0, num(o.remindBy, 10)),
     tabs: toTabs(o.tabs),
     wrapped: isISO(o.wrapped) ? o.wrapped : null,
+    slimSide: bool(o.slimSide),
+    showKeys: bool(o.showKeys),
   };
 }
 

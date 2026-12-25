@@ -209,6 +209,10 @@ export interface Settings {
   tabs: PickedTab[];
   /** The last evening the day was closed, so it is asked once. */
   wrapped: string | null;
+  /** The side bar of a large window folded to its drawings. */
+  slimSide: boolean;
+  /** Little key caps next to what a key does. */
+  showKeys: boolean;
 }
 
 export type BestTime = 'morning' | 'afternoon' | 'evening';

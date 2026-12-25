@@ -17,7 +17,7 @@ public static class Undo
             {
                 Look = Was(s => s.Look), Currency = Was(s => s.Currency), WeekStart = Was(s => s.WeekStart), UpcomingDays = Was(s => s.UpcomingDays), CardOpacity = Was(s => s.CardOpacity), ArtworkUrl = Was(s => s.ArtworkUrl), ArtworkEnabled = Was(s => s.ArtworkEnabled),
                 Sections = Was(s => s.Sections), Collapsed = Was(s => s.Collapsed), Haptics = Was(s => s.Haptics), Notifications = Was(s => s.Notifications), CycleLength = Was(s => s.CycleLength), PinnedNote = Was(s => s.PinnedNote), GuideSeen = Was(s => s.GuideSeen), Streak = Was(s => s.Streak),
-                DayStart = Was(s => s.DayStart), DayEnd = Was(s => s.DayEnd), DailyLimit = Was(s => s.DailyLimit), RestDays = Was(s => s.RestDays), BestTime = Was(s => s.BestTime), RemindBy = Was(s => s.RemindBy), Tabs = Was(s => s.Tabs), Wrapped = Was(s => s.Wrapped),
+                DayStart = Was(s => s.DayStart), DayEnd = Was(s => s.DayEnd), DailyLimit = Was(s => s.DailyLimit), RestDays = Was(s => s.RestDays), BestTime = Was(s => s.BestTime), RemindBy = Was(s => s.RemindBy), Tabs = Was(s => s.Tabs), Wrapped = Was(s => s.Wrapped), SlimSide = Was(s => s.SlimSide), ShowKeys = Was(s => s.ShowKeys),
             },
         };
     }

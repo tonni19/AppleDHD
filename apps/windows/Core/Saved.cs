@@ -82,7 +82,7 @@ public static partial class Saved
             Look = Text(o["look"]) is "matcha" or "blueberry" ? Text(o["look"])! : "peach", DayStart = whole ? from : d.DayStart, DayEnd = whole ? to : d.DayEnd, DailyLimit = Math.Clamp(Whole(Num(o["dailyLimit"], d.DailyLimit)), 30, 720),
             RestDays = [.. Weekdays(o["restDays"]).Take(6)],                // a week of nothing but rest days would leave nowhere to plan anything
             BestTime = Text(o["bestTime"]) is "morning" or "afternoon" or "evening" ? Text(o["bestTime"]) : null, RemindBy = !o.ContainsKey("remindBy") ? d.RemindBy : o["remindBy"] is null ? null : Math.Max(0, Whole(Num(o["remindBy"], 10))),
-            Tabs = [.. Arr(o["tabs"]).Select(Text).OfType<string>().Where(Settings.Pickable.Contains).Concat(d.Tabs).Distinct().Take(2)], Wrapped = Day(o["wrapped"]),
+            Tabs = [.. Arr(o["tabs"]).Select(Text).OfType<string>().Where(Settings.Pickable.Contains).Concat(d.Tabs).Distinct().Take(2)], Wrapped = Day(o["wrapped"]), SlimSide = Bool(o["slimSide"]), ShowKeys = Bool(o["showKeys"]),
         };
     }
     static List<string> Seasoned(IEnumerable<string> days) => [.. days.Distinct().Order(StringComparer.Ordinal).TakeLast(800)];
@@ -156,7 +156,7 @@ public static partial class Saved
         L("activeDays", d.ActiveDays, w.WriteStringValue); var c = d.Settings;
         w.WriteStartObject("settings"); S("look", c.Look); S("currency", c.Currency); w.WriteNumber("weekStart", c.WeekStart); w.WriteNumber("upcomingDays", c.UpcomingDays); w.WriteNumber("cardOpacity", c.CardOpacity); S("artworkUrl", c.ArtworkUrl); w.WriteBoolean("artworkEnabled", c.ArtworkEnabled); Flags("sections", c.Sections); Flags("collapsed", c.Collapsed);
         w.WriteBoolean("haptics", c.Haptics); w.WriteBoolean("notifications", c.Notifications); if (c.CycleLength is { } len) w.WriteNumber("cycleLength", len); else w.WriteNull("cycleLength"); S("pinnedNote", c.PinnedNote); w.WriteBoolean("guideSeen", c.GuideSeen); w.WriteBoolean("streak", c.Streak);
-        S("dayStart", c.DayStart); S("dayEnd", c.DayEnd); w.WriteNumber("dailyLimit", c.DailyLimit); L("restDays", c.RestDays, w.WriteNumberValue); S("bestTime", c.BestTime); N("remindBy", c.RemindBy); L("tabs", c.Tabs, w.WriteStringValue); S("wrapped", c.Wrapped); w.WriteEndObject();
+        S("dayStart", c.DayStart); S("dayEnd", c.DayEnd); w.WriteNumber("dailyLimit", c.DailyLimit); L("restDays", c.RestDays, w.WriteNumberValue); S("bestTime", c.BestTime); N("remindBy", c.RemindBy); L("tabs", c.Tabs, w.WriteStringValue); S("wrapped", c.Wrapped); w.WriteBoolean("slimSide", c.SlimSide); w.WriteBoolean("showKeys", c.ShowKeys); w.WriteEndObject();
         if (d.Timer is { } q) { w.WriteStartObject("timer"); S("goalId", q.GoalId); S("taskId", q.TaskId); S("date", q.Date); N("minutes", q.Minutes); w.WriteNumber("startedAt", q.StartedAt); w.WriteEndObject(); } else w.WriteNull("timer");
         w.WriteEndObject();
     }

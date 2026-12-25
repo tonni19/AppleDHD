@@ -98,7 +98,7 @@ private val ease = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
     LaunchedEffect(here, side) { if (here.name == "search" && side) openSearch() }
 }
 private val ALONE = setOf("note", "settings", "focus")
-val Ui.sideWide: Dp get() = when (mode) { Mode.Phone -> 0.dp; Mode.Low -> 68.dp; Mode.Desk, Mode.Wide -> 256.dp; else -> 96.dp }
+val Ui.sideWide: Dp get() = when (mode) { Mode.Phone -> 0.dp; Mode.Low -> 68.dp; Mode.Desk, Mode.Wide -> if (labels) 256.dp else 96.dp; else -> 96.dp }
 
 @Composable private fun Ui.Page(p: Place) = when (p.name) {
     "goals" -> GoalsPage(); "cycle" -> CyclePage(); "budget" -> BudgetPage(); "notes" -> Notebook(null); "note" -> Notebook(p.param); "settings" -> SettingsPage(); "day" -> DayPage(p.param ?: today); "search" -> SearchPage(); "calendar" -> CalendarPage(); "more" -> MorePage(); "focus" -> FocusPage(); else -> Home()
@@ -207,7 +207,8 @@ fun Ui.stands(tab: String): String? = when (tab) {
     Column(Modifier.padding(start = r.left).width(sideWide).height(room)) {
         val cafe = labels && S.artworkEnabled
         Column(Modifier.heightIn(max = room - if (cafe && chip == null) 120.dp else 0.dp).verticalScroll(scroll("side")).padding(if (labels) PaddingValues(22.dp, r.top + 14.dp, 18.dp, 6.dp) else PaddingValues(10.dp, r.top + if (slim) 6.dp else 10.dp, 8.dp, 14.dp)), Arrangement.spacedBy(if (labels) 5.dp else if (slim) 3.dp else 6.dp), if (labels) Alignment.Start else Alignment.CenterHorizontally) {
-            if (labels) Across(10, Modifier.height(56.dp).padding(bottom = 4.dp)) { T("appledhd", F.Show, 25, tall = 1.1f, m = Modifier.weight(1f)); if (S.streak) Flame() }
+            if (labels) Across(4, Modifier.height(56.dp).padding(bottom = 4.dp)) { Box(Modifier.weight(1f)) { Box(Modifier.offset(x = (-8).dp).tap("appledhd, go to today", quiet = true, radius = 14) { toToday(); select("home") }.heightIn(44.dp).padding(horizontal = 8.dp), Alignment.CenterStart) { T("appledhd", F.Show, 25, tall = 1.1f) } }; if (S.streak) Flame(); Quiet("chevronLeft", "fold the side bar", Modifier.offset(x = 10.dp)) { store.set { copy(slimSide = true) } } }
+            else if (roomy) Quiet("chevronRight", "open the side bar") { store.set { copy(slimSide = false) } }
             AddButton(slim, (r.h.value - 640).coerceIn(52f, 62f).dp)
             Column(Modifier.mark(this@SideBar, "tabs"), Arrangement.spacedBy(if (labels) 5.dp else if (slim) 3.dp else 6.dp)) { for (t in shownTabs) item(t, TABART.getValue(t), called(t), { select(t) }, stands(t)) }
             Dotted(0.45f, Modifier.padding(horizontal = 8.dp, vertical = 5.dp).then(if (labels) Modifier else Modifier.width(if (slim) 32.dp else 56.dp)))

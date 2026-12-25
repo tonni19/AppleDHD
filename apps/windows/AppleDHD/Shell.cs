@@ -27,7 +27,7 @@ public sealed partial class MainWindow : Window
     RectInt32 spot;
 
     Mode mode = Mode.Desk;
-    bool Side => mode != Mode.Phone; bool Floored => Side && mode != Mode.Low && S.ArtworkEnabled; bool Labels => mode is Mode.Desk or Mode.Wide; bool DayBeside => mode >= Mode.Tablet; bool NoteBeside => mode >= Mode.TabletWide;
+    bool Side => mode != Mode.Phone; bool Floored => Side && mode != Mode.Low && S.ArtworkEnabled; bool Roomy => mode is Mode.Desk or Mode.Wide; bool Labels => Roomy && !S.SlimSide; bool DayBeside => mode >= Mode.Tablet; bool NoteBeside => mode >= Mode.TabletWide;
     static Planner D => Store.Data; static Settings S => Store.Data.Settings;
     string today = Days.Today(); double now = Days.Now(); string shownAt = "";
 
@@ -121,6 +121,7 @@ public sealed partial class MainWindow : Window
         now = Days.Now(); marks.Clear(); foreach (var l in (Grid[])[room, frame, floor, menu]) l.Children.Clear();
         var name = Here.Name; if (Settings.Keys.Contains(name) && !S.Shows(name) || name == "day" && DayBeside || Side && name is "calendar" or "more" || name == "focus" && Timed is null) name = "home"; var on = name == "search" && Side && stack.Count > 1 ? stack[^2] : Here with { Name = name };
         frame.Margin = new(Side ? Labels ? 256 : mode == Mode.Low ? 68 : 96 : 0, 0, 0, Floored ? FloorTall : 0); if (Floored) Furnish(); frame.Children.Add(Page(on));
+        drag.Margin = new(Side && Labels ? 256 : 0, 0, 0, 0);         // the name in the side bar is there to be pressed, not to move the window by
         if (Side) menu.Children.Add(SideBar()); else if (on.Name is not ("note" or "settings" or "focus")) frame.Children.Add(TabBar());
         if (Here.Name == "search" && Side) { if (!sheets.Any(s => s.Name == "search")) Search(); }
         // The home pages roll under the caption buttons. The wall comes down over them there, so the two are never read through each other.
@@ -203,18 +204,19 @@ public sealed partial class MainWindow : Window
 
     FrameworkElement SideBar()
     {
-        var slim = mode == Mode.Low; var at = Here.Name is "search" or "settings" ? Here.Name : Side && Tab is "calendar" or "more" ? "home" : Tab; var chip = TimerChip(); var tall = root.ActualHeight; var pair = Labels && tall < 780; var each = Labels ? Math.Round(pair ? Math.Clamp((tall - 418 - (chip is null ? 0 : 62)) / 6, 38, 48) : Math.Clamp((tall - 370 - (chip is null ? 0 : 62)) / 7, 38, 50)) : slim ? 44 : 64;
+        var slim = mode == Mode.Low; var at = Here.Name is "search" or "settings" ? Here.Name : Side && Tab is "calendar" or "more" ? "home" : Tab; var chip = TimerChip(); var tall = root.ActualHeight; var pair = Labels && tall < 780; var each = Labels ? Math.Round(pair ? Math.Clamp((tall - 418 - (chip is null ? 0 : 62)) / 6, 38, 48) : Math.Clamp((tall - 370 - (chip is null ? 0 : 62)) / 7, 38, 50)) : slim ? 44 : Math.Clamp(Math.Round((tall - 292) / 7), 50, 64);
         var all = new StackPanel { Spacing = Labels ? 5 : slim ? 3 : 6, HorizontalAlignment = Labels ? HorizontalAlignment.Stretch : HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Top };
         Button Item(string key, string slot, string label, Action go, string? hint = null, string? says = null, bool half = false)
         {
-            var on = at == key; UIElement inner; FrameworkElement? cap = hint is null || !Labels || half ? null : Cap(hint), word = says is null || !Labels ? null : T(says, F.Hand, 15, Said); if (word is not null) { word.MaxWidth = 96; if (cap is not null) cap.Visibility = Visibility.Collapsed; }
+            var on = at == key; UIElement inner; FrameworkElement? cap = hint is null || !Labels || half || !S.ShowKeys ? null : Cap(hint), word = says is null || !Labels ? null : T(says, F.Hand, 15, Said); if (word is not null) { word.MaxWidth = 96; if (cap is not null) cap.Visibility = Visibility.Collapsed; }
             if (Labels) inner = Row(half ? 6 : 11, Art(slot, 32, deep: 0), Fill(T(label, F.Soft, half ? 14.5 : 16)), word, cap); else inner = Mid2(Stack(2, Art(slot, slim ? 28 : 32, deep: 0), slim ? null : T(label, F.Soft, 12.5, tall: 1.1).Mid()));
             double r = Labels ? 17 : slim ? 15 : 20; var b = Btn(on ? Box(inner, Card, r, Labels ? new(half ? 3.5 : 9.5, 0, half ? 3.5 : 9.5, 0) : new(0), 2.5, Lift, Ink) : new Border { Padding = Labels ? new(half ? 6 : 12, 0, half ? 6 : 12, 0) : new(0), Child = inner }, label, go, on ? "Press" : "Quiet", key, Labels ? null : label, r).Chosen(on);
             // Under the mouse the words make room for the key that does the same.
             if (word is not null && cap is not null) { b.PointerEntered += (_, _) => (word.Visibility, cap.Visibility) = (Visibility.Collapsed, Visibility.Visible); b.PointerExited += (_, _) => (word.Visibility, cap.Visibility) = (Visibility.Visible, Visibility.Collapsed); }
             b.Height = each; if (!Labels) b.Width = slim ? 48 : 72; return b;
         }
-        if (Labels) { var head = Row(10, Fill(T("appledhd", F.Show, 25, tall: 1.1)), S.Streak ? Mark("streak", Streak()) : null); head.Height = 56; all.Children.Add(head.At(0, 0, 0, 8)); }
+        if (Labels) { var name = Btn(new Border { Padding = new(8, 6, 8, 6), Child = T("appledhd", F.Show, 25, tall: 1.1) }, "appledhd, go to today", Homeward, "Quiet", "home name", radius: 14); name.HorizontalAlignment = HorizontalAlignment.Left; var head = Row(4, Fill(name.At(-8, 0, 0, 0)), S.Streak ? Mark("streak", Streak()) : null, Quiet("chevronLeft", "fold the side bar", Fold, 17, "fold", 36).At(0, 0, -10, 0)); head.Height = 56; all.Children.Add(head.At(0, 0, 0, 8)); }
+        else if (Roomy) all.Children.Add(Quiet("chevronRight", "open the side bar", Fold, 18, "fold"));
         all.Children.Add(Mark("add", AddButton(slim, Math.Clamp(tall - 640, 52, 62)))); var tabs = Stack(all.Spacing, [.. ShownTabs.Select((t, i) => Item(t, TabArt[t], Called(t), () => Select(t), $"{i + 1}", Stands(t)))]); all.Children.Add(Mark("tabs", tabs));
         all.Children.Add(new Microsoft.UI.Xaml.Shapes.Line { X2 = Labels ? 204 : slim ? 32 : 56, Stroke = B(Ink, 0.45), StrokeThickness = 3, StrokeDashArray = [0, 2], StrokeDashCap = PenLineCap.Round, Margin = Labels ? new(6, 6, 6, 6) : new(8, 4, 8, 4) });
         // In a low window these two share a line, and the café keeps its full size.
@@ -227,13 +229,15 @@ public sealed partial class MainWindow : Window
         if (cafe) { var stand = new Grid { VerticalAlignment = VerticalAlignment.Bottom, Children = { Cafe(172) } }; Grid.SetRow(stand, 1); bar.Children.Add(stand); }
         AutomationProperties.SetName(bar, "sections"); return bar;
     }
+    void Fold() => Store.Set(s => s with { SlimSide = !s.SlimSide });
+    void Homeward() { selected = null; turned = null; if (stack.Count == 1 && Here.Name == "home") Draw(); else Select("home"); }
     static Grid Mid2(UIElement el) { ((FrameworkElement)el).VerticalAlignment = VerticalAlignment.Center; ((FrameworkElement)el).HorizontalAlignment = HorizontalAlignment.Center; if (el is Panel p) foreach (var c in p.Children) ((FrameworkElement)c).HorizontalAlignment = HorizontalAlignment.Center; return new() { Children = { el } }; }
 
     static Grid Plus(double size, double drawn, double right, double bottom, double line) => new() { Width = size, Height = size, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom, Margin = new(0, 0, right, bottom), Children = { Dot(size, Red, line), Icon("plus", drawn, OnRed, 3.4) } };
     Button AddButton(bool slim, double tall)
     {
         void Add() => EditTask(null, AddTo);
-        if (Labels) { var b = Btn(Box(Row(10, Art("logo", Math.Min(46, tall - 6), 2, 2), Fill(T("add a task", F.Show, 17, OnRed)), Cap("N", true)), Red, 22, new(7, 0, 12, 0), 2.5, ByCard, Ink), "add a task", Add, key: "add", radius: 22); b.Height = tall; return b.At(0, 0, 0, 8); }
+        if (Labels) { var b = Btn(Box(Row(10, Art("logo", Math.Min(46, tall - 6), 2, 2), Fill(T("add a task", F.Show, 17, OnRed)), S.ShowKeys ? Cap("N", true) : null), Red, 22, new(7, 0, 12, 0), 2.5, ByCard, Ink), "add a task", Add, key: "add", radius: 22); b.Height = tall; return b.At(0, 0, 0, 8); }
         double size = slim ? 46 : 68; return Btn(new Grid { Children = { Art("logo", size, 3, 4), Plus(slim ? 20 : 26, slim ? 11 : 14, -4, -2, slim ? 2.5 : 3) } }, "add a task", Add, key: "add", tip: "add a task", radius: size / 2).Sized(size, size).At(0, 0, 0, slim ? 4 : 10);
     }
     string AddTo => Here.Name == "day" ? Here.Param ?? today : AtHome || Here.Name == "calendar" ? selected ?? today : today;

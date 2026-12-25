@@ -114,6 +114,10 @@ data class Settings(
     val tabs: List<String> = listOf("goals", "notes"),
     /** The last evening the day was closed, so it is asked once. */
     val wrapped: String? = null,
+    /** The side bar of a large window folded to its drawings. */
+    val slimSide: Boolean = false,
+    /** Little key caps next to what a key does; only the computer shows them. */
+    val showKeys: Boolean = false,
 ) {
     fun shows(key: String) = sections[key] ?: true
 

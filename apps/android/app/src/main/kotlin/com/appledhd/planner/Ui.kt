@@ -48,7 +48,8 @@ class Carry(val task: PlanTask, val on: String) { var at by mutableStateOf(Offse
     var mode by mutableStateOf(Mode.Phone); private set
     val side get() = mode != Mode.Phone
     val floored get() = side && mode != Mode.Low && S.artworkEnabled
-    val labels get() = mode == Mode.Desk || mode == Mode.Wide
+    val roomy get() = mode == Mode.Desk || mode == Mode.Wide
+    val labels get() = roomy && !S.slimSide
     val dayBeside get() = mode >= Mode.Tablet
     val noteBeside get() = mode >= Mode.TabletWide
 

@@ -340,7 +340,6 @@ private var streakShown: Int? = null
             else -> item("cycle", "cycle", cycleSays(Rules.cycle(D.periods, S.cycleLength, today), "log a period to start")) { go("cycle") }
         }
         item("today", "close the day", "what you did, and a place for the rest") { closeDay() }
-        item("search", "search", "tasks, notes, goals and spending") { go("search") }
         item("settings", "settings", "your day, reminders, look and backups") { go("settings") }
     }
 }

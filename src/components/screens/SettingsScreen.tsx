@@ -117,6 +117,13 @@ export function SettingsScreen({ data, onSet, onToggleSection, onExport, onImpor
             trailing={<Key>?</Key>}
           />
         )}
+        {side && hasFinePointer() && (
+          <SettingRow
+            title="show the keys in the menu"
+            hint="a small key next to each page. the keys work either way"
+            trailing={<Switch on={s.showKeys} onChange={v => onSet({ showKeys: v })} label="show the keys in the menu" />}
+          />
+        )}
       </SettingGroup>
     </>
   );

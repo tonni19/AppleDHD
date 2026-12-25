@@ -241,7 +241,7 @@ public sealed partial class MainWindow
             case "budget": Item("budget", "budget", Stands("budget") is { } b ? $"{b} this {D.Budget.Scope}" : "spend within what you set", () => Go("budget")); break;
             default: Item("cycle", "cycle", CycleSays(Rules.Cycle(D.Periods, S.CycleLength, today), "log a period to start"), () => Go("cycle")); break;
         }
-        Item("today", "close the day", "what you did, and a place for the rest", CloseDay); Item("search", "search", "tasks, notes, goals and spending", () => Go("search")); Item("settings", "settings", "your day, reminders, look and backups", () => Go("settings"));
+        Item("today", "close the day", "what you did, and a place for the rest", CloseDay); Item("settings", "settings", "your day, reminders, look and backups", () => Go("settings"));
         return Screen("more", Card, Header("more", null, Brand, null, HeadArt("apples")), Stack(11, [.. all]));
     }
 }

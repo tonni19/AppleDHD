@@ -24,6 +24,10 @@ interface Props {
   onAdd: () => void;
   onSearch: () => void;
   onSettings: () => void;
+  onHome: () => void;
+  /** Folds the bar to its drawings and back. Only where there is room for words. */
+  onFold: (() => void) | null;
+  keys: boolean;
 }
 
 /**
@@ -33,7 +37,7 @@ interface Props {
  * desktops. On a desktop the café from the phone's backdrop sits at the foot of
  * it, whole, where no card ever covers it.
  */
-export function SideNav({ tabs, active, says, streak, artwork, timer, onSelect, onAdd, onSearch, onSettings }: Props) {
+export function SideNav({ tabs, active, says, streak, artwork, timer, onSelect, onAdd, onSearch, onSettings, onHome, onFold, keys }: Props) {
   const { labels, mode } = useLayout();
   const slim = mode === 'landscape';
 
@@ -56,14 +60,14 @@ export function SideNav({ tabs, active, says, streak, artwork, timer, onSelect, 
           fontFamily: FONT.display, fontWeight: 600, fontSize: 16, color: 'var(--title)', textAlign: 'left',
         } : {
           display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 2,
-          width: slim ? 48 : 72, height: slim ? 44 : 64, flex: 'none', borderRadius: slim ? 15 : 20,
+          width: slim ? 48 : 72, height: slim ? 44 : 'clamp(50px, calc((100vh - 276px) / 7), 64px)', flex: 'none', borderRadius: slim ? 15 : 20,
           fontFamily: FONT.display, fontWeight: 600, fontSize: 12.5, lineHeight: 1.1, color: 'var(--title)',
         }}
       >
         <SectionIcon slot={slot} size={slim ? 28 : 32} strokeWidth={2.6} />
         {!slim && <span style={labels ? { flex: 1 } : undefined}>{label}</span>}
         {labels && state && <span className="ap-side-says" style={{ flex: 'none', maxWidth: 96, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontFamily: FONT.hand, fontWeight: 400, fontSize: 15, color: 'var(--muted)' }}>{state}</span>}
-        {labels && hint && <Key>{hint}</Key>}
+        {labels && keys && hint && <Key>{hint}</Key>}
       </button>
     );
   };
@@ -98,12 +102,15 @@ export function SideNav({ tabs, active, says, streak, artwork, timer, onSelect, 
     >
       {labels ? (
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 'none', marginBottom: 10, minHeight: 56 }}>
-          <span style={{ fontFamily: FONT.display, fontWeight: 700, fontSize: 25, lineHeight: 1, color: 'var(--title)', flex: 1 }}>appledhd</span>
+          <span style={{ flex: 1 }}>
+            <button type="button" onClick={onHome} aria-label="appledhd, go to today" className="ap-quiet" style={{ margin: '0 -8px', padding: '0 8px', minHeight: 44, borderRadius: 14, fontFamily: FONT.display, fontWeight: 700, fontSize: 25, lineHeight: 1, color: 'var(--title)' }}>appledhd</button>
+          </span>
           {streak && <span data-tour="streak" style={{ display: 'contents' }}><StreakBadge info={streak} /></span>}
+          {onFold && <FoldButton slim={false} onClick={onFold} />}
         </div>
-      ) : null}
+      ) : onFold && <FoldButton slim onClick={onFold} />}
 
-      <AddButton onClick={onAdd} labels={labels} slim={slim} />
+      <AddButton onClick={onAdd} labels={labels} slim={slim} keys={keys} />
 
       <div data-tour="tabs" style={{ display: 'flex', flexDirection: 'column', gap: 'inherit', alignItems: 'inherit' }}>
         {tabs.map((t, i) => item(t, TAB_ART[t], TAB_LABEL[t], () => onSelect(t), String(i + 1), undefined, says[t]))}
@@ -128,7 +135,16 @@ export function SideNav({ tabs, active, says, streak, artwork, timer, onSelect, 
   );
 }
 
-function AddButton({ onClick, labels, slim }: { onClick: () => void; labels: boolean; slim: boolean }) {
+function FoldButton({ slim, onClick }: { slim: boolean; onClick: () => void }) {
+  const name = slim ? 'open the side bar' : 'fold the side bar';
+  return (
+    <button type="button" onClick={onClick} aria-label={name} title={name} aria-expanded={!slim} className="ap-quiet" style={{ flex: 'none', width: slim ? 72 : 36, height: 42, margin: slim ? '0 0 2px' : '0 -8px 0 -6px', borderRadius: 14, display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--muted)' }}>
+      <Icon name={slim ? 'chevronRight' : 'chevronLeft'} size={18} strokeWidth={2.8} />
+    </button>
+  );
+}
+
+function AddButton({ onClick, labels, slim, keys }: { onClick: () => void; labels: boolean; slim: boolean; keys: boolean }) {
   const apple = labels ? 46 : slim ? 46 : 68;
   return (
     <button
@@ -153,7 +169,7 @@ function AddButton({ onClick, labels, slim }: { onClick: () => void; labels: boo
           </span>
         )}
       </span>
-      {labels && <><span style={{ flex: 1, whiteSpace: 'nowrap' }}>add a task</span><Key onDark>N</Key></>}
+      {labels && <><span style={{ flex: 1, whiteSpace: 'nowrap' }}>add a task</span>{keys && <Key onDark>N</Key>}</>}
     </button>
   );
 }

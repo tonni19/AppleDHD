@@ -84,7 +84,7 @@ object Saved {
             look = text(o["look"])?.takeIf { it == "matcha" || it == "blueberry" } ?: "peach", dayStart = if (fits) from else d.dayStart, dayEnd = if (fits) to else d.dayEnd, dailyLimit = whole(num(o["dailyLimit"], d.dailyLimit.toDouble())).coerceIn(30, 720),
             restDays = weekdays(o["restDays"]).take(6),                 // a week of nothing but rest days would leave nowhere to plan anything
             bestTime = text(o["bestTime"])?.takeIf { it in listOf("morning", "afternoon", "evening") }, remindBy = if ("remindBy" !in o) d.remindBy else if (o["remindBy"] == null) null else maxOf(0, whole(num(o["remindBy"], 10.0))),
-            tabs = (arr(o["tabs"]).filterIsInstance<String>().filter { it in Settings.PICKABLE } + d.tabs).distinct().take(2), wrapped = day(o["wrapped"]),
+            tabs = (arr(o["tabs"]).filterIsInstance<String>().filter { it in Settings.PICKABLE } + d.tabs).distinct().take(2), wrapped = day(o["wrapped"]), slimSide = bool(o["slimSide"]), showKeys = bool(o["showKeys"]),
         )
     }
     private fun seasoned(days: Iterable<String>) = days.distinct().sorted().takeLast(800)
@@ -154,7 +154,7 @@ object Saved {
         "settings" to d.settings.let { c -> of(
             "look" to c.look, "currency" to c.currency, "weekStart" to c.weekStart, "upcomingDays" to c.upcomingDays, "cardOpacity" to c.cardOpacity, "artworkUrl" to c.artworkUrl, "artworkEnabled" to c.artworkEnabled, "sections" to c.sections, "collapsed" to c.collapsed,
             "haptics" to c.haptics, "notifications" to c.notifications, "cycleLength" to c.cycleLength, "pinnedNote" to c.pinnedNote, "guideSeen" to c.guideSeen, "streak" to c.streak,
-            "dayStart" to c.dayStart, "dayEnd" to c.dayEnd, "dailyLimit" to c.dailyLimit, "restDays" to c.restDays, "bestTime" to c.bestTime, "remindBy" to c.remindBy, "tabs" to c.tabs, "wrapped" to c.wrapped) },
+            "dayStart" to c.dayStart, "dayEnd" to c.dayEnd, "dailyLimit" to c.dailyLimit, "restDays" to c.restDays, "bestTime" to c.bestTime, "remindBy" to c.remindBy, "tabs" to c.tabs, "wrapped" to c.wrapped, "slimSide" to c.slimSide, "showKeys" to c.showKeys) },
         "timer" to d.timer?.let { of("goalId" to it.goalId, "taskId" to it.taskId, "date" to it.date, "minutes" to it.minutes, "startedAt" to it.startedAt) },
     )
 }

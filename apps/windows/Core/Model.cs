@@ -123,6 +123,9 @@ public sealed record Settings
     public IReadOnlyList<string> Tabs { get; init; } = ["goals", "notes"];
     /// The last evening the day was closed, so it is asked once.
     public string? Wrapped { get; init; }
+    /// The side bar of a large window folded to its drawings, and little key caps next to what a key does.
+    public bool SlimSide { get; init; }
+    public bool ShowKeys { get; init; }
 
     public bool Shows(string key) => Sections[key];
 }

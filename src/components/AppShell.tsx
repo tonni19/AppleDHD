@@ -100,12 +100,13 @@ const headerArt = (slot: ArtSlot) => <SectionIcon slot={slot} size={32} strokeWi
 const PAGE_TITLE: Partial<Record<ScreenName, string>> = { goals: 'goals', cycle: 'cycle', budget: 'budget', notes: 'notepad', settings: 'settings', search: 'search', calendar: 'calendar', more: 'more', focus: 'one thing' };
 
 export function AppShell() {
-  const layout = useWindowLayout();
-  const { side, dayBeside, noteBeside } = layout;
+  const roomFor = useWindowLayout();
   const { today, now } = useNow();
   const store = useStore();
   const nav = useNav();
   const { data } = store;
+  const layout = useMemo(() => (roomFor.labels && data.settings.slimSide ? { ...roomFor, labels: false } : roomFor), [roomFor, data.settings.slimSide]);
+  const { side, dayBeside, noteBeside } = layout;
   // Preferences change how the app looks, not what you did, so they leave the streak alone.
   const updateQuiet = store.update;
 
@@ -770,7 +771,6 @@ export function AppShell() {
     }
     items.push(
       { key: 'wrap', slot: 'today', title: 'close the day', says: 'what you did, and a place for the rest', onOpen: () => push(sheet('wrapUp')) },
-      { key: 'search', slot: 'search', title: 'search', says: 'tasks, notes, goals and spending', onOpen: () => push(screen('search')) },
       { key: 'settings', slot: 'settings', title: 'settings', says: 'your day, reminders, look and backups', onOpen: () => push(screen('settings')) },
     );
     return items;
@@ -985,6 +985,9 @@ export function AppShell() {
             onAdd={() => openTaskSheet(null, onHome || dayParam ? shownDay : today)}
             onSearch={() => push(screen('search'))}
             onSettings={() => push(screen('settings'))}
+            onHome={() => { selectTab('home'); goToday(); }}
+            onFold={roomFor.labels ? () => updateQuiet(d => A.setSettings(d, { slimSide: !d.settings.slimSide })) : null}
+            keys={data.settings.showKeys}
           />
         )}
 

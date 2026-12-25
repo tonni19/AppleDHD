@@ -28,6 +28,8 @@ export const DEFAULT_SETTINGS: Settings = {
   remindBy: 10,
   tabs: ['goals', 'notes'],
   wrapped: null,
+  slimSide: false,
+  showKeys: false,
 };
 
 export const DEFAULT_BUDGET: Budget = { scope: 'week', amount: 0, saving: 0 };

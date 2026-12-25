@@ -13,7 +13,7 @@ object Undo {
             settings = Settings(
                 look = was { it.look }, currency = was { it.currency }, weekStart = was { it.weekStart }, upcomingDays = was { it.upcomingDays }, cardOpacity = was { it.cardOpacity }, artworkUrl = was { it.artworkUrl }, artworkEnabled = was { it.artworkEnabled },
                 sections = was { it.sections }, collapsed = was { it.collapsed }, haptics = was { it.haptics }, notifications = was { it.notifications }, cycleLength = was { it.cycleLength }, pinnedNote = was { it.pinnedNote }, guideSeen = was { it.guideSeen }, streak = was { it.streak },
-                dayStart = was { it.dayStart }, dayEnd = was { it.dayEnd }, dailyLimit = was { it.dailyLimit }, restDays = was { it.restDays }, bestTime = was { it.bestTime }, remindBy = was { it.remindBy }, tabs = was { it.tabs }, wrapped = was { it.wrapped },
+                dayStart = was { it.dayStart }, dayEnd = was { it.dayEnd }, dailyLimit = was { it.dailyLimit }, restDays = was { it.restDays }, bestTime = was { it.bestTime }, remindBy = was { it.remindBy }, tabs = was { it.tabs }, wrapped = was { it.wrapped }, slimSide = was { it.slimSide }, showKeys = was { it.showKeys },
             ),
         )
     }
