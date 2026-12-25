@@ -51,6 +51,8 @@ static JsonNode? Plain(Planner d, bool local = false)
 {
     var n = JsonNode.Parse(Saved.Write(d))!["data"]!; foreach (var t in n["tasks"]!.AsArray()) t!["createdAt"] = 0; foreach (var t in n["goals"]!.AsArray()) t!["createdAt"] = 0; foreach (var t in n["lists"]!.AsArray()) t!["updatedAt"] = 0; if (local && n["timer"] is JsonObject q) q["startedAt"] = Local(N(q["startedAt"])); return n;
 }
+static Planner Whole(JsonNode? n) => Saved.Migrate(new JsonObject { ["v"] = 3, ["data"] = n!.DeepClone() });
+static JsonNode Flat(Planner d) { var o = new JsonObject(); foreach (var (k, v) in Sync.Flatten(d)) o[k] = v?.DeepClone(); return o; }
 static Draft ToDraft(JsonNode? n) => new() { Title = T(n!["title"]), Cat = T(n["cat"]), Date = T(n["date"]), Time = Q(n["time"]), Note = T(n["note"]), Remind = NI(n["remind"]), Repeat = n["repeat"] is { } r ? ToRepeat(r) : null,
     EndDate = Q(n["endDate"]), EndTime = Q(n["endTime"]), Due = B(n["due"]), Effort = NI(n["effort"]), Fixed = B(n["fixed"]), Someday = B(n["someday"]), Steps = [.. n["steps"]!.AsArray().Select(ToStep)], Only = Q(n["only"]) };
 static string Local(double ms) => Days.When(ms).ToString("yyyy-MM-dd'T'HH:mm", CultureInfo.InvariantCulture);
@@ -101,6 +103,11 @@ static JsonNode? Ask(string f, JsonArray a)
         case "stripLegacyMarkup": { var (t, k) = Lines.FromOldMarks(T(a[0])); return new JsonObject { ["text"] = t, ["checked"] = Ints(k) }; }
         case "checkedFromLabels": return Ints(Lines.FromLabels(T(a[0]), a[1]!.AsArray().Select(T)));
         case "readQuickAdd": { var h = Words.Read(T(a[0]), T(a[1])); return new JsonObject { ["title"] = h.Title, ["date"] = h.Date, ["time"] = h.Time, ["cat"] = h.Cat, ["repeat"] = h.Repeat is { } r ? RepeatNode(r) : null, ["endDate"] = h.EndDate, ["endTime"] = h.EndTime, ["due"] = h.Due, ["effort"] = h.Effort, ["someday"] = h.Someday, ["found"] = h.Found }; }
+        case "syncFlat": return Flat(Whole(a[0]));
+        case "syncJoin": return Sync.Tree(Sync.Join(T(a[0]), Whole(a[1])));
+        case "syncStamp": return Sync.Tree(Sync.Stamp(Sync.State(a[0])!, Sync.Flatten(Whole(a[1])), Sync.Flatten(Whole(a[2])), N(a[3])));
+        case "syncMerge": return Sync.Tree(Sync.Merge(Sync.State(a[0])!, Sync.Entries(a[1])));
+        case "syncBuild": return Plain(Sync.Build(Sync.Entries(a[0]), Whole(a[1])));
         case "migrate": return Plain(Saved.Migrate(a[0]));
         case "run": { var d = Saved.Migrate(new JsonObject { ["v"] = 3, ["data"] = a[0]!.DeepClone() }); foreach (var op in a[1]!.AsArray()) d = Do(d, op!.AsArray()); return Plain(d, true); }
         case "undo":

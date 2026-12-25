@@ -75,6 +75,11 @@ private fun ask(f: String, a: List<Any?>): Any? = when (f) {
     "stripLegacyMarkup" -> Lines.fromOldMarks(a[0].s()).let { mapOf("text" to it.first, "checked" to it.second) }
     "checkedFromLabels" -> Lines.fromLabels(a[0].s(), a[1].list().map { it.s() })
     "readQuickAdd" -> Words.read(a[0].s(), a[1].s()).let { mapOf("title" to it.title, "date" to it.date, "time" to it.time, "cat" to it.cat, "repeat" to it.repeat?.let(::repeatTree), "endDate" to it.endDate, "endTime" to it.endTime, "due" to it.due, "effort" to it.effort, "someday" to it.someday, "found" to it.found) }
+    "syncFlat" -> Sync.flatten(planner(a[0]))
+    "syncJoin" -> Sync.tree(Sync.join(a[0].s(), planner(a[1])))
+    "syncStamp" -> Sync.tree(Sync.stamp(Sync.state(a[0])!!, Sync.flatten(planner(a[1])), Sync.flatten(planner(a[2])), a[3].n()))
+    "syncMerge" -> Sync.tree(Sync.merge(Sync.state(a[0])!!, Sync.entries(a[1])))
+    "syncBuild" -> plain(Sync.build(Sync.entries(a[0]), planner(a[1])))
     "migrate" -> plain(Saved.migrate(a[0]))
     "run" -> plain(run(planner(a[0]), a[1]), true)
     "undo" -> { val before = planner(a[0]); val after = run(before, a[1]); plain(Undo.revert(run(after, a[2]), before, after)) }

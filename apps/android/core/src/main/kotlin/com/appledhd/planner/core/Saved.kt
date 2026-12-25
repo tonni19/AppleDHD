@@ -138,7 +138,7 @@ object Saved {
     private object Skip
     private fun maybe(v: Any?) = v ?: Skip
     private fun yes(v: Boolean): Any = if (v) true else Skip
-    private fun tree(d: Planner) = of(
+    internal fun tree(d: Planner) = of(
         "tasks" to d.tasks.map { t -> of(
             "id" to t.id, "title" to t.title, "cat" to t.cat, "date" to t.date, "time" to t.time, "endDate" to maybe(t.endDate), "endTime" to maybe(t.endTime), "due" to yes(t.due), "effort" to maybe(t.effort), "worked" to maybe(t.worked), "fixed" to yes(t.fixed), "someday" to yes(t.someday),
             "steps" to maybe(t.steps.ifEmpty { null }?.map { of("id" to it.id, "text" to it.text, "doneOn" to it.doneOn) }), "sessions" to maybe(t.sessions.ifEmpty { null }?.map { of("id" to it.id, "date" to it.date, "time" to it.time, "minutes" to it.minutes, "done" to it.done) }),

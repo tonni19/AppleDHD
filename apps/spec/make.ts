@@ -23,6 +23,7 @@ import * as N from '@/lib/plan';
 import { readQuickAdd } from '@/lib/quickAdd';
 import * as W from '@/lib/say';
 import * as S from '@/lib/shape';
+import * as Y from '@/lib/sync';
 import type { Goal, PeriodEntry, PersistedData, Settings, Task, Timer } from '@/lib/types';
 
 const TODAY = '2026-12-25';
@@ -276,6 +277,27 @@ read({ v: 3, data: { tasks: [{ id: 'a', title: 'a', date: TODAY, time: '10:00', 
   activeDays: [], timer: { taskId: 'b#q', date: TODAY, startedAt: 5, minutes: 900 }, settings: { look: 'matcha', dayStart: '09:30', dayEnd: '11:00', dailyLimit: 5, restDays: [0, 1, 2, 3, 4, 5, 6], bestTime: 'evening', remindBy: null, tabs: ['cycle', 'cycle', 'x'], wrapped: TODAY, slimSide: true, showKeys: true } } });
 read({ v: 3, data: { tasks: [], activeDays: [], timer: { taskId: 'gone', date: TODAY, startedAt: 5 }, settings: { look: 'neon', dayStart: '07:15', dayEnd: '23:00', dailyLimit: 9000, bestTime: 'night', remindBy: -4, tabs: ['budget'], wrapped: 'x' } } });
 read({ tasks: [{ id: 7, title: ' old ', date: '2026-02-31' }, { id: 8, title: ' kept ', date: '2026-02-01', time: '25:00', cat: 'exam', remind: '15' }, { id: 9, title: '', date: TODAY }, null, 4], goals: [{ id: 'g', name: 'draw', perDay: 0, targetD: 3.4, ticks: ['2026-01-02', 'x'] }, { name: '' }], period: { id: 'p', start: '2026-03-01', cycle: 200 }, notes: [{ id: 'n', text: ' milk ', date: 'x' }], lists: [{ id: 'l', title: '', text: '- [x] a\n- b' }, { id: 'm', title: 'by words', text: '- a\n- a', checked: ['a'] }, {}], budget: { scope: 'year', amount: '-4', saving: '12.5' }, spends: [{ id: 's', date: TODAY, amount: '12' }, { id: 'z', date: TODAY, amount: 0 }], activeDays: [], timer: { goalId: 'g', startedAt: 5 } });
+
+// ---------------------------------------------------------------- one planner on several devices
+/** Without a goal that has no first day: every app gives it one of its own. */
+const begun = (d: PersistedData) => { const p = plain(d) as PersistedData; return { ...p, goals: p.goals.map(g => ({ ...g, startDate: g.startDate || TODAY })) }; };
+/** Everything two devices did, and every meeting between them, asked one by one. */
+const life = (start: [PersistedData, PersistedData], steps: [who: 0 | 1, what: ((d: PersistedData) => PersistedData) | 'meet', at: number][]) => {
+  const l = start.map((x, i) => { const d = begun(x), s = Y.join(`d${i}`, d); add('syncJoin', [`d${i}`, d], s); return { d, s }; });
+  for (const [who, what, at] of steps) {
+    const x = l[who];
+    if (what === 'meet') {
+      const s = Y.merge(x.s, l[1 - who].s.all); add('syncMerge', [x.s, l[1 - who].s.all], s);
+      const d = plain(Y.build(s.all, x.d)); add('syncBuild', [s.all, x.d], d); x.s = s; x.d = d;
+    } else {
+      const d = plain(what(x.d)), was = Y.flatten(x.d), now = Y.flatten(d), s = Y.stamp(x.s, was, now, at);
+      add('syncStamp', [x.s, x.d, d, at], s); x.s = s; x.d = d;
+    }
+  }
+};
+for (const d of [begun(base()), begun(noted())]) add('syncFlat', [d], Y.flatten(d));
+const wrote = (text: string) => (d: PersistedData) => A.setListContent(d, 'l1', text, [1]);
+life([noted(), emptyData()], [[1, 'meet', 0], [0, wrote('one\n- two'), 500], [1, wrote('one\n- three'), 501], [0, 'meet', 0], [1, 'meet', 0], [1, d => A.deleteTask(A.setSettings(d, { look: 'matcha', remindBy: null }), 't0'), 600], [0, d => A.toggleTask(A.addSticky(d, 'l2', 'a/b~', 'é', 2), 't1', TODAY), 1e15], [0, 'meet', 0], [1, 'meet', 0], [0, d => A.logPeriod(d, 'p1', TODAY, null, TODAY), 5], [1, d => A.logPeriod(d, 'p2', TODAY, TODAY, TODAY), 6], [0, 'meet', 0], [1, 'meet', 0], [0, d => A.deleteList(d, 'l1'), 7], [1, 'meet', 0]]);
 
 let out = JSON.stringify({ today: TODAY, sets, cases });
 const at = out.indexOf('"cases":');
