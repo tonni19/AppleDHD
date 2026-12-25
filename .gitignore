@@ -72,5 +72,7 @@ apps/android/.gradle/
 apps/android/.kotlin/
 apps/android/local.properties
 apps/android/**/build/
+apps/android/shots/
+apps/android/out/
 apps/ios/**/build/
 apps/ios/**/xcuserdata/

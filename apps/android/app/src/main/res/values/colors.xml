@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#FFF6F0</color>
+    <!-- The wall of the café, behind the apple while the app opens. -->
+    <color name="wall">#FAE5D8</color>
+</resources>

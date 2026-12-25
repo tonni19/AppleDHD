@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What goes along to a new phone or into Google's backup, if the person has that on: the planner, and nothing that belongs to this phone alone. -->
+<data-extraction-rules>
+    <cloud-backup><include domain="file" path="planner.json" /></cloud-backup>
+    <device-transfer><include domain="file" path="planner.json" /></device-transfer>
+</data-extraction-rules>

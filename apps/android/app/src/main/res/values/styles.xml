@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="App" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/wall</item>
+        <item name="android:colorAccent">#C8432F</item>
+    </style>
+    <style name="App.Opening" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/wall</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/App</item>
+    </style>
+</resources>

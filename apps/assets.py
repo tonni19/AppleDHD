@@ -1,6 +1,6 @@
 """Makes the pictures, letters and icons the native apps carry, out of what the web app already has.
 
-    npm run build && python apps/assets.py      needs Pillow, fonttools and brotli
+    npm run build && python apps/assets.py [android]      needs Pillow, fonttools and brotli
 
   drawings   public/*.png, smaller, each with a silhouette for its hard shadow
   the cafe   public/artwork/cafe.png, cut out of its wall: each app paints the room around it in the look's colours
@@ -21,6 +21,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 WIN = ROOT / "apps" / "windows" / "AppleDHD"
+DROID = ROOT / "apps" / "android" / "app" / "src" / "main"
 DRAWINGS = ("logo", "calendar", "today", "upcoming", "goals", "cycle", "budget", "notes", "settings", "search")
 STICKERS = ("flame", "flame-low", "flame-out", "moon", "apples", "bell", "taka", "rupee", "dollar", "euro", "pound", "yen", "naira", "rs")
 
@@ -179,7 +180,33 @@ public static class Icons
 """, encoding="utf-8")
 
 
+def android():
+    """The same, by the names Android allows, and larger: a phone shows more points to the inch."""
+    pics, letters = DROID / "res" / "drawable-nodpi", DROID / "res" / "font"
+    for d in (pics, letters):
+        d.mkdir(parents=True, exist_ok=True)
+    for n in DRAWINGS + STICKERS:
+        im = drawing(n, 320)
+        to = "art_" + n.replace("-", "_")
+        (im if n == "logo" else small(im)).save(pics / f"{to}.png", optimize=True)
+        if n in DRAWINGS:
+            small(silhouette(im.resize((224, 224), Image.LANCZOS)), 32).save(pics / f"{to}_shadow.png", optimize=True)
+    small(Image.open(ROOT / "public" / "artwork" / "cafe.png").convert("RGBA")).save(pics / "art_cafe.png", optimize=True)
+    for f, to in (("Fredoka-Bold", "show"), ("Fredoka-SemiBold", "soft"), ("Nunito-Bold", "text"), ("Nunito-ExtraBold", "strong"), ("PatrickHand-Regular", "hand")):
+        (letters / f"{to}.ttf").write_bytes((WIN / "Assets" / f"{f}.ttf").read_bytes())
+    rows = "\n".join(f'    "{k}" to arrayOf({", ".join(chr(34) + d + chr(34) for d in v)}),' for k, v in sorted(icons().items()))
+    (DROID / "kotlin" / "com" / "appledhd" / "planner" / "Icons.kt").write_text(f"""package com.appledhd.planner
+
+/** The small one-colour signs, painted with the brush the drawings have, on a 240 by 240 grid: the line, and for some the inside. Made by apps/assets.py from src/components/icons/drawn.ts; change them there. */
+val ICONS: Map<String, Array<String>> = mapOf(
+{rows}
+)
+""", encoding="utf-8")
+
+
 if __name__ == "__main__":
     if not (ROOT / "out" / "_next").exists():
         sys.exit("run npm run build first: the letters come from the web build")
-    windows()
+    if "android" not in sys.argv:
+        windows()
+    android()
