@@ -44,6 +44,19 @@ android {
     testOptions { unitTests { isIncludeAndroidResources = true; all { it.maxHeapSize = "2g"; it.maxParallelForks = 3; it.setForkEvery(0); it.systemProperty("robolectric.graphicsMode", "NATIVE"); it.systemProperty("shots", rootDir.resolve("shots").path); System.getProperty("only")?.let { x -> it.systemProperty("only", x) } } } }
     dependenciesInfo { includeInApk = false; includeInBundle = false }
 }
+// "What is new" reads the changelog of the whole project. A version without an entry does not get built, so nobody sees an empty list.
+abstract class Notes : DefaultTask() {
+    @get:InputFile abstract val from: RegularFileProperty
+    @get:Input abstract val version: Property<String>
+    @get:OutputDirectory abstract val out: DirectoryProperty
+    @TaskAction fun copy() {
+        val text = from.get().asFile.readText()
+        check(text.lines().any { it.trim() == "## ${version.get()}" }) { "CHANGELOG.md says nothing about ${version.get()}" }
+        out.get().asFile.resolve("raw").apply { mkdirs() }.resolve("changelog.md").writeText(text)
+    }
+}
+val notes = tasks.register<Notes>("notes") { from.set(rootDir.resolve("../../CHANGELOG.md")); version.set(rootDir.resolve("VERSION").readText().trim()) }
+androidComponents { onVariants { it.sources.res?.addGeneratedSourceDirectory(notes, Notes::out) } }
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
 dependencies {
