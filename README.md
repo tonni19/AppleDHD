@@ -148,7 +148,7 @@ These studies support the ideas, not this app. AppleDHD itself has not been test
 ## Your data
 
 - **It stays with you.** The planner is kept on your device. You do not need an account, no server of ours stores your planner, and there are no ads and no tracking.
-- **On several devices, if you want.** Sign in with Google and your devices share one planner. It is kept in your own Google Drive, in a folder only AppleDHD can open, and you can delete it from Settings. The [privacy page](https://appledhd.vercel.app/privacy/) says exactly what is kept where.
+- **On several devices, if you want.** Sign in with Google and your devices share one planner. It is kept in your own Google Drive, in a folder only AppleDHD can open, and you can delete it from Settings. The [privacy page](https://appledhd.vercel.app/privacy/) says exactly what is kept where. **Still opening up:** for now Google lets only invited test accounts sign in, in the Windows and Android apps. Everything else works without it.
 - **What goes online.** The website loads itself, and after that it also works offline. The Windows and Android apps ask GitHub whether there is a newer version, and send nothing about you. You can switch that off.
 - **Backups are up to you.** On the web, clearing your browser's data clears the planner too. Settings has *back up to a file* and *restore from a backup*. The same file works in every version.
 - **On Android,** the phone's own backup may keep a copy of app data in your Google account, if you have that turned on.
