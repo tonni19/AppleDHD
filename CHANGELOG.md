@@ -2,6 +2,14 @@
 
 What changed for the people who use it. The newest version is on top.
 
+## 2.2.0
+
+- Sign in with Google and your devices share one planner. It is kept in your own Google Drive, in a folder only appledhd can open. Without signing in, everything stays on your device as before.
+- The week is easier to read: one row for each day, with the full name of everything on it. Tick things off, add to a day or drag a task to another day right there.
+- The side bar can be folded away, and the keyboard hints beside the menu can be hidden in settings.
+- Press the appledhd name to go back to today.
+- Search is no longer listed twice on phones.
+
 ## 2.1.1
 
 - The cards on home share the two columns evenly. With a section switched off there was a hole beside the others.

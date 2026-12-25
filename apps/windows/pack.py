@@ -29,6 +29,8 @@ def dotnet(folder, out):
 
 def main():
     version = (HERE / "VERSION").read_text().strip()
+    if not (HERE.parent / "google-app.json").exists():
+        print("apps/google-app.json is missing: people cannot sign in and share a planner in this build. See tools/google-app.py")
     jobs = [(HERE / "Setup", OUT / "setup")]
     if "--quick" not in sys.argv or not APP.exists():
         shutil.rmtree(APP, ignore_errors=True)

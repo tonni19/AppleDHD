@@ -2,7 +2,7 @@
 
 <h1 align="center">appledhd</h1>
 <p align="center"><b>One thing at a time.</b><br>
-A hand-drawn planner made with ADHD in mind. Free, no account, and what you write stays on your device.</p>
+A hand-drawn planner made with ADHD in mind. Free, no account needed, and what you write stays yours.</p>
 
 <p align="center">
   <img alt="Next.js 16" src="https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white">
@@ -84,7 +84,7 @@ Reminders work in the installed apps, not in a browser.
 | | |
 |---|---|
 | **Typing a task** | `gym friday 5-6pm` or `essay due friday, takes 3 hours` becomes a task with its day, time and length filled in. You see what was understood before you add it. |
-| **Calendar** | A month, a week or a day by the hour. Drag things to move them, or pull them longer. Trips and other things that last several days run across as one bar. |
+| **Calendar** | A month to look around in, a week with every task by its full name, and a day by the hour. Drag things to move them, or pull them longer. Trips and other things that last several days run across as one bar. |
 | **Planning** | Work with a deadline is spread over free time in your day, within a daily limit you set. It only suggests. |
 | **Small steps** | Any task can be broken up, and the next step is what the app shows. |
 | **Some day** | A place for things without a date, so they are not in the way and not lost. |
@@ -94,6 +94,7 @@ Reminders work in the installed apps, not in a browser.
 | **Cycle** | Log periods and see when the next one is likely. |
 | **Notepad** | Checklists, and boards of sticky notes. |
 | **A gentle streak** | A day off now and then does not end it. |
+| **Your devices** | Sign in with Google, and your phone, tablet and computer share one planner. Optional. |
 | **Three looks** | Peach, matcha and blueberry. A quiet background, and one strong colour for what to press next. |
 
 Do not need one of these? Turn it off in settings. It leaves the menu, and nothing in it is deleted.
@@ -104,9 +105,9 @@ The Windows and Android apps add reminders with buttons, a copy of your planner 
 
 ## Screenshots
 
-**A week by the hour, with the day beside it**
+**A week to read, with the day beside it**
 
-![A week by the hour, with the day beside it](docs/week.webp)
+![A week to read, with the day beside it](docs/week.webp)
 
 **The same screen in peach, matcha and blueberry**
 
@@ -146,9 +147,10 @@ These studies support the ideas, not this app. appledhd itself has not been test
 
 ## Your data
 
-- **It stays with you.** There is no account, no server that stores your planner, no ads and no tracking.
+- **It stays with you.** The planner is kept on your device. You do not need an account, no server of ours stores your planner, and there are no ads and no tracking.
+- **On several devices, if you want.** Sign in with Google and your devices share one planner. It is kept in your own Google Drive, in a folder only appledhd can open, and you can delete it from Settings. The [privacy page](https://appledhd.vercel.app/privacy/) says exactly what is kept where.
 - **What goes online.** The website loads itself, and after that it also works offline. The Windows and Android apps ask GitHub whether there is a newer version, and send nothing about you. You can switch that off.
-- **Backups are up to you.** On the web, clearing your browser's data clears the planner too. Settings has *back up to a file* and *restore from a backup*. The same file works in every version, so it is also how you move to another device.
+- **Backups are up to you.** On the web, clearing your browser's data clears the planner too. Settings has *back up to a file* and *restore from a backup*. The same file works in every version.
 - **On Android,** the phone's own backup may keep a copy of app data in your Google account, if you have that turned on.
 - **The suggestions are plain rules** that run on your device. No AI is involved.
 
@@ -158,12 +160,12 @@ Cycle dates are estimates from what you log, and should not be used as birth con
 
 ## Architecture
 
-The rules of the planner are written once, in TypeScript, with no screen code in them. The native apps have the same rules in their own language, and have to give the same answer in 1,216 shared cases.
+The rules of the planner are written once, in TypeScript, with no screen code in them. The native apps have the same rules in their own language, and have to give the same answer in 1,243 shared cases.
 
 ```mermaid
 flowchart LR
   rules["The rules<br>src/lib, TypeScript"] --> web["Website<br>React"]
-  rules --> cases["1,216 shared cases<br>apps/spec"]
+  rules --> cases["1,243 shared cases<br>apps/spec"]
   cases -->|checked against| win["Windows core<br>C#"]
   cases -->|checked against| droid["Android core<br>Kotlin"]
   win --> winapp["Windows app<br>WinUI 3"]
@@ -179,7 +181,8 @@ flowchart LR
 
 | Layer | Technology |
 |---|---|
-| **Website** | Next.js 16 (exported as static files), React 19, TypeScript, Tailwind CSS 4 |
+| **Website** | Next.js 16, React 19, TypeScript, Tailwind CSS 4 |
+| **Sharing between devices** | Google sign-in and the app's own folder in the person's Google Drive. The website has four small routes for the sign-in, and no database |
 | **Offline** | A service worker, and the browser's own storage |
 | **Windows** | C#, .NET 10, WinUI 3, compiled ahead of time to native code, with its own installer |
 | **Android** | Kotlin, Jetpack Compose, from Android 7 |
@@ -225,6 +228,10 @@ cd apps/android
 ./gradlew :app:installDebug        # installs beside the real app, with a planner of its own
 ```
 
+### Sharing between devices
+
+It is switched off in a copy built without a registration at Google. With one, `python tools/google-app.py` puts the downloaded files where the builds look for them, and the website takes `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` from its environment. For tests, `apps/spec/google.py` is a small pretend Google that runs on your own computer.
+
 On a computer, press `?` in the app to see the keyboard shortcuts.
 
 ---
@@ -253,8 +260,8 @@ docs/             the pictures on this page
 
 | What | How |
 |---|---|
-| The rules | 67 tests with `npm test` |
-| The native cores | 1,216 shared cases each: `dotnet run --project apps/windows/Checks`, and `./gradlew :core:vectors` in `apps/android` |
+| The rules | 76 tests with `npm test` |
+| The native cores | 1,243 shared cases each: `dotnet run --project apps/windows/Checks`, and `./gradlew :core:vectors` in `apps/android` |
 | The Android app | `./gradlew :app:testDebugUnitTest` uses the app the way a person would, checks that everything that can be pressed has a name and room for a finger, and takes pictures at phone and tablet sizes |
 
 ---
@@ -265,6 +272,7 @@ docs/             the pictures on this page
 - [x] A native Windows app
 - [x] A native Android app
 - [x] First downloads for Windows and Android
+- [x] One planner on several devices
 - [ ] A native app for iPhone and iPad
 - [ ] Calendar files (`.ics`), in and out
 - [ ] A widget for the home screen
