@@ -5,6 +5,7 @@
 The apps use it only in a test copy (Windows: DHD_HOME and DHD_GOOGLE=http://127.0.0.1:<port>). For the tests themselves:
     GET /_files        every file, unpacked       POST /_forget     the permission is taken back
     GET /_log          every request so far       POST /_down?n=3   the next n answers are 503
+                                                   POST /_empty      every file is thrown away
 """
 import base64
 import hashlib
@@ -58,6 +59,9 @@ class Google(BaseHTTPRequestHandler):
             return self.say(200, log)
         if path == "/_forget":
             keys.clear(), passes.clear()
+            return self.say(200, {})
+        if path == "/_empty":
+            files.clear()
             return self.say(200, {})
         if path == "/_down":
             down[0] = int(q["n"])
