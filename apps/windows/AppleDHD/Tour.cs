@@ -25,7 +25,7 @@ public sealed partial class MainWindow
         new("add", "add anything", Labels ? "add a task, an exam or a reminder from any page. the N key does the same." : "press the apple to add a task, an exam or a reminder. type it the way you would say it, like “essay due friday, takes 3 hours”.", Labels ? 26 : 40),
         new("tabs", "your other pages", Side ? "goals, cycle, budget and notes each have a page of their own. the one you're on stands out." : "the calendar, two pages you pick yourself, and everything else under more, settings too.", Side ? 24 : 32),
         new("streak", "your streak", "do one thing in the app each day, like adding or ticking something off, and your flame keeps growing. a day off does not put it out.", 32),
-        new("settings", "make it yours", "hide what you don't use and change how it looks. everything stays on this computer, so back it up now and then from here."),
+        new("settings", "make it yours", "hide what you don't use and change how it looks. " + (Cloud.Can ? "sign in there to have the same planner on your phone and tablet." : "everything stays on this computer, so back it up now and then from here.")),
         new(null, "you're all set", "a good first step: add one small thing for today."),
     }.Where(s => s.At is null || marks.ContainsKey(s.At))];
 
@@ -43,7 +43,7 @@ public sealed partial class MainWindow
         else shade.Children.Add(new Path { Data = dim, Fill = B(Kit.On.Veil, 0.6) });
         var skip = Btn(T("skip", F.Heavy, 14, Said).At(12, 0, 12, 0), "skip the tour", Finish, "Quiet", radius: 12); skip.Height = 40; Button Second(string text, Action act) => Big(text, Paper, Said, act, 44, 14.5, radius: 15).Pad(14); Button First(string text, Action act) => Big(text, Red, OnRed, act, 44, 15, radius: 15).Pad(18);
         var dots = Row(5, [.. Enumerable.Range(0, all.Count).Select(i => new Spot(new Border { Width = i == step ? 18 : 8, Height = 8, CornerRadius = new(4), Background = B(i <= step ? Red : Hair), VerticalAlignment = VerticalAlignment.Center }, false))]); dots.HorizontalAlignment = HorizontalAlignment.Left; AutomationProperties.SetName(dots, $"step {step + 1} of {all.Count}"); var next = end ? First("add something", () => { Finish(); EditTask(null, today); }) : First(begin ? "show me" : "next", () => Move(1));
-        var card = Box(Stack(8, Row(10, begin || end ? Art("logo", 42) : null, Fill(T(s.Title, F.Show, 20, tall: 1.2).Head(2)), end ? null : skip), T(s.Text, F.Bold, 15, Word, true, tall: 1.45).At(0, 0, 0, 7), Row(9, Fill(begin || end ? new Grid() : dots), begin || end ? null : Second("back", () => Move(-1)), end ? Second("look around", Finish) : null, next)), Card, 26, new(16, 13, 16, 15), 2.5, new(4, 5), Ink);
+        var card = Box(Stack(8, Row(10, begin || end ? Art("logo", 42) : null, Fill(T(s.Title, F.Show, 20, tall: 1.2).Head(2)), end ? null : skip), T(s.Text, F.Bold, 15, Word, true, tall: 1.45).At(0, 0, 0, 7), Row(9, Fill(begin && Cloud.Can && !Cloud.In ? Elsewhere() : begin || end ? new Grid() : dots), begin || end ? null : Second("back", () => Move(-1)), end ? Second("look around", Finish) : null, next)), Card, 26, new(16, 13, 16, 15), 2.5, new(4, 5), Ink);
         var w = Math.Min(430, W - 32); card.Width = w; card.HorizontalAlignment = HorizontalAlignment.Left; card.VerticalAlignment = VerticalAlignment.Top; card.TabFocusNavigation = KeyboardNavigationMode.Cycle; AutomationProperties.SetName(card, s.Title); card.Measure(new(w, double.PositiveInfinity)); var h = card.DesiredSize.Height; double left = (W - w) / 2, top = (H - h) / 2;
         if (hole is { } a)
         {
@@ -53,6 +53,8 @@ public sealed partial class MainWindow
         }
         card.Margin = new(left, top, 0, 0); guide.Children.Add(card); next.Loaded += (_, _) => next.Focus(FocusState.Programmatic); Motion.Enter(card, 10, 220);
     }
+    /// Somebody who has a planner on another device wants that one here, not a tour.
+    Button Elsewhere() { var b = Btn(T("i have it on another device", F.Heavy, 14, RedInk).At(6, 0, 6, 0), "i have it on another device, sign in with google", () => { Finish(); Go("settings"); _ = Cloud.SignIn(); }, "Quiet", radius: 12); b.Height = 44; b.HorizontalAlignment = HorizontalAlignment.Left; return b; }
     static PathGeometry Rounded(Rect r, double k)
     {
         var f = new PathFigure { StartPoint = new(r.X + k, r.Y), IsClosed = true }; void L(double x, double y) => f.Segments.Add(new LineSegment { Point = new(x, y) }); void A(double x, double y) => f.Segments.Add(new ArcSegment { Point = new(x, y), Size = new(k, k), SweepDirection = SweepDirection.Clockwise });

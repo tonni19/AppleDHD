@@ -36,7 +36,7 @@ private fun Ui.stops() = listOf(
     Stop("add", "add anything", "press ${if (labels) "this" else "the apple"} to add a task, an exam or a reminder. type it the way you would say it, like “essay due friday, takes 3 hours”.", if (labels) 26 else 40),
     Stop("tabs", "your other pages", if (side) "goals, cycle, budget and notes each have a page of their own. the one you're on stands out." else "the calendar, two pages you pick yourself, and everything else under more, settings too.", if (side) 24 else 32),
     Stop("streak", "your streak", "do one thing in the app each day, like adding or ticking something off, and your flame keeps growing. a day off does not put it out.", 32),
-    Stop("settings", "make it yours", "hide what you don't use and change how it looks. everything stays on this device, so back it up now and then from here."),
+    Stop("settings", "make it yours", "hide what you don't use and change how it looks. " + if (cloud?.can == true) "sign in there to have the same planner on your computer and tablet." else "everything stays on this device, so back it up now and then from here."),
     Stop(null, "you're all set", "a good first step: add one small thing for today."),
 ).filter { it.at == null || marks.containsKey(it.at) }
 
@@ -63,6 +63,7 @@ private fun Ui.stops() = listOf(
         key(s.title) { Down(8, Modifier.enter(10.dp, 220).semantics { paneTitle = s.title }.sticker(C.card, 26, 2.5, Offset(4f, 5f), C.ink).pointerInput(Unit) { detectTapGestures { } }.padding(16.dp, 13.dp, 16.dp, 15.dp)) {
             Across(10) { if (begin || end) Art("logo", 42); T(s.title, F.Show, 20, m = Modifier.weight(1f), wrap = true, tall = 1.2f, head = true); if (!end) Link("skip") { finish() } }
             T(s.text, F.Text, 15, C.word, Modifier.padding(bottom = 7.dp), wrap = true, tall = 1.45f)
+            if (begin && cloud?.can == true && cloud?.on == false) Link("i have it on another device") { finish(); go("settings"); signIn() }
             Across(9) {
                 if (!begin && !end) Row(Modifier.weight(1f).semantics(true) { contentDescription = "step ${i + 1} of ${all.size}" }, Arrangement.spacedBy(4.dp)) { for (k in all.indices) Box(Modifier.size(if (k == i) 16.dp else 7.dp, 7.dp).background(if (k <= i) C.red else C.hair, RoundedCornerShape(4.dp))) } else Spacer(Modifier.weight(1f))
                 if (end) Big("look around", C.paper, C.said, tall = 46, size = 14.5, radius = 15) { finish() } else if (!begin) Big("back", C.paper, C.said, Modifier.width(72.dp), 46, 14.5, radius = 15) { stop = i - 1 }

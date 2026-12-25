@@ -19,6 +19,8 @@ android {
         minSdk = 24
         targetSdk = 36
         versionName = version
+        // The registration at Google that syncing needs. Without it the app is built without syncing.
+        buildConfigField("boolean", "SYNC", rootDir.resolve("../google-app.json").exists().toString())
         versionCode = version.split('.').map(String::toInt).let { (a, b, c) -> a * 10000 + b * 100 + c }
     }
     signingConfigs {
@@ -66,6 +68,8 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.activity:activity-compose:1.12.4")
     implementation("androidx.core:core-splashscreen:1.2.0")
+    // The permission for the app's own folder in Google Drive. Nothing else of Google's is in here.
+    implementation("com.google.android.gms:play-services-auth:22.0.0")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.robolectric:robolectric:4.18.1")

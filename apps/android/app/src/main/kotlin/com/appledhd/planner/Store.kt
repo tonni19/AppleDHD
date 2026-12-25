@@ -26,6 +26,10 @@ class Store(private val context: Context, private val home: File = context.files
     var last by mutableStateOf<Step?>(null); private set
     /** What went wrong with the file: "broken", "spare" or "unsaved". */
     var problem by mutableStateOf<String?>(null); private set
+    /** There was a planner here when the app started. */
+    var found = false; private set
+    /** When it was last changed by hand. */
+    var touched = 0L; private set
     private var dirty = false
     private val soon = Runnable { flush() }
     private val forget = Runnable { last = null }
@@ -38,9 +42,10 @@ class Store(private val context: Context, private val home: File = context.files
     private fun open() {
         if (!main.exists() && !spare.exists()) {
             // The first appledhd for Android was the website in a frame, and kept its planner here.
-            context.getSharedPreferences("CapacitorStorage", Context.MODE_PRIVATE).getString("appledhd.data", null)?.let(Saved::read)?.let { data = it; dirty = true; flush() }
+            context.getSharedPreferences("CapacitorStorage", Context.MODE_PRIVATE).getString("appledhd.data", null)?.let(Saved::read)?.let { data = it; found = true; dirty = true; flush() }
             return
         }
+        found = true
         read(main)?.let { data = it; return }
         try { if (main.exists()) main.copyTo(File(home, "planner-unreadable-${System.currentTimeMillis()}.json"), true) } catch (e: IOException) { log(e) }
         val old = read(spare)
@@ -55,10 +60,13 @@ class Store(private val context: Context, private val home: File = context.files
     fun set(f: Settings.() -> Settings) = put(null) { copy(settings = settings.f()) }
     /** Puts another planner in the place of this one, whole. */
     fun replace(p: Planner, label: String) = put(label, true) { p }
+    /** What came from another device. It is nobody's last step here, so it cannot be taken back here either. */
+    fun take(p: Planner) { val t = touched; put(null) { p }; touched = t }
     private fun put(label: String?, whole: Boolean = false, f: Planner.() -> Planner) {
         val was = data
         data = was.f()
         if (data === was) return
+        touched = System.currentTimeMillis()
         if (label != null) { last = Step(label, was, data, whole); hand.removeCallbacks(forget); hand.postDelayed(forget, 7000) }
         dirty = true; hand.removeCallbacks(soon); hand.postDelayed(soon, 400)
     }
@@ -92,6 +100,8 @@ class Store(private val context: Context, private val home: File = context.files
         main.copyTo(File(copies, "planner-$on.json"), true)
         kept().drop(10).forEach { it.delete() }
     }
+    /** A copy of the planner as it is, under a name of its own. */
+    fun aside(name: String) { try { if (main.exists()) { copies.mkdirs(); main.copyTo(File(copies, "$name-${Days.today()}.json"), true) } } catch (e: IOException) { log(e) } }
     private fun kept() = copies.listFiles { f -> COPY.matches(f.name) }.orEmpty().sortedByDescending { it.name }
     fun earlier(): List<Pair<String, Planner>> = kept().mapNotNull { f -> val d = f.name.substring(8, 18); read(f)?.takeIf { Days.isDay(d) }?.let { d to it } }
 
@@ -99,6 +109,6 @@ class Store(private val context: Context, private val home: File = context.files
         private val COPY = Regex("""planner-[0-9]{4}-[0-9]{2}-[0-9]{2}\.json""")
         private var one: Store? = null
         /** The window, a reminder and its buttons all work on the same planner. */
-        fun of(context: Context): Store = one ?: Store(context.applicationContext).also { s -> one = s; s.saved = { Remind.sync(context.applicationContext) } }
+        fun of(context: Context): Store = one ?: Store(context.applicationContext).also { s -> one = s; s.saved = { Remind.sync(context.applicationContext); Cloud.of(context).changed() } }
     }
 }

@@ -11,9 +11,11 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts.CreateDocument
 import androidx.activity.result.contract.ActivityResultContracts.OpenDocument
 import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
+import androidx.activity.result.contract.ActivityResultContracts.StartIntentSenderForResult
 import androidx.compose.runtime.LaunchedEffect
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.lifecycleScope
@@ -35,6 +37,17 @@ class MainActivity : ComponentActivity(), Files {
         if (from != null) try { contentResolver.openInputStream(from)?.use { s -> f?.invoke(s) ?: ui.tell("please choose the file once more") } ?: throw IOException("nothing there") } catch (e: IOException) { log(e); ui.tell("that file could not be read, so nothing was changed") } catch (e: SecurityException) { log(e); ui.tell("that file could not be read, so nothing was changed") }
     }
     private val ask = registerForActivityResult(RequestPermission()) { Remind.sync(applicationContext) }
+    private val consent = registerForActivityResult(StartIntentSenderForResult()) { r ->
+        val cloud = Cloud.of(this)
+        val answer = if (r.resultCode == RESULT_OK) Play.end(this, r.data) else null
+        val pass = answer?.let(Play::granted)
+        if (pass != null) cloud.enter(pass) else if (answer == null) cloud.asking(false) else cloud.refused("the box for appledhd's own folder in google drive was not ticked, so there is nowhere to keep the planner. try again and tick it")
+    }
+    private fun signIn() {
+        val cloud = Cloud.of(this)
+        cloud.asking(true)
+        lifecycleScope.launch { try { Play.begin(this@MainActivity) { consent.launch(IntentSenderRequest.Builder(it).build()) }?.let(cloud::enter) } catch (e: IOException) { log(e); cloud.refused("google could not be reached. try again in a moment") } }
+    }
     private fun put(to: Uri?) {
         val f = write; write = null
         if (to == null || f == null) return
@@ -52,16 +65,18 @@ class MainActivity : ComponentActivity(), Files {
         if (Build.VERSION.SDK_INT >= 29) window.isNavigationBarContrastEnforced = false
         ui = Ui(this, Store.of(this)).also { u ->
             u.files = this
+            u.cloud = Cloud.of(this).also { it.held = { ui.carry != null } }
+            u.signIn = ::signIn
             u.buzz = { if (u.S.haptics) window.decorView.performHapticFeedback(if (Build.VERSION.SDK_INT >= 30) HapticFeedbackConstants.CONFIRM else HapticFeedbackConstants.VIRTUAL_KEY) }
             u.askPermission = { if (Remind.mayAsk(this)) { ask.launch(Manifest.permission.POST_NOTIFICATIONS); true } else false }
         }
-        setContent { ui.Shell(); LaunchedEffect(Unit) { Updates.start(ui); if (state == null) asked(intent) }; Updates.answer?.let { LaunchedEffect(it) { ui.tell(it); Updates.answer = null } } }
+        setContent { ui.Shell(); LaunchedEffect(Unit) { Updates.start(ui); if (state == null) asked(intent) }; Updates.answer?.let { LaunchedEffect(it) { ui.tell(it); Updates.answer = null } }; ui.cloud?.said?.let { LaunchedEffect(it) { ui.tell(it); ui.cloud?.said = null } } }
         Remind.sync(applicationContext)
     }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); asked(intent) }
     private fun asked(i: Intent?) { val p = i?.data?.takeIf { it.scheme == "appledhd" }?.schemeSpecificPart?.split('/') ?: return; if (p.size == 3 && p[0] == "day") { if (p[2] == "goal") ui.select("goals") else ui.asked(p[1], p[2]) } }
-    override fun onResume() { super.onResume(); ui.clock() }
-    override fun onStop() { ui.store.flush(); super.onStop() }
+    override fun onResume() { super.onResume(); ui.clock(); Cloud.of(this).front(true) }
+    override fun onStop() { ui.store.flush(); Cloud.of(this).front(false); super.onStop() }
 
     /** The keys of the Windows app, for a tablet with a keyboard. They come here only when no field wanted them. */
     override fun onKeyDown(code: Int, e: KeyEvent): Boolean {

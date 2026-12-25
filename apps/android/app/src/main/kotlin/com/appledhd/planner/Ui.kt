@@ -41,6 +41,9 @@ class Carry(val task: PlanTask, val on: String) { var at by mutableStateOf(Offse
     /** A small tap in the hand, for the moment something is ticked off. */
     var buzz: () -> Unit = {}
     lateinit var files: Files
+    /** The other devices, and the way to them: Google's own window. */
+    var cloud: Cloud? = null
+    var signIn: () -> Unit = {}
     /** Asks for the right to remind, the first time there is something to remind of. Says whether Android showed the question. */
     var askPermission: () -> Boolean = { false }
     fun askForReminders() = S.notifications && askPermission()

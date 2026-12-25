@@ -72,11 +72,13 @@ class Google(BaseHTTPRequestHandler):
             return self.say(302, Location=f"{q['redirect_uri']}?state={urllib.parse.quote(q['state'])}&code={code}&scope={urllib.parse.quote(q['scope'])}")
         if path == "/token":
             return self.token(dict(urllib.parse.parse_qsl(body.decode())))
-        if path == "/revoke":
-            keys.clear(), passes.clear()
-            return self.say(200, {})
+        if path == "/_pass":                                  # a phone gets its permission from Android and not from a browser
+            passes.add("phone")
+            return self.say(200, {"access_token": "phone"})
         if (self.headers.get("Authorization") or "")[7:] not in passes:
             return self.say(401, {"error": {"code": 401}})
+        if path == "/drive/v3/about":
+            return self.say(200, {"user": {"emailAddress": "somebody@example.com"}})
         m = re.fullmatch(r"(/upload)?/drive/v3/files(?:/([\w-]+))?", path)
         if not m:
             return self.say(404, {})
@@ -84,7 +86,7 @@ class Google(BaseHTTPRequestHandler):
         if self.command == "GET" and not fid:
             assert q["spaces"] == "appDataFolder", q
             return self.say(200, {"files": [{k: f[k] for k in ("id", "name", "description", "modifiedTime")} for f in files.values()]})
-        if self.command == "POST" and up:
+        if self.command == "POST" and up and not fid:
             edge = re.search(r'boundary="?([^";]+)', self.headers["Content-Type"])[1].encode()
             parts = [p.split(b"\r\n\r\n", 1)[1] for p in body.split(b"--" + edge)[1:-1]]
             about = json.loads(parts[0])
@@ -94,7 +96,7 @@ class Google(BaseHTTPRequestHandler):
             return self.say(200, {"id": fid, "modifiedTime": files[fid]["modifiedTime"]})
         if fid not in files:
             return self.say(404, {"error": {"code": 404}})
-        if self.command == "PATCH":
+        if self.command == "PATCH" or self.headers.get("X-HTTP-Method-Override") == "PATCH":
             files[fid].update(body=body, modifiedTime=iso())
             return self.say(200, {"id": fid, "modifiedTime": files[fid]["modifiedTime"]})
         if self.command == "DELETE":

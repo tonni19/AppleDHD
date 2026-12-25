@@ -79,7 +79,7 @@ private fun Ui.visit(i: Intent) = try { context.startActivity(i.addFlags(Intent.
 @Composable fun Ui.SettingsPage() {
     val full = !D.empty
     val k = Rules.streak(D.activeDays, today)
-    fun Rows.asks(key: String, title: String, hint: String, icon: String, bg: Color, ink: Color, act: () -> Unit) = row { Does(if (armed == key) "press again to go ahead" else title, if (armed == key) "it takes the place of everything you have now" else hint, icon, bg, ink) { sure(key, full, act) } }
+    fun Rows.asks(key: String, title: String, hint: String, icon: String, bg: Color, ink: Color, act: () -> Unit) = row { Does(if (armed == key) "press again to go ahead" else title, if (armed == key) (if (cloud?.on == true) "it takes the place of what you have now, on every device" else "it takes the place of everything you have now") else hint, icon, bg, ink) { sure(key, full, act) } }
     val use: @Composable () -> Unit = { Part("what you use", "hide what you do not use. it leaves home and the menu, and nothing in it is deleted.") { Group {
         for (x in Settings.KEYS) row { Item(Settings.label(x)) { Switch(S.shows(x), "show ${Settings.label(x)}") { store.quiet { toggleSection(x) } } } }
         row { Item("daily streak", if (S.streak) "${many(k.current, "day")} · best ${k.best}. a day off now and then does not end it" else "your days are still counted", lead = { Art(if (S.streak) flameOf(k) else "flame-out", 34) }) { Switch(S.streak, "daily streak") { v -> store.set { copy(streak = v) } } } }
@@ -120,7 +120,7 @@ private fun Ui.visit(i: Intent) = try { context.startActivity(i.addFlags(Intent.
         row { Item("look for them by itself", "from github, over wi-fi. it asks for the newest version and sends nothing about you") { Switch(Updates.auto, "look for new versions by itself") { Updates.auto = it; if (it) Updates.look(this@SettingsPage, true) } } }
         if (Updates.lines(context, false).isNotEmpty()) row { Does("what is new in ${BuildConfig.VERSION_NAME}", "the changes, in a few lines", "note", C.pale, C.said) { news(false) } }
     } } }
-    val safe: @Composable () -> Unit = { Part("your data", "appledhd keeps everything on this device and sends it nowhere. keep a backup somewhere safe.") { Down(13) {
+    val safe: @Composable () -> Unit = { Part("your data", if (cloud?.on == true) "appledhd keeps everything on this device, and a copy in your own google drive. nobody else gets it." else "appledhd keeps everything on this device and sends it nowhere. keep a backup somewhere safe.") { Down(13) {
         Group {
             row { Does("back up to a file", "saves every task, goal, note and record", "download", Green.soft, Green.ink) { backUp() } }
             asks("restore", "restore from a backup", "from this app, the website or your computer", "upload", Plum.soft, Plum.ink) { restore() }
@@ -128,12 +128,28 @@ private fun Ui.visit(i: Intent) = try { context.startActivity(i.addFlags(Intent.
             row { Does("go back to an earlier day", "a copy is kept of each of the last ten days you used it", "undo", C.pale, C.said) { goBack() } }
         }
         val hot = armed == "erase"
-        Big(if (hot) "press again to erase it all" else "erase everything", if (hot) Danger.ink else Danger.soft, if (hot) Color.White else Danger.ink, Modifier.fillMaxWidth(), 52, 15, "trash") { sure("erase", true) { store.replace(Planner(settings = S.copy(pinnedNote = null)), "everything erased"); selected = null; turned = null } }
+        Big(if (hot && cloud?.on == true) "press again to erase it on every device" else if (hot) "press again to erase it all" else "erase everything", if (hot) Danger.ink else Danger.soft, if (hot) Color.White else Danger.ink, Modifier.fillMaxWidth(), 52, 15, "trash") { sure("erase", true) { store.replace(Planner(settings = S.copy(pinnedNote = null)), "everything erased"); selected = null; turned = null } }
         Aside("appledhd ${BuildConfig.VERSION_NAME} · your planner, on your device", 15, m = Modifier.fillMaxWidth(), align = TextAlign.Center)
     } } }
+    val devices: @Composable () -> Unit = { cloud?.takeIf { it.can }?.let { c -> Part("your devices", if (c.on) "what you change on one is on the others a moment later. it goes through your own google drive, in a folder only appledhd can open." else "sign in with google on each of them, and they share one planner. it is kept in your own google drive, in a folder only appledhd can open.") { Together(c, armed == "uncloud") { sure("uncloud", true) { c.delete() } } } } }
     Screen("settings", C.card, { Header("settings", null, Plain, back, "settings") }) {
-        if (side) Beside(28, 1040, 1f to { Down(20) { use(); help(); fresh(); safe() } }, 1f to { Down(20) { day(); look(); ahead(); money(); alerts() } })
-        else Down(20) { use(); help(); day(); menu(); look(); ahead(); money(); alerts(); fresh(); safe() }
+        if (side) Beside(28, 1040, 1f to { Down(20) { devices(); use(); help(); fresh(); safe() } }, 1f to { Down(20) { day(); look(); ahead(); money(); alerts() } })
+        else Down(20) { devices(); use(); help(); day(); menu(); look(); ahead(); money(); alerts(); fresh(); safe() }
+    }
+}
+/** Whether the devices share a planner, and what can be done about it. */
+@Composable private fun Ui.Together(c: Cloud, hot: Boolean, delete: () -> Unit) {
+    fun ago(t: Double): String { val m = ((now - t) / 60000).toInt(); return if (m < 1) "just now" else if (m < 60) "$m min ago" else if (m < 1440) "${many(m / 60, "hour")} ago" else "${many(m / 1440, "day")} ago" }
+    Group {
+        if (c.state == "asking") row { Item("asking google", "it wants to know whether appledhd may keep your planner in its own folder") { ChipBtn("never mind", C.pale, C.said) { c.asking(false) } } }
+        else if (!c.on) row { Item("not signed in", c.why.ifEmpty { "your planner is only on this device" }) { ChipBtn("sign in with google", C.red, C.onRed) { signIn() } } }
+        else {
+            val bad = c.state == "failed"
+            row { Item(c.email, if (c.state == "busy") "syncing now" else if (bad) c.why else "up to date" + (c.last?.let { ", ${ago(it)}" } ?: ""), lead = { Badge("check", if (bad) C.pale else Green.soft, if (bad) C.said else Green.ink) }) { ChipBtn("sync now", C.pale, C.said) { c.look() } } }
+            for (d in c.devices) row { Item(d.name, if (d.here) "this device" else "last wrote something ${ago(d.seen)}") }
+            row { Does("sign out on this device", "your planner stays here, and on your other devices", "undo", C.pale, C.said) { c.signOut() } }
+            row { Does(if (hot) "press again to delete it" else "delete the copy in google drive", if (hot) "all your devices stop syncing. each keeps the planner it has" else "for when you want to stop syncing altogether", "trash", Danger.soft, Danger.ink, delete) }
+        }
     }
 }
 /** Where a new version stands, with the one thing that can be done about it. */

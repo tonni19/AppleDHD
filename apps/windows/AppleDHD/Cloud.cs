@@ -19,7 +19,7 @@ public static partial class Cloud
     const string Scope = "https://www.googleapis.com/auth/drive.appdata";
     /// Tests bring their own Google, from this computer only.
     static readonly string? Given = Store.Test ? Environment.GetEnvironmentVariable("DHD_GOOGLE") : null;
-    static string Door => Given is null ? "https://accounts.google.com/o/oauth2/v2/auth" : Given + "/auth"; static string Token => Given is null ? "https://oauth2.googleapis.com/token" : Given + "/token"; static string Revoke => Given is null ? "https://oauth2.googleapis.com/revoke" : Given + "/revoke";
+    static string Door => Given is null ? "https://accounts.google.com/o/oauth2/v2/auth" : Given + "/auth"; static string Token => Given is null ? "https://oauth2.googleapis.com/token" : Given + "/token";
     static string Files => (Given ?? "https://www.googleapis.com") + "/drive/v3/files"; static string Upload => (Given ?? "https://www.googleapis.com") + "/upload/drive/v3/files";
     static readonly (string Id, string Secret) app = Registered();
     /// A copy that was built without a registration at Google has no syncing to offer.
@@ -164,10 +164,10 @@ public static partial class Cloud
     public static async Task SignOut() { if (In) Note(); if (Owed) await Round(); if (In) await Stop(""); }
     /// Looks at once, and shows that it does.
     public static void Look() { if (!busy) To(At.Busy); _ = Round(); }
-    /// Takes every device's file out of Drive. The planner stays on the devices, which notice and stop syncing.
+    /// Takes every device's file out of Drive. The planner stays on the devices, which find theirs gone and stop syncing.
     public static async Task Delete()
     {
-        To(At.Busy); try { for (var i = 0; busy && i < 100; i++) await Task.Delay(100); busy = true; foreach (var f in await List()) (await Call(HttpMethod.Delete, $"{Files}/{f.Id}", null, true)).Dispose(); var was = key; await Stop(""); try { await Ask(Revoke, new() { ["token"] = was }); } catch (Exception e) when (e is HttpRequestException or Refused) { } MainWindow.Now.Tell("the copy in google drive is deleted. your planner is still here"); }
+        To(At.Busy); try { for (var i = 0; busy && i < 100; i++) await Task.Delay(100); busy = true; foreach (var f in await List()) (await Call(HttpMethod.Delete, $"{Files}/{f.Id}", null, true)).Dispose(); await Stop(""); MainWindow.Now.Tell("the copy in google drive is deleted. your planner is still here"); }
         catch (Exception e) when (e is HttpRequestException or Refused or JsonException or OperationCanceledException) { App.Log("sync: " + e.Message); To(At.Failed, "it could not be deleted now. try again"); } finally { busy = false; }
     }
     static Task Stop(string why) { key = ""; state = null; shadow = []; book = []; access = default; Devices = []; Last = null; often?.Stop(); soon?.Stop(); Forget(); try { File.Delete(Book); } catch (Exception e) when (e is IOException or UnauthorizedAccessException) { App.Log("sync: " + e.Message); } To(At.Out, why); if (why != "") MainWindow.Now.Tell(why); return Task.CompletedTask; }

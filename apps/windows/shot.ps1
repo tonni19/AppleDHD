@@ -37,7 +37,7 @@ if ($Keys) { $n=0; foreach ($k in $Keys.Split('|')) { $n++
   elseif ($vk[$k]) { $t=[U]::Input($h); [void][U]::PostMessage($t,0x100,$vk[$k],1); [void][U]::PostMessage($t,0x101,$vk[$k],[IntPtr]0xC0000001L) }
   elseif ($k -match '^(.+?)=(.*)$') { $t=$Matches[2]; $e=Find $Matches[1] 'Edit'; $q=$null; if ($e -and $e.TryGetCurrentPattern([Windows.Automation.ValuePattern]::Pattern,[ref]$q)) { $q.SetValue($t); Start-Sleep 1 } else { "cannot type in: $k" } }
   else { $e=Find $k; if (-not $e) { "not found: $k"; continue }; $q=$null
-    if ($e.TryGetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern,[ref]$q)) { $q.Select() } elseif ($e.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern,[ref]$q)) { $q.Invoke() } else { "no action: $k" } }
+    if ($e.TryGetCurrentPattern([Windows.Automation.SelectionItemPattern]::Pattern,[ref]$q)) { $q.Select() } elseif ($e.TryGetCurrentPattern([Windows.Automation.InvokePattern]::Pattern,[ref]$q)) { try { $q.Invoke() } catch { "$k answered: $($_.Exception.InnerException.HResult)" } } else { "no action: $k" } }
   Start-Sleep -Milliseconds 900; [void](Snap "$Out-$n"); "$n $k" };  }
 if ($Minimize) { [void][U]::ShowWindow($h,6); Start-Sleep 7; Mem "minimized:"; [void][U]::ShowWindow($h,9); Start-Sleep 3; Snap "$Out-back"; Mem "restored:" }
 if (-not $Keep) { [void]$p.CloseMainWindow(); Start-Sleep 1; "closed: $($p.HasExited)" }
