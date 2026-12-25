@@ -14,6 +14,7 @@ A hand-drawn planner made with ADHD in mind. Free, no account, and what you writ
 
 <p align="center">
 <a href="https://appledhd.vercel.app"><b>Open the app</b></a> ·
+<a href="https://github.com/tonni19/AppleDHD/releases/latest">Download</a> ·
 <a href="#features">Features</a> ·
 <a href="#your-data">Your data</a> ·
 <a href="CHANGELOG.md">What is new</a>
@@ -68,9 +69,11 @@ Each system gets its own layout, and Windows and Android get an app of their own
 | | State | How |
 |---|---|---|
 | **Web** | Live, for phones, tablets and computers | [appledhd.vercel.app](https://appledhd.vercel.app) |
-| **Windows 10 and 11** | Built and working, first download being prepared | [`apps/windows`](apps/windows), C# and WinUI 3 |
-| **Android 7 and newer** | Built and tested on simulated devices, first download being prepared | [`apps/android`](apps/android), Kotlin and Jetpack Compose |
+| **Windows 10 and 11** | A native app, 64-bit | [Download](https://github.com/tonni19/AppleDHD/releases/latest) `AppleDHD-Setup-<version>.exe`. Code in [`apps/windows`](apps/windows) |
+| **Android 7 and newer** | A native app for phones and tablets. New, and so far only tested on simulated devices | [Download](https://github.com/tonni19/AppleDHD/releases/latest) `AppleDHD-<version>.apk`. Code in [`apps/android`](apps/android) |
 | **iPhone and iPad** | The web app in a native shell for now, unsigned | [`ios`](ios), built by [`codemagic.yaml`](codemagic.yaml) |
+
+The Windows installer is not signed yet, so Windows may say it does not know the publisher. *More info*, then *Run anyway*, continues. On Android, the phone asks once whether your browser may install apps. New versions are then found by the app itself.
 
 Reminders work in the installed apps, not in a browser.
 
@@ -261,7 +264,7 @@ docs/             the pictures on this page
 - [x] A layout of its own for phones, tablets and computers
 - [x] A native Windows app
 - [x] A native Android app
-- [ ] First downloads for Windows and Android
+- [x] First downloads for Windows and Android
 - [ ] A native app for iPhone and iPad
 - [ ] Calendar files (`.ics`), in and out
 - [ ] A widget for the home screen
