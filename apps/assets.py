@@ -1,6 +1,6 @@
 """Makes the pictures, letters and icons the native apps carry, out of what the web app already has.
 
-    npm run build && python apps/assets.py [android]      needs Pillow, fonttools and brotli
+    npm run build && python apps/assets.py [windows|android|ios ...]      needs Pillow, fonttools and brotli
 
   drawings   public/*.png, smaller, each with a silhouette for its hard shadow
   the cafe   public/artwork/cafe.png, cut out of its wall: each app paints the room around it in the look's colours
@@ -204,9 +204,48 @@ val ICONS: Map<String, Array<String>> = mapOf(
 """, encoding="utf-8")
 
 
+def ios():
+    """The same again for iPhone and iPad. SwiftUI only ever adds room between lines, so the letters get lines of one height, a quarter more than their size, and the app adds the rest."""
+    app = ROOT / "apps" / "ios" / "App"
+    pics, letters, mark = app / "Art", app / "Fonts", app / "Assets.xcassets"
+    for d in (pics, letters, mark / "AppIcon.appiconset", mark / "wall.colorset"):
+        d.mkdir(parents=True, exist_ok=True)
+    for n in DRAWINGS + STICKERS:
+        im = drawing(n, 320)
+        (im if n == "logo" else small(im)).save(pics / f"{n}.png", optimize=True)
+        if n in DRAWINGS:
+            small(silhouette(im.resize((224, 224), Image.LANCZOS)), 32).save(pics / f"{n}-shadow.png", optimize=True)
+    small(Image.open(ROOT / "public" / "artwork" / "cafe.png").convert("RGBA")).save(pics / "cafe.png", optimize=True)
+    for f, to in (("Fredoka-Bold", "DhdShow"), ("Fredoka-SemiBold", "DhdSoft"), ("Nunito-Bold", "DhdText"), ("Nunito-ExtraBold", "DhdStrong"), ("PatrickHand-Regular", "DhdHand")):
+        t = TTFont(WIN / "Assets" / f"{f}.ttf")
+        em, up, down = t["head"].unitsPerEm, t["hhea"].ascent, -t["hhea"].descent
+        up = round(up + (1.25 * em - up - down) / 2)
+        t["hhea"].ascent = t["OS/2"].sTypoAscender = up
+        t["hhea"].descent = t["OS/2"].sTypoDescender = up - round(1.25 * em)
+        t["hhea"].lineGap = t["OS/2"].sTypoLineGap = 0
+        t.save(letters / f"{to}.ttf")
+    # The system cuts the corners itself and allows no see-through, so the apple stands on the wall of the first look.
+    face = Image.new("RGB", (1024, 1024), "#f7c9ae")
+    im = Image.open(ROOT / "public" / "logo.png").convert("RGBA").resize((820, 820), Image.LANCZOS)
+    face.paste(im, (102, 102), im)
+    face.save(mark / "AppIcon.appiconset" / "icon.png", optimize=True)
+    info = '"info" : { "author" : "xcode", "version" : 1 }'
+    (mark / "Contents.json").write_text("{ " + info + " }\n", encoding="utf-8")
+    (mark / "AppIcon.appiconset" / "Contents.json").write_text('{ "images" : [ { "filename" : "icon.png", "idiom" : "universal", "platform" : "ios", "size" : "1024x1024" } ], ' + info + " }\n", encoding="utf-8")
+    parts = ", ".join(f'"{k}" : "0x{v}"' for k, v in (("red", "FA"), ("green", "E5"), ("blue", "D8"))) + ', "alpha" : "1.000"'
+    (mark / "wall.colorset" / "Contents.json").write_text('{ "colors" : [ { "idiom" : "universal", "color" : { "color-space" : "srgb", "components" : { ' + parts + " } } } ], " + info + " }\n", encoding="utf-8")      # behind the app while it opens
+    rows = "\n".join(f'    "{k}": [{", ".join(chr(34) + d + chr(34) for d in v)}],' for k, v in sorted(icons().items()))
+    (app / "Icons.swift").write_text(f"""/// The small one-colour signs, painted with the brush the drawings have, on a 240 by 240 grid: the line, and for some the inside. Made by apps/assets.py from src/components/icons/drawn.ts; change them there.
+let ICONS: [String: [String]] = [
+{rows}
+]
+""", encoding="utf-8", newline="\n")
+
+
 if __name__ == "__main__":
-    if not (ROOT / "out" / "_next").exists():
+    asked = sys.argv[1:] or ["windows", "android", "ios"]
+    if "windows" in asked and not (ROOT / "out" / "_next").exists():
         sys.exit("run npm run build first: the letters come from the web build")
-    if "android" not in sys.argv:
-        windows()
-    android()
+    for name in ("windows", "android", "ios"):              # the other two take their letters from the first
+        if name in asked:
+            {"windows": windows, "android": android, "ios": ios}[name]()

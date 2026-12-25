@@ -76,3 +76,4 @@ apps/android/shots/
 apps/android/out/
 apps/ios/**/build/
 apps/ios/**/xcuserdata/
+apps/ios/**/.build/
